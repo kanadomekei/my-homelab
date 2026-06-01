@@ -3,6 +3,10 @@ kind: Kustomization
 
 resources:
   - gitops/cluster/gitops-smoke-test.yaml
+  - gitops/cluster/argocd-namespace.yaml
+  - gitops/cluster/argocd-helmrepository.yaml
+  - gitops/cluster/argocd-helmrelease.yaml
+  - gitops/cluster/argocd-tailscale-ingress.yaml
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml
@@ -12,6 +16,10 @@ resources:
   - config/lgtm/grafana-tailscale-ingress.yaml
 
 configMapGenerator:
+  - name: argocd-values
+    namespace: argocd
+    files:
+      - values.yaml=config/argocd/values.yaml
   - name: lgtm-values
     namespace: observability
     files:

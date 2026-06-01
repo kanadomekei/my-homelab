@@ -36,5 +36,6 @@ Synced resources:
 - Cozystack Monitoring CR
 - Tailscale dashboard and Grafana ingresses
 - LGTM HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
+- Argo CD HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
 
 Do not sync Talos/talm install files or secrets through this Kustomization.

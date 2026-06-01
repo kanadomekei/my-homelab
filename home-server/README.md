@@ -13,6 +13,7 @@ This folder contains the non-secret documentation and configuration snapshots fo
   - `talos-1bf2c` / `192.168.11.3` / worker
   - `talos-e39bb` / `192.168.11.11` / worker
 - Dashboard: `https://dashboard.192.168.11.240.sslip.io/`
+- Tailscale dashboard: `https://cozystack-dashboard.taild5011b.ts.net/`
 - API endpoint published by Cozystack: `https://api.192.168.11.240.sslip.io:443`
 - MetalLB pool: `192.168.11.240-192.168.11.250`
 - Default StorageClass: `replicated`
@@ -21,6 +22,7 @@ This folder contains the non-secret documentation and configuration snapshots fo
 
 - `config/talm/`: Talos/talm configuration snapshot.
 - `config/cozystack/`: Cozystack, MetalLB, and LINSTOR Kubernetes manifests.
+- `config/tailscale/`: Tailscale Kubernetes Operator exposed services.
 - `docs/`: Architecture and operational notes.
 - `runbooks/`: Step-by-step operational procedures.
 
@@ -34,6 +36,6 @@ The following live files are intentionally not committed:
 - `/home/kanadome/my-cozystack/talosconfig`
 - `/home/kanadome/my-cozystack/talosconfig.encrypted`
 - `/home/kanadome/my-cozystack/kubeconfig`
+- `/home/kanadome/my-cozystack/.tailscale-oauth.env`
 
 Do not paste API tokens or kubeconfig contents into these docs.
-

@@ -26,7 +26,33 @@ The script creates:
 
 - `VMDisk` named `<vm-name>-root`
 - `VMInstance` named `<vm-name>`
+- KubeVirt `VirtualMachine` / `VirtualMachineInstance` named `vm-instance-<vm-name>`
 - `Service` named `<vm-name>-tailscale` with `loadBalancerClass: tailscale`
+
+The Tailscale namespace must allow privileged pods for TCP Service exposure because the operator-created Service proxy uses a privileged Tailscale pod:
+
+```bash
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl label namespace tailscale \
+  pod-security.kubernetes.io/enforce=privileged \
+  pod-security.kubernetes.io/audit=privileged \
+  pod-security.kubernetes.io/warn=privileged \
+  --overwrite
+```
+
+By default the disk is imported from the official Ubuntu 24.04 cloud image:
+
+```text
+https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+```
+
+To use a preloaded Cozystack golden image instead, set `IMAGE_NAME` and clear `IMAGE_URL`:
+
+```bash
+IMAGE_URL= \
+IMAGE_NAME=ubuntu \
+SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)" \
+  ./home-server/scripts/create-vm-tailscale.sh
+```
 
 ## Check
 
@@ -41,6 +67,12 @@ From a Tailscale-connected device:
 
 ```bash
 ssh ubuntu@ubuntu-ssh-01.taild5011b.ts.net
+```
+
+Current verified example:
+
+```text
+ubuntu-ssh-01.taild5011b.ts.net
 ```
 
 If the hostname was changed with `TAILSCALE_HOSTNAME`, use that name instead.

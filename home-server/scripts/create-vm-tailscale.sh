@@ -12,7 +12,8 @@ Optional environment variables:
   KUBECONFIG_PATH     Default: /home/kanadome/my-cozystack/kubeconfig
   NAMESPACE           Default: tenant-root
   VM_NAME             Default: ubuntu-ssh-01
-  IMAGE_NAME          Default: ubuntu
+  IMAGE_URL           Default: Ubuntu 24.04 cloud image URL
+  IMAGE_NAME          Optional. Use an existing Cozystack golden image instead of IMAGE_URL.
   INSTANCE_PROFILE    Default: ubuntu
   INSTANCE_TYPE       Default: u1.medium
   DISK_SIZE           Default: 30Gi
@@ -32,7 +33,8 @@ fi
 KUBECONFIG_PATH="${KUBECONFIG_PATH:-/home/kanadome/my-cozystack/kubeconfig}"
 NAMESPACE="${NAMESPACE:-tenant-root}"
 VM_NAME="${VM_NAME:-ubuntu-ssh-01}"
-IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
+IMAGE_URL="${IMAGE_URL:-https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img}"
+IMAGE_NAME="${IMAGE_NAME:-}"
 INSTANCE_PROFILE="${INSTANCE_PROFILE:-ubuntu}"
 INSTANCE_TYPE="${INSTANCE_TYPE:-u1.medium}"
 DISK_SIZE="${DISK_SIZE:-30Gi}"
@@ -42,6 +44,7 @@ WAIT="${WAIT:-true}"
 DRY_RUN="${DRY_RUN:-false}"
 DISK_NAME="${VM_NAME}-root"
 SERVICE_NAME="${VM_NAME}-tailscale"
+KUBEVIRT_VM_NAME="vm-instance-${VM_NAME}"
 
 if [[ -z "${SSH_PUBLIC_KEY:-}" ]]; then
   SSH_KEY_FILE="${SSH_KEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
@@ -68,6 +71,16 @@ done
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
+if [[ -n "$IMAGE_NAME" ]]; then
+  source_block="    image:
+      name: ${IMAGE_NAME}"
+  image_description="image=${IMAGE_NAME}"
+else
+  source_block="    http:
+      url: ${IMAGE_URL}"
+  image_description="url=${IMAGE_URL}"
+fi
+
 cat >"$tmp" <<EOF
 apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
@@ -78,8 +91,7 @@ spec:
   storageClass: ${STORAGE_CLASS}
   storage: ${DISK_SIZE}
   source:
-    image:
-      name: ${IMAGE_NAME}
+${source_block}
 ---
 apiVersion: apps.cozystack.io/v1alpha1
 kind: VMInstance
@@ -107,7 +119,8 @@ spec:
   type: LoadBalancer
   loadBalancerClass: tailscale
   selector:
-    kubevirt.io/domain: ${VM_NAME}
+    app.kubernetes.io/instance: ${KUBEVIRT_VM_NAME}
+    app.kubernetes.io/name: vm-instance
   ports:
     - name: ssh
       port: 22
@@ -118,7 +131,7 @@ EOF
 echo "Applying VM and Tailscale SSH service:"
 echo "  namespace:          $NAMESPACE"
 echo "  vm:                 $VM_NAME"
-echo "  disk:               $DISK_NAME ($DISK_SIZE, $STORAGE_CLASS, image=$IMAGE_NAME)"
+echo "  disk:               $DISK_NAME ($DISK_SIZE, $STORAGE_CLASS, $image_description)"
 echo "  instance:           $INSTANCE_TYPE / profile=$INSTANCE_PROFILE"
 echo "  tailscale hostname: $TAILSCALE_HOSTNAME"
 
@@ -136,7 +149,7 @@ fi
 
 echo "Waiting for VMInstance resources to appear..."
 for _ in $(seq 1 120); do
-  if KUBECONFIG="$KUBECONFIG_PATH" kubectl get vm "$VM_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
+  if KUBECONFIG="$KUBECONFIG_PATH" kubectl get vm "$KUBEVIRT_VM_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
     break
   fi
   sleep 5
@@ -144,8 +157,8 @@ done
 
 echo "Waiting for VirtualMachineInstance to become Ready..."
 for _ in $(seq 1 180); do
-  if KUBECONFIG="$KUBECONFIG_PATH" kubectl get vmi "$VM_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
-    if KUBECONFIG="$KUBECONFIG_PATH" kubectl wait vmi "$VM_NAME" -n "$NAMESPACE" --for=condition=Ready --timeout=10s >/dev/null 2>&1; then
+  if KUBECONFIG="$KUBECONFIG_PATH" kubectl get vmi "$KUBEVIRT_VM_NAME" -n "$NAMESPACE" >/dev/null 2>&1; then
+    if KUBECONFIG="$KUBECONFIG_PATH" kubectl wait vmi "$KUBEVIRT_VM_NAME" -n "$NAMESPACE" --for=condition=Ready --timeout=10s >/dev/null 2>&1; then
       break
     fi
   fi

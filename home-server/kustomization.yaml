@@ -8,7 +8,8 @@ resources:
   - gitops/cluster/argocd-helmrepository.yaml
   - gitops/cluster/argocd-helmrelease.yaml
   - gitops/cluster/argocd-tailscale-ingress.yaml
-  - gitops/cluster/argocd-home-apps-application.yaml
+  - gitops/cluster/argocd-cozystack-apps-project.yaml
+  - gitops/cluster/argocd-cozystack-apps-applications.yaml
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml

@@ -32,8 +32,17 @@ Ownership split:
 Initial application:
 
 ```text
-Application: argocd/home-apps
-Path: home-server/apps
+Project: argocd/cozystack-apps
+Applications:
+  argocd/cozystack-apps-vm
+  argocd/cozystack-apps-databases
+  argocd/cozystack-apps-storage
+  argocd/cozystack-apps-networking
+Paths:
+  home-server/apps/vm
+  home-server/apps/databases
+  home-server/apps/storage
+  home-server/apps/networking
 Prune: false
 Self-heal: true
 ```

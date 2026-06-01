@@ -23,8 +23,32 @@ This folder contains the non-secret documentation and configuration snapshots fo
 - `config/talm/`: Talos/talm configuration snapshot.
 - `config/cozystack/`: Cozystack, MetalLB, and LINSTOR Kubernetes manifests.
 - `config/tailscale/`: Tailscale Kubernetes Operator exposed services.
+- `apps/`: Cozystack tenant applications managed by Argo CD.
+- `secrets/`: SOPS-encrypted Kubernetes Secrets decrypted and applied by Flux.
+- `gitops/`: Flux bootstrap/sync definitions and Argo CD infrastructure manifests.
 - `docs/`: Architecture and operational notes.
 - `runbooks/`: Step-by-step operational procedures.
+
+## GitOps Ownership
+
+Flux manages cluster infrastructure and shared platform resources:
+
+- Cozystack platform and tenant modules
+- Tailscale ingress resources
+- Monitoring and LGTM Helm releases
+- Argo CD installation
+- SOPS-encrypted Kubernetes Secrets under `secrets/`
+
+Argo CD manages Cozystack tenant applications under `apps/`:
+
+- `apps/vm/`
+- `apps/databases/`
+- `apps/storage/`
+- `apps/networking/`
+
+Do not manage the same Kubernetes object from both Flux and Argo CD. Persistent
+resources such as VMs, VM disks, databases, and buckets should keep
+`prune: false` unless deletion has been explicitly planned.
 
 ## Sensitive Files
 

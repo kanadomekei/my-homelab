@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cozystack-apps
+  namespace: argocd
+spec:
+  description: Cozystack tenant applications managed from home-server/apps.
+  sourceRepos:
+    - ssh://git@github.com/kanadomekei/my-cozystack.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tenant-root
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  orphanedResources:
+    warn: true

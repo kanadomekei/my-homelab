@@ -1,0 +1,83 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cozystack-apps-vm
+  namespace: argocd
+spec:
+  project: cozystack-apps
+  source:
+    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
+    targetRevision: main
+    path: home-server/apps/vm
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-root
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cozystack-apps-databases
+  namespace: argocd
+spec:
+  project: cozystack-apps
+  source:
+    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
+    targetRevision: main
+    path: home-server/apps/databases
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-root
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cozystack-apps-storage
+  namespace: argocd
+spec:
+  project: cozystack-apps
+  source:
+    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
+    targetRevision: main
+    path: home-server/apps/storage
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-root
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cozystack-apps-networking
+  namespace: argocd
+spec:
+  project: cozystack-apps
+  source:
+    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
+    targetRevision: main
+    path: home-server/apps/networking
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-root
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false

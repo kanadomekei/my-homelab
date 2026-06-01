@@ -20,6 +20,16 @@ PXE services observed during setup:
 - `dnsmasq` container for proxy DHCP/TFTP
 - Python HTTP server on port `8080`
 
+These services are only needed while PXE booting or reinstalling nodes. Keep them stopped during normal operation to avoid accidental network boots.
+
+The normal, post-install Talos settings use:
+
+```yaml
+installWipe: false
+```
+
+Do not set `installWipe: true` unless intentionally rebuilding nodes and accepting disk wipe risk.
+
 ## Reinstall Flow
 
 The Talos reinstall flow used for this cluster:
@@ -51,4 +61,3 @@ talm kubeconfig -f nodes/node1.yaml --force
 ```
 
 Use the per-node `talm apply` command for `node2.yaml` and `node3.yaml` as well.
-

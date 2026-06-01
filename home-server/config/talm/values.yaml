@@ -78,7 +78,7 @@ floatingIP: ""
 # Example: vipLink: eth0.4000
 vipLink: ""
 image: "ghcr.io/cozystack/cozystack/talos:v1.12.6"
-installWipe: true
+installWipe: false
 ephemeralMaxSize: 120GiB
 linstorRawVolume:
   enabled: true

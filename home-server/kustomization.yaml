@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
+  - gitops/cluster/gitops-smoke-test.yaml
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml

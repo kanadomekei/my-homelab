@@ -31,3 +31,7 @@ spec:
     name: home-cloud
   path: ./home-server
   wait: true
+  decryption:
+    provider: sops
+    secretRef:
+      name: sops-age

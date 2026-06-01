@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - gitops/cluster/gitops-smoke-test.yaml
+  - secrets/tenant-root
   - gitops/cluster/argocd-namespace.yaml
   - gitops/cluster/argocd-helmrepository.yaml
   - gitops/cluster/argocd-helmrelease.yaml

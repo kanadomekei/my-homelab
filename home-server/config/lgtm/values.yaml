@@ -1,0 +1,245 @@
+global:
+  clusterDomain: cozy.local
+
+grafana:
+  enabled: true
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClassName: replicated
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+
+loki:
+  enabled: true
+  ingester:
+    replicas: 1
+    persistence:
+      enabled: true
+      claims:
+        - name: data
+          size: 10Gi
+          storageClass: replicated
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  distributor:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  querier:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  queryFrontend:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  gateway:
+    replicas: 1
+    nginxConfig:
+      resolver: 10.96.0.10
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+mimir:
+  enabled: true
+  alertmanager:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  compactor:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  distributor:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  ingester:
+    replicas: 1
+    zoneAwareReplication:
+      enabled: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 512Mi
+      limits:
+        cpu: 700m
+        memory: 1536Mi
+  minio:
+    enabled: true
+    persistence:
+      storageClass: replicated
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  overrides_exporter:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+  querier:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  query_frontend:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  query_scheduler:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+  ruler:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  store_gateway:
+    replicas: 1
+    zoneAwareReplication:
+      enabled: false
+    resources:
+      requests:
+        cpu: 20m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  nginx:
+    nginxConfig:
+      resolver: 10.96.0.10
+
+tempo:
+  enabled: true
+  global:
+    storageClass: replicated
+  ingester:
+    replicas: 1
+    persistence:
+      enabled: true
+      size: 10Gi
+      storageClass: replicated
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 1Gi
+  distributor:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  compactor:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  querier:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  queryFrontend:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 512Mi
+  traces:
+    otlp:
+      grpc:
+        enabled: true
+      http:
+        enabled: true
+
+grafana-oncall:
+  enabled: false

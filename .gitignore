@@ -9,6 +9,7 @@ kubeconfig
 *.key
 .tailscale-oauth.env
 my-cozystack/.tailscale-oauth.env
+.flux/
 
 # Working talm/Cozystack project files are documented under home-server/.
 /Chart.yaml

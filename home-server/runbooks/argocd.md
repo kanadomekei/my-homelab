@@ -28,3 +28,12 @@ Ownership split:
 - Flux manages Cozystack infrastructure and Argo CD itself.
 - Argo CD manages resources under `home-server/apps/`.
 - Do not put the same Kubernetes object under both Flux and Argo CD.
+
+Initial application:
+
+```text
+Application: argocd/home-apps
+Path: home-server/apps
+Prune: false
+Self-heal: true
+```

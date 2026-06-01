@@ -3,4 +3,5 @@ kind: Monitoring
 metadata:
   name: monitoring
   namespace: tenant-root
-spec: {}
+spec:
+  host: taild5011b.ts.net

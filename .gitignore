@@ -1,0 +1,20 @@
+# Sensitive files
+secrets.yaml
+secrets.encrypted.yaml
+talosconfig
+talosconfig.encrypted
+talm.key
+kubeconfig
+*.token
+*.key
+
+# Working talm/Cozystack project files are documented under home-server/.
+/Chart.yaml
+/charts/
+/nodes/
+/templates/
+/values.yaml
+/cozystack-platform.yaml
+/metallb-lan-pool.yaml
+/linstor-storageclasses.yaml
+*.bak-*

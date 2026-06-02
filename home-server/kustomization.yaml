@@ -13,6 +13,7 @@ resources:
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml
+  - gitops/cluster/beyla-helmrelease.yaml
   - gitops/cluster/crossplane-namespace.yaml
   - gitops/cluster/crossplane-helmrepository.yaml
   - gitops/cluster/crossplane-helmrelease.yaml
@@ -35,6 +36,10 @@ configMapGenerator:
     namespace: observability
     files:
       - values.yaml=config/lgtm/values.yaml
+  - name: beyla-values
+    namespace: observability
+    files:
+      - values.yaml=config/beyla/values.yaml
   - name: crossplane-values
     namespace: crossplane-system
     files:

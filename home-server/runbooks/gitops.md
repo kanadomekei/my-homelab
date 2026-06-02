@@ -36,6 +36,7 @@ Synced resources:
 - Cozystack Monitoring CR
 - Tailscale dashboard and Grafana ingresses
 - LGTM HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
+- Beyla HelmRelease, values ConfigMap, and metrics scrape resources
 - Argo CD HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
 - Crossplane HelmRepository, HelmRelease, and values ConfigMap
 - Velero HelmRepository, HelmRelease, values ConfigMap, and SOPS-encrypted R2 credentials

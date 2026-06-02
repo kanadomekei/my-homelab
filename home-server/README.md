@@ -26,6 +26,7 @@ This folder contains the non-secret documentation and configuration snapshots fo
 - `config/crossplane/`: Crossplane Helm values.
 - `config/velero/`: Velero backup settings for Cloudflare R2.
 - `config/knative/`: Knative Serving, Eventing, and Kourier manifests.
+- `config/beyla/`: Grafana Beyla eBPF auto-instrumentation values.
 - `apps/`: Cozystack tenant applications managed by Argo CD.
 - `secrets/`: SOPS-encrypted Kubernetes Secrets decrypted and applied by Flux.
 - `gitops/`: Flux bootstrap/sync definitions and Argo CD infrastructure manifests.
@@ -39,6 +40,7 @@ Flux manages cluster infrastructure and shared platform resources:
 - Cozystack platform and tenant modules
 - Tailscale ingress resources
 - Monitoring and LGTM Helm releases
+- Grafana Beyla application auto-instrumentation
 - Crossplane core installation
 - Velero backup installation
 - Knative Serving/Eventing installation

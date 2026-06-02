@@ -69,7 +69,7 @@ From a Tailscale-connected device:
 ssh ubuntu@ubuntu-ssh-01.taild5011b.ts.net
 ```
 
-Current verified example:
+Example hostname:
 
 ```text
 ubuntu-ssh-01.taild5011b.ts.net
@@ -78,6 +78,8 @@ ubuntu-ssh-01.taild5011b.ts.net
 If the hostname was changed with `TAILSCALE_HOSTNAME`, use that name instead.
 
 ## Delete
+
+Only run this for the matching VM name.
 
 ```bash
 KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl delete svc -n tenant-root ubuntu-ssh-01-tailscale

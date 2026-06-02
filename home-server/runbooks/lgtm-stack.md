@@ -11,17 +11,11 @@ Components:
 - Tempo: traces
 - Mimir: Prometheus-compatible metrics backend
 
-Install or upgrade:
+Flux install/upgrade status:
 
 ```bash
-helm repo add grafana https://grafana.github.io/helm-charts
-helm repo update grafana
-kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f -
-helm upgrade --install lgtm grafana/lgtm-distributed \
-  --version 3.0.1 \
-  --namespace observability \
-  --values home-server/config/lgtm/values.yaml
-kubectl apply -f home-server/config/lgtm/grafana-tailscale-ingress.yaml
+kubectl get helmrelease -n observability lgtm
+kubectl get pods -n observability
 ```
 
 Access:

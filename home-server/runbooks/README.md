@@ -1,0 +1,17 @@
+# Runbook Index
+
+Run commands from `/home/kanadome/my-cozystack` unless a runbook says
+otherwise.
+
+- `status-check.md`: Quick cluster health checks.
+- `gitops.md`: Flux sync and ownership.
+- `argocd.md`: Argo CD access and app boundary.
+- `dashboard.md`: Cozystack dashboard access.
+- `storage.md`: LINSTOR pool and StorageClass checks.
+- `velero-r2.md`: Backup status and manual backup.
+- `secrets.md`: SOPS + age usage.
+- `knative.md`: Knative status and smoke test.
+- `lgtm-stack.md`: LGTM stack access and notes.
+- `beyla.md`: Beyla status and dashboard.
+- `crossplane.md`: Crossplane status and providers.
+- `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.

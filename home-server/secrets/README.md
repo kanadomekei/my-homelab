@@ -1,0 +1,12 @@
+# Secrets
+
+Only SOPS-encrypted Kubernetes Secrets should be committed here.
+
+- `tenant-root/`: Tenant-level encrypted secrets.
+- `velero/`: Velero Cloudflare R2 encrypted credentials.
+
+Rules:
+
+- Commit `*.enc.yaml` files only.
+- Do not commit age private keys, kubeconfigs, API tokens, or OAuth secrets.
+- See `../runbooks/secrets.md` for encrypt/decrypt commands.

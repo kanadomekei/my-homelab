@@ -50,10 +50,11 @@ sops --encrypt /tmp/pixie-deploy-key.yaml \
   > home-server/secrets/observability/pixie-deploy-key.enc.yaml
 ```
 
-`home-server/config/pixie/values.yaml` references this Secret via
-`customDeployKeySecret: pixie-deploy-key`. Add `pixie-deploy-key.enc.yaml` to
-`home-server/secrets/observability/kustomization.yaml`, then resume the
-HelmRelease:
+For hosted Pixie, `home-server/config/pixie/values.yaml` references this Secret
+via `customDeployKeySecret: pixie-deploy-key`.
+
+For self-hosted Pixie, deploy Pixie Cloud in namespace `plc` first, create the
+deployment key from that self-hosted Pixie Cloud, then resume the HelmRelease.
 
 ```bash
 kubectl patch helmrelease -n pl pixie \
@@ -76,7 +77,7 @@ kubectl get helmrelease -n pl pixie
 Pixie CLI verification, after installing and logging in to `px`:
 
 ```bash
-export PX_CLOUD_ADDR=getcosmic.ai:443
+export PX_CLOUD_ADDR=dev.withpixie.dev
 px get viziers
 px get pems
 ```

@@ -4,7 +4,7 @@ metadata:
   name: pixie
   namespace: pl
 spec:
-  suspend: false
+  suspend: true
   interval: 30m
   releaseName: pixie
   targetNamespace: pl

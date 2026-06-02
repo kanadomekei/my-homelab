@@ -1,0 +1,4 @@
+cloudAddr: getcosmic.ai
+clusterName: home-cloud
+deployOLM: true
+pemMemoryLimit: 1Gi

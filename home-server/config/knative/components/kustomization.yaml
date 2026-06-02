@@ -37,6 +37,3 @@ patches:
         path: /metadata/annotations
         value:
           metallb.io/loadBalancerIPs: 192.168.11.241
-      - op: add
-        path: /spec/loadBalancerIP
-        value: 192.168.11.241

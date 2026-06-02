@@ -3,3 +3,4 @@ clusterName: home-cloud
 customDeployKeySecret: pixie-deploy-key
 deployOLM: true
 pemMemoryLimit: 1Gi
+version: 0.14.15

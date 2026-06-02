@@ -23,6 +23,7 @@ resources:
   - gitops/cluster/velero-helmrelease.yaml
   - gitops/cluster/knative-flux-kustomizations.yaml
   - config/cozystack/monitoring.yaml
+  - config/grafana/beyla-application-observability.yaml
   - config/tailscale/dashboard-ingress.yaml
   - config/tailscale/grafana-ingress.yaml
   - config/lgtm/grafana-tailscale-ingress.yaml

@@ -38,7 +38,19 @@ kubectl get helmrelease -n observability beyla
 kubectl get pods -n observability -l app.kubernetes.io/name=beyla
 kubectl get svc -n observability beyla
 kubectl get servicemonitor,vmservicescrape -n observability beyla
+kubectl get grafanadashboard -n tenant-root beyla-application-observability
 ```
+
+## Dashboard
+
+The Cozystack Grafana dashboard is managed through Grafana Operator:
+
+- Folder: `beyla`
+- Dashboard: `Beyla / Application Observability`
+- Datasource: `vm-shortterm`
+
+Open Grafana from the Cozystack dashboard or the Tailscale Grafana URL, then
+go to `Dashboards` -> `beyla` -> `Beyla / Application Observability`.
 
 ## Notes
 

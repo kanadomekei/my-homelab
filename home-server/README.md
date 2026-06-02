@@ -25,6 +25,7 @@ This folder contains the non-secret documentation and configuration snapshots fo
 - `config/tailscale/`: Tailscale Kubernetes Operator exposed services.
 - `config/crossplane/`: Crossplane Helm values.
 - `config/velero/`: Velero backup settings for Cloudflare R2.
+- `config/knative/`: Knative Serving, Eventing, and Kourier manifests.
 - `apps/`: Cozystack tenant applications managed by Argo CD.
 - `secrets/`: SOPS-encrypted Kubernetes Secrets decrypted and applied by Flux.
 - `gitops/`: Flux bootstrap/sync definitions and Argo CD infrastructure manifests.
@@ -40,6 +41,7 @@ Flux manages cluster infrastructure and shared platform resources:
 - Monitoring and LGTM Helm releases
 - Crossplane core installation
 - Velero backup installation
+- Knative Serving/Eventing installation
 - Argo CD installation
 - SOPS-encrypted Kubernetes Secrets under `secrets/`
 

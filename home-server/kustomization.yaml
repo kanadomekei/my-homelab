@@ -20,6 +20,7 @@ resources:
   - secrets/velero
   - gitops/cluster/velero-helmrepository.yaml
   - gitops/cluster/velero-helmrelease.yaml
+  - gitops/cluster/knative-flux-kustomizations.yaml
   - config/cozystack/monitoring.yaml
   - config/tailscale/dashboard-ingress.yaml
   - config/tailscale/grafana-ingress.yaml

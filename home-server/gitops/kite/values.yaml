@@ -1,0 +1,40 @@
+host: https://kite.taild5011b.ts.net
+anonymousUserEnabled: false
+
+secret:
+  create: false
+  existingSecret: kite-secret
+
+deploymentStrategy:
+  type: Recreate
+
+db:
+  type: sqlite
+  sqlite:
+    persistence:
+      pvc:
+        enabled: true
+        storageClass: replicated
+        accessModes:
+          - ReadWriteOnce
+        size: 1Gi
+      mountPath: /data
+      filename: kite.db
+    options: "_journal_mode=WAL&_busy_timeout=5000"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi
+
+config:
+  enabled: true
+  clusters:
+    - name: home-cloud
+      description: Home Cozystack cluster
+      inCluster: true
+      prometheusURL: http://vmselect-shortterm.tenant-root.svc:8481/select/0/prometheus/
+      default: true

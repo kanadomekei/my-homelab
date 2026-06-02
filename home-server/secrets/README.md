@@ -4,6 +4,7 @@ Only SOPS-encrypted Kubernetes Secrets should be committed here.
 
 - `tenant-root/`: Tenant-level encrypted secrets.
 - `velero/`: Velero Cloudflare R2 encrypted credentials.
+- `kite/`: Kite dashboard encrypted runtime secret.
 
 Rules:
 

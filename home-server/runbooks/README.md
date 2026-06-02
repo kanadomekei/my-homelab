@@ -13,5 +13,6 @@ otherwise.
 - `knative.md`: Knative status and smoke test.
 - `lgtm-stack.md`: LGTM stack access and notes.
 - `beyla.md`: Beyla status and dashboard.
+- `kite.md`: Kite dashboard status and access.
 - `crossplane.md`: Crossplane status and providers.
 - `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.

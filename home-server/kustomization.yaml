@@ -6,6 +6,8 @@ resources:
   - secrets/tenant-root
   - gitops/argocd
   - gitops/observability
+  - secrets/kite
+  - gitops/kite
   - gitops/crossplane
   - secrets/velero
   - gitops/backup

@@ -29,6 +29,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Argo CD over Tailscale | `https://argocd.taild5011b.ts.net/` |
 | Cozystack Grafana over Tailscale | `https://grafana.taild5011b.ts.net/` |
 | LGTM Grafana over Tailscale | `https://lgtm-grafana.taild5011b.ts.net/` |
+| Kite over Tailscale | `https://kite.taild5011b.ts.net/` |
 
 ## Storage
 
@@ -54,6 +55,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 - Cozystack Monitoring
 - LGTM stack for evaluation/application observability
 - Grafana Beyla eBPF application instrumentation
+- Kite Kubernetes dashboard
 
 ## Deferred
 

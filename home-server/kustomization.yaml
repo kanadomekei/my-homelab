@@ -16,6 +16,10 @@ resources:
   - gitops/cluster/crossplane-namespace.yaml
   - gitops/cluster/crossplane-helmrepository.yaml
   - gitops/cluster/crossplane-helmrelease.yaml
+  - gitops/cluster/velero-namespace.yaml
+  - secrets/velero
+  - gitops/cluster/velero-helmrepository.yaml
+  - gitops/cluster/velero-helmrelease.yaml
   - config/cozystack/monitoring.yaml
   - config/tailscale/dashboard-ingress.yaml
   - config/tailscale/grafana-ingress.yaml
@@ -34,6 +38,10 @@ configMapGenerator:
     namespace: crossplane-system
     files:
       - values.yaml=config/crossplane/values.yaml
+  - name: velero-values
+    namespace: velero
+    files:
+      - values.yaml=config/velero/values.yaml
 
 generatorOptions:
   disableNameSuffixHash: true

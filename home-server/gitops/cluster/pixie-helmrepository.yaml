@@ -1,8 +1,0 @@
-apiVersion: source.toolkit.fluxcd.io/v1
-kind: HelmRepository
-metadata:
-  name: pixie-operator
-  namespace: pl
-spec:
-  interval: 1h
-  url: https://artifacts.px.dev/helm_charts/operator

@@ -1,6 +1,0 @@
-cloudAddr: withpixie.ai:443
-clusterName: home-cloud
-customDeployKeySecret: pixie-deploy-key
-deployOLM: true
-pemMemoryLimit: 2Gi
-version: 0.14.15

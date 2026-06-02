@@ -4,7 +4,6 @@ kind: Kustomization
 resources:
   - gitops/cluster/gitops-smoke-test.yaml
   - secrets/tenant-root
-  - secrets/observability
   - gitops/cluster/argocd-namespace.yaml
   - gitops/cluster/argocd-helmrepository.yaml
   - gitops/cluster/argocd-helmrelease.yaml
@@ -14,9 +13,6 @@ resources:
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml
-  - gitops/cluster/pixie-namespace.yaml
-  - gitops/cluster/pixie-helmrepository.yaml
-  - gitops/cluster/pixie-helmrelease.yaml
   - config/cozystack/monitoring.yaml
   - config/tailscale/dashboard-ingress.yaml
   - config/tailscale/grafana-ingress.yaml
@@ -31,10 +27,6 @@ configMapGenerator:
     namespace: observability
     files:
       - values.yaml=config/lgtm/values.yaml
-  - name: pixie-values
-    namespace: pl
-    files:
-      - values.yaml=config/pixie/values.yaml
 
 generatorOptions:
   disableNameSuffixHash: true

@@ -1,4 +1,5 @@
 cloudAddr: getcosmic.ai
 clusterName: home-cloud
+customDeployKeySecret: pixie-deploy-key
 deployOLM: true
 pemMemoryLimit: 1Gi

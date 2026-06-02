@@ -43,14 +43,15 @@ metadata:
   namespace: pl
 type: Opaque
 stringData:
-  deployKey: "REPLACE_WITH_PIXIE_DEPLOY_KEY"
+  deploy-key: "REPLACE_WITH_PIXIE_DEPLOY_KEY"
 EOF
 
 sops --encrypt /tmp/pixie-deploy-key.yaml \
   > home-server/secrets/observability/pixie-deploy-key.enc.yaml
 ```
 
-Add `pixie-deploy-key.enc.yaml` to
+`home-server/config/pixie/values.yaml` references this Secret via
+`customDeployKeySecret: pixie-deploy-key`. Add `pixie-deploy-key.enc.yaml` to
 `home-server/secrets/observability/kustomization.yaml`, then resume the
 HelmRelease:
 

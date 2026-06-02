@@ -20,10 +20,6 @@ spec:
     - kind: ConfigMap
       name: pixie-values
       valuesKey: values.yaml
-    - kind: Secret
-      name: pixie-deploy-key
-      valuesKey: deployKey
-      targetPath: deployKey
   install:
     remediation:
       retries: 3

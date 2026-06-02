@@ -33,6 +33,5 @@ kubectl exec -n cozy-linstor deploy/linstor-controller -- \
 ## Apply StorageClasses
 
 ```bash
-kubectl apply -f home-server/config/cozystack/linstor-storageclasses.yaml
+kubectl apply -f home-server/bootstrap/cozystack/linstor-storageclasses.yaml
 ```
-

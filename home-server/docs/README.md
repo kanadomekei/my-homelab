@@ -8,3 +8,4 @@
 - `security.md`: Secrets, tokens, and exposure policy.
 
 Run command-oriented procedures from `runbooks/`.
+Initial install and recovery inputs live in `../bootstrap/`.

@@ -35,14 +35,14 @@ Do not set `installWipe: true` unless intentionally rebuilding nodes and accepti
 The Talos reinstall flow used for this cluster:
 
 1. Ensure PXE services are running.
-2. Render talm configs.
+2. Render talm configs from `home-server/bootstrap/talm`.
 3. Reset nodes with `--wipe-mode all --reboot`.
 4. PXE boot nodes into Talos maintenance mode.
 5. Apply talm node configs with `-i`.
 6. Bootstrap the control plane.
 7. Retrieve kubeconfig.
 8. Install Cozystack installer.
-9. Apply Cozystack platform config.
+9. Apply Cozystack platform config from `home-server/bootstrap/cozystack`.
 10. Create MetalLB pool, LINSTOR storage pools, and StorageClasses.
 
 ## Commands
@@ -61,3 +61,9 @@ talm kubeconfig -f nodes/node1.yaml --force
 ```
 
 Use the per-node `talm apply` command for `node2.yaml` and `node3.yaml` as well.
+
+Run the `talm` commands from:
+
+```bash
+cd /home/kanadome/my-cozystack/home-server/bootstrap/talm
+```

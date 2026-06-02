@@ -8,7 +8,8 @@ This directory contains control-plane GitOps resources.
 - `crossplane/`: Crossplane installation and values.
 - `backup/`: Velero installation and values.
 - `knative/`: Flux Kustomizations for pinned Knative manifests.
-- `flux/`: Bootstrap/sync resources for the `home-cloud` Flux Kustomization.
 
 Flux syncs the repository path `./home-server`. Argo CD is installed by Flux and
 then manages tenant resources under `../apps/`.
+
+Flux bootstrap resources live in `../bootstrap/flux/`.

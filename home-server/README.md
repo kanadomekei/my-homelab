@@ -25,7 +25,7 @@ resources such as VMs, VM disks, databases, and buckets should keep
 ## Layout
 
 - `apps/`: Tenant/app resources managed by Argo CD.
-- `config/`: Values files and Kubernetes manifests managed by Flux.
+- `bootstrap/`: Initial install, reinstall, and recovery inputs.
 - `docs/`: Architecture, current state, roadmap, and policy notes.
 - `gitops/`: Flux and Argo CD control-plane resources.
 - `runbooks/`: Task-oriented operational procedures.

@@ -1,4 +1,4 @@
-cloudAddr: getcosmic.ai:443
+cloudAddr: withpixie.ai:443
 clusterName: home-cloud
 customDeployKeySecret: pixie-deploy-key
 deployOLM: true

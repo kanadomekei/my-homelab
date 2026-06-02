@@ -23,6 +23,7 @@ This folder contains the non-secret documentation and configuration snapshots fo
 - `config/talm/`: Talos/talm configuration snapshot.
 - `config/cozystack/`: Cozystack, MetalLB, and LINSTOR Kubernetes manifests.
 - `config/tailscale/`: Tailscale Kubernetes Operator exposed services.
+- `config/crossplane/`: Crossplane Helm values.
 - `apps/`: Cozystack tenant applications managed by Argo CD.
 - `secrets/`: SOPS-encrypted Kubernetes Secrets decrypted and applied by Flux.
 - `gitops/`: Flux bootstrap/sync definitions and Argo CD infrastructure manifests.
@@ -36,6 +37,7 @@ Flux manages cluster infrastructure and shared platform resources:
 - Cozystack platform and tenant modules
 - Tailscale ingress resources
 - Monitoring and LGTM Helm releases
+- Crossplane core installation
 - Argo CD installation
 - SOPS-encrypted Kubernetes Secrets under `secrets/`
 

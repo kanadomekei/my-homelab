@@ -37,6 +37,7 @@ Synced resources:
 - Tailscale dashboard and Grafana ingresses
 - LGTM HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
 - Argo CD HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
+- Crossplane HelmRepository, HelmRelease, and values ConfigMap
 - SOPS-encrypted Kubernetes Secrets under `home-server/secrets/`
 
 Do not sync Talos/talm install files or secrets through this Kustomization.

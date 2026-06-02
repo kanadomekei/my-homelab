@@ -13,6 +13,9 @@ resources:
   - gitops/cluster/observability-namespace.yaml
   - gitops/cluster/grafana-helmrepository.yaml
   - gitops/cluster/lgtm-helmrelease.yaml
+  - gitops/cluster/crossplane-namespace.yaml
+  - gitops/cluster/crossplane-helmrepository.yaml
+  - gitops/cluster/crossplane-helmrelease.yaml
   - config/cozystack/monitoring.yaml
   - config/tailscale/dashboard-ingress.yaml
   - config/tailscale/grafana-ingress.yaml
@@ -27,6 +30,10 @@ configMapGenerator:
     namespace: observability
     files:
       - values.yaml=config/lgtm/values.yaml
+  - name: crossplane-values
+    namespace: crossplane-system
+    files:
+      - values.yaml=config/crossplane/values.yaml
 
 generatorOptions:
   disableNameSuffixHash: true

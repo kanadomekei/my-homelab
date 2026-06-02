@@ -76,7 +76,7 @@ kubectl get helmrelease -n pl pixie
 Pixie CLI verification, after installing and logging in to `px`:
 
 ```bash
-export PX_CLOUD_ADDR=getcosmic.ai
+export PX_CLOUD_ADDR=getcosmic.ai:443
 px get viziers
 px get pems
 ```

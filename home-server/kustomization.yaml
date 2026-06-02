@@ -2,53 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - gitops/cluster/gitops-smoke-test.yaml
+  - gitops/platform
   - secrets/tenant-root
-  - gitops/cluster/argocd-namespace.yaml
-  - gitops/cluster/argocd-helmrepository.yaml
-  - gitops/cluster/argocd-helmrelease.yaml
-  - gitops/cluster/argocd-tailscale-ingress.yaml
-  - gitops/cluster/argocd-cozystack-apps-project.yaml
-  - gitops/cluster/argocd-cozystack-apps-applications.yaml
-  - gitops/cluster/observability-namespace.yaml
-  - gitops/cluster/grafana-helmrepository.yaml
-  - gitops/cluster/lgtm-helmrelease.yaml
-  - gitops/cluster/beyla-helmrelease.yaml
-  - gitops/cluster/crossplane-namespace.yaml
-  - gitops/cluster/crossplane-helmrepository.yaml
-  - gitops/cluster/crossplane-helmrelease.yaml
-  - gitops/cluster/velero-namespace.yaml
+  - gitops/argocd
+  - gitops/observability
+  - gitops/crossplane
   - secrets/velero
-  - gitops/cluster/velero-helmrepository.yaml
-  - gitops/cluster/velero-helmrelease.yaml
-  - gitops/cluster/knative-flux-kustomizations.yaml
-  - config/cozystack/monitoring.yaml
-  - config/grafana/beyla-application-observability.yaml
-  - config/tailscale/dashboard-ingress.yaml
-  - config/tailscale/grafana-ingress.yaml
-  - config/lgtm/grafana-tailscale-ingress.yaml
-
-configMapGenerator:
-  - name: argocd-values
-    namespace: argocd
-    files:
-      - values.yaml=config/argocd/values.yaml
-  - name: lgtm-values
-    namespace: observability
-    files:
-      - values.yaml=config/lgtm/values.yaml
-  - name: beyla-values
-    namespace: observability
-    files:
-      - values.yaml=config/beyla/values.yaml
-  - name: crossplane-values
-    namespace: crossplane-system
-    files:
-      - values.yaml=config/crossplane/values.yaml
-  - name: velero-values
-    namespace: velero
-    files:
-      - values.yaml=config/velero/values.yaml
-
-generatorOptions:
-  disableNameSuffixHash: true
+  - gitops/backup
+  - gitops/knative

@@ -37,6 +37,6 @@ Notes:
   for evaluation, but long-term operation should move to individual Grafana, Loki,
   Tempo, and Mimir charts.
 - This Talos/Cozystack cluster uses the Kubernetes DNS domain `cozy.local`, so
-  `global.clusterDomain` must remain set in `home-server/config/lgtm/values.yaml`.
+  `global.clusterDomain` must remain set in `home-server/gitops/observability/lgtm-values.yaml`.
 - Mimir overlaps with Cozystack's existing VictoriaMetrics-based monitoring.
   Avoid sending the same cluster metrics to both systems unless that is intentional.

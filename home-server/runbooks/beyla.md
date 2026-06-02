@@ -18,7 +18,7 @@ Beyla is intentionally limited to application namespaces:
 - `knative-*`
 
 This keeps eBPF overhead and metric cardinality controlled. Expand the
-`discovery.instrument` list in `home-server/config/beyla/values.yaml` when more
+`discovery.instrument` list in `home-server/gitops/observability/beyla-values.yaml` when more
 application namespaces should be auto-instrumented.
 
 ## Exports

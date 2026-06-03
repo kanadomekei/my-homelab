@@ -105,3 +105,13 @@ proxy status: DNS only
 Traefik requests the TLS certificate for
 `home-lab.internal.kanadome.com` with ACME DNS-01 and the Cloudflare API token
 stored in `secrets/traefik`.
+
+Additional private Traefik hosts:
+
+```text
+name: argocd.internal
+type: A
+content: 100.102.131.96
+proxy status: DNS only
+service: argocd/argocd-server:80
+```

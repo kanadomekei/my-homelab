@@ -6,6 +6,7 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - tailscale-ingress.yaml
+  - private-traefik-ingressroute.yaml
   - cozystack-apps-project.yaml
   - cozystack-apps-applications.yaml
 

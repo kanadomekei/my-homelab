@@ -5,7 +5,112 @@ metadata:
   namespace: tenant-root
 data:
   index.html: |
-    public-smoke.kanadome.com is routed through Cloudflare Tunnel and Traefik.
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>home-cloud public ingress</title>
+      <style>
+        :root {
+          color-scheme: light dark;
+          font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          background: #f6f7f9;
+          color: #172033;
+        }
+        body {
+          margin: 0;
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          padding: 24px;
+        }
+        main {
+          width: min(720px, 100%);
+          border: 1px solid #d8dee8;
+          border-radius: 8px;
+          background: #ffffff;
+          padding: 28px;
+          box-shadow: 0 16px 40px rgb(17 24 39 / 8%);
+        }
+        h1 {
+          margin: 0 0 12px;
+          font-size: clamp(28px, 5vw, 44px);
+          line-height: 1.05;
+          letter-spacing: 0;
+        }
+        p {
+          margin: 0;
+          color: #536173;
+          font-size: 16px;
+          line-height: 1.7;
+        }
+        dl {
+          display: grid;
+          grid-template-columns: 140px 1fr;
+          gap: 12px 18px;
+          margin: 24px 0 0;
+          font-size: 15px;
+        }
+        dt {
+          color: #64748b;
+        }
+        dd {
+          margin: 0;
+          font-weight: 650;
+        }
+        .ok {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 18px;
+          color: #067647;
+          font-weight: 700;
+        }
+        .dot {
+          width: 10px;
+          height: 10px;
+          border-radius: 999px;
+          background: #12b76a;
+          box-shadow: 0 0 0 5px rgb(18 183 106 / 14%);
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            background: #0e1117;
+            color: #edf2f7;
+          }
+          main {
+            background: #151b24;
+            border-color: #2b3545;
+            box-shadow: none;
+          }
+          p, dt {
+            color: #a8b3c2;
+          }
+        }
+      </style>
+    </head>
+    <body>
+      <main>
+        <div class="ok"><span class="dot"></span>Public ingress is online</div>
+        <h1>home-cloud</h1>
+        <p>
+          This page is served from the Cozystack cluster through Cloudflare Tunnel,
+          cloudflared, Traefik, and a Kubernetes Service.
+        </p>
+        <dl>
+          <dt>Hostname</dt>
+          <dd>public-smoke.kanadome.com</dd>
+          <dt>Edge TLS</dt>
+          <dd>Cloudflare</dd>
+          <dt>Ingress</dt>
+          <dd>Traefik</dd>
+          <dt>Namespace</dt>
+          <dd>tenant-root</dd>
+        </dl>
+      </main>
+    </body>
+    </html>
 ---
 apiVersion: apps/v1
 kind: Deployment

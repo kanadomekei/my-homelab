@@ -13,10 +13,21 @@ spec:
       labels:
         app.kubernetes.io/name: cloudflared
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: cloudflared
           image: cloudflare/cloudflared:latest
           imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           args:
             - tunnel
             - --no-autoupdate
@@ -41,4 +52,3 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-

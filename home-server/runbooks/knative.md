@@ -100,6 +100,30 @@ max scale: 10
 This keeps the target low enough that scaling is visible on a small home
 cluster.
 
+## Autoscaling Defaults
+
+Use these starting points for new Knative services. Tune after measuring actual
+latency, CPU, and memory.
+
+| Workload type | `containerConcurrency` | `autoscaling.knative.dev/target` | `min-scale` | `max-scale` |
+| --- | ---: | ---: | ---: | ---: |
+| Small UI/API | `10` | `10` | `0` | `5` |
+| Slow API or external API wrapper | `2` | `2` | `0` | `10` |
+| Latency-sensitive internal API | `5` | `5` | `1` | `10` |
+| Batch-like HTTP worker | `1` | `1` | `0` | `10` |
+
+Guidance:
+
+- Use `min-scale: "0"` when cold starts are acceptable.
+- Use `min-scale: "1"` when the app is used interactively and cold starts are
+  painful.
+- Keep `max-scale` conservative on the home cluster so one service cannot take
+  all node capacity.
+- Match `target` to the concurrency the app can handle while staying within the
+  desired latency.
+- `slow-hello` intentionally uses `containerConcurrency: 2` and `target: "2"`
+  so that autoscaling is easy to observe during tests.
+
 ## Notes
 
 - Kourier is used instead of Istio to keep the home cluster lightweight.

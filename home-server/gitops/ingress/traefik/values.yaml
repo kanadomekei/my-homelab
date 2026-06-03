@@ -42,6 +42,14 @@ logs:
   general:
     level: INFO
 
+metrics:
+  prometheus:
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+    service:
+      enabled: true
+
 persistence:
   enabled: true
   storageClass: replicated

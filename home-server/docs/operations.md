@@ -19,6 +19,41 @@ kubectl get storageclass
 kubectl get ingress -A -o wide
 ```
 
+## Application Exposure
+
+Use these URL and resource conventions:
+
+| Scope | URL pattern | Resource |
+| --- | --- | --- |
+| Public app | `xxx.kanadome.com` | Kubernetes `Ingress` |
+| Private app | `xxx.internal.kanadome.com` | Traefik `IngressRoute` |
+| Knative app | `<service>-<namespace>.kanadome.com` | Knative `Service` |
+
+Public apps enter through Cloudflare Tunnel and Traefik. Private apps enter
+through Tailscale and Traefik. Knative apps enter through Cloudflare Tunnel,
+Traefik, and the internal Kourier Service.
+
+## Ingress Monitoring
+
+Critical ingress components:
+
+- `cloudflared`: external Cloudflare Tunnel connector for public traffic.
+- `traefik`: shared router for public and private HTTP traffic.
+- Traefik ACME storage and Cloudflare DNS-01 token: required for private
+  wildcard certificate renewal.
+
+Alerting resources are managed in:
+
+- `home-server/gitops/ingress/cloudflared/monitoring.yaml`
+- `home-server/gitops/ingress/traefik/monitoring.yaml`
+
+Check them with:
+
+```bash
+kubectl get vmservicescrape,vmrule -n cloudflared
+kubectl get vmservicescrape,vmrule -n traefik
+```
+
 ## LINSTOR Checks
 
 ```bash
@@ -48,4 +83,3 @@ kubectl get secret -n tenant-root tenant-root \
 ```
 
 Do not commit the token.
-

@@ -23,6 +23,10 @@ Cloudflare already has a wildcard Tunnel route:
 
 After creating the Ingress, no Cloudflare change is normally required.
 
+Use Kubernetes `Ingress` for normal public apps. Use Knative `Service` for
+Knative apps. Do not create per-app Cloudflare Tunnel routes unless the wildcard
+route is intentionally being bypassed.
+
 ## Private Application
 
 Use `private-app-ingressroute.yaml` for services that should be reachable only
@@ -40,6 +44,9 @@ Cloudflare DNS already has a DNS-only wildcard record:
 
 Traefik uses the `cloudflare` ACME resolver to issue Let's Encrypt certificates
 with DNS-01.
+
+Use Traefik `IngressRoute` for private apps because it lets each route opt into
+the `websecure` entrypoint and the Cloudflare ACME resolver explicitly.
 
 ## Knative Application
 
@@ -60,4 +67,15 @@ Kourier is internal-only; public traffic reaches Knative through:
 
 ```text
 Cloudflare Tunnel -> Traefik -> kourier-internal -> Knative Service
+```
+
+Recommended starting autoscaling values:
+
+```yaml
+containerConcurrency: 10
+metadata:
+  annotations:
+    autoscaling.knative.dev/target: "10"
+    autoscaling.knative.dev/min-scale: "0"
+    autoscaling.knative.dev/max-scale: "5"
 ```

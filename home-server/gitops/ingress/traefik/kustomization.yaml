@@ -8,6 +8,7 @@ resources:
   - tailscale-service.yaml
   - private-dashboard-ingressroute.yaml
   - knative-public-ingressroute.yaml
+  - monitoring.yaml
 
 configMapGenerator:
   - name: traefik-values

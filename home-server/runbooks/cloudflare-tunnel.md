@@ -25,6 +25,24 @@ Because of this wildcard route, adding a new public application normally does
 not require changing Cloudflare. Add a Kubernetes `Ingress` with
 `ingressClassName: traefik` and a `*.kanadome.com` host instead.
 
+## Application Exposure Rules
+
+Use these rules for new application endpoints:
+
+| Application type | URL pattern | Kubernetes resource |
+| --- | --- | --- |
+| Public normal app | `xxx.kanadome.com` | `networking.k8s.io/Ingress` |
+| Private normal app | `xxx.internal.kanadome.com` | Traefik `IngressRoute` |
+| Public Knative app | `<service>-<namespace>.kanadome.com` | Knative `Service` |
+
+Do not add Cloudflare Tunnel routes for every public app. Cloudflare has a
+wildcard route to Traefik, so the source of truth for new public apps is the
+Kubernetes object in GitOps.
+
+Private apps use the DNS-only Cloudflare wildcard
+`*.internal.kanadome.com -> 100.102.131.96`, then enter Traefik through the
+Tailscale LoadBalancer Service.
+
 The current status page is:
 
 ```text
@@ -101,6 +119,15 @@ kubectl get ingress -n tenant-root home-lab-status
 kubectl get pods -n cloudflared
 ```
 
+Monitoring checks:
+
+```bash
+kubectl get vmservicescrape,vmrule -n cloudflared
+kubectl get vmservicescrape,vmrule -n traefik
+kubectl get svc -n cloudflared cloudflared-metrics
+kubectl get svc -n traefik traefik-metrics
+```
+
 External check:
 
 ```bash
@@ -150,6 +177,25 @@ home-server/apps/networking/templates/
 ```
 
 These files are examples only and are not included by Kustomize.
+
+## Monitoring
+
+GitOps installs metrics scraping and alert rules for the shared ingress path:
+
+- `cloudflared/cloudflared-metrics` Service
+- `cloudflared/cloudflared` VMServiceScrape
+- `cloudflared/cloudflared-alerts` VMRule
+- `traefik/traefik` VMServiceScrape
+- `traefik/traefik-alerts` VMRule
+
+Important alerts:
+
+| Alert | Meaning |
+| --- | --- |
+| `CloudflaredUnavailable` | Public `*.kanadome.com` traffic cannot enter the cluster. |
+| `CloudflaredReplicaBelowTarget` | Tunnel redundancy is reduced. |
+| `TraefikUnavailable` | Public and private HTTP routing are affected. |
+| `TraefikCertificateExpiringSoon` | Traefik is serving a certificate that expires within 14 days; check ACME DNS-01 and the Cloudflare API token. |
 
 ## Private Traefik Entry
 

@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: kite-private
+  namespace: kite
+spec:
+  ingressClassName: traefik
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`kite.internal.kanadome.com`)
+      kind: Rule
+      services:
+        - name: kite
+          port: 8080
+  tls:
+    certResolver: cloudflare

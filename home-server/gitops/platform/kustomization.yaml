@@ -6,3 +6,4 @@ resources:
   - monitoring.yaml
   - dashboard-ingress.yaml
   - grafana-ingress.yaml
+  - private-traefik-ingressroutes.yaml

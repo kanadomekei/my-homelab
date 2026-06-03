@@ -3,5 +3,5 @@ kind: Kustomization
 
 resources:
   - smoke-test.yaml
-  - public-smoke.yaml
-  - private-smoke-ingressroute.yaml
+  - home-lab-status.yaml
+  - home-lab-status-private-ingressroute.yaml

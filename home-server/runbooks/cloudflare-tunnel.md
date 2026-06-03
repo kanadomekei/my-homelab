@@ -11,7 +11,7 @@ home-lab.kanadome.com
   -> Cloudflare Tunnel
   -> cloudflared Pods
   -> http://traefik.traefik.svc.cozy.local
-  -> tenant-root/public-smoke
+  -> tenant-root/home-lab-status
 ```
 
 Tailscale private ingress remains separate.
@@ -21,7 +21,7 @@ Tailscale private ingress remains separate.
 Active:
 
 - `gitops/ingress/traefik`
-- `apps/networking/public-smoke.yaml`
+- `apps/networking/home-lab-status.yaml`
 
 Active:
 
@@ -74,7 +74,7 @@ rg 'REPLACE_WITH_TUNNEL_TOKEN|eyJ' home-server/secrets/cloudflared
 ```bash
 kubectl get helmrelease -n traefik traefik
 kubectl get pods -n traefik
-kubectl get ingress -n tenant-root public-smoke
+kubectl get ingress -n tenant-root home-lab-status
 kubectl get pods -n cloudflared
 ```
 

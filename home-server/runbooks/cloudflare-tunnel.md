@@ -10,7 +10,7 @@ public-smoke.kanadome.com
   -> Cloudflare HTTPS
   -> Cloudflare Tunnel
   -> cloudflared Pods
-  -> http://traefik.traefik.svc.cluster.local
+  -> http://traefik.traefik.svc.cozy.local
   -> tenant-root/public-smoke
 ```
 
@@ -38,7 +38,7 @@ Suggested values:
 tunnel name: home-cloud-public
 public hostname: public-smoke.kanadome.com
 service type: HTTP
-service URL: traefik.traefik.svc.cluster.local
+service URL: traefik.traefik.svc.cozy.local
 ```
 
 Cloudflare should provide a tunnel token. This is the only required secret for

@@ -1,0 +1,16 @@
+apiVersion: kanadome.com/v1alpha1
+kind: KairosImageArtifact
+metadata:
+  name: ubuntu-24-04-v3-7-2-home-1
+spec:
+  imageName: ubuntu
+  imageVersion: 24.04-v3.7.2-home.1
+  containerImage: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
+  garageEndpointURL: https://garage.kanadome.com
+  bucket: kairos-images
+  objectKey: kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+  url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+  sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
+  sizeBytes: 1518075904
+  diskSizeMB: 8192
+  diskStateSizeMB: 6000

@@ -1,0 +1,63 @@
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: test-vm-01-root
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: test
+    kanadome.com/expires-at: "2026-06-19"
+    kanadome.com/exposure: private-ssh
+spec:
+  storageClass: replicated
+  storage: 30Gi
+  source:
+    http:
+      url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMInstance
+metadata:
+  name: test-vm-01
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: test
+    kanadome.com/expires-at: "2026-06-19"
+    kanadome.com/exposure: private-ssh
+spec:
+  external: false
+  instanceType: u1.medium
+  runStrategy: Always
+  instanceProfile: ubuntu
+  sshKeys:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com
+  disks:
+    - name: test-vm-01-root
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-vm-01-tailscale
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: test
+    kanadome.com/expires-at: "2026-06-19"
+    kanadome.com/exposure: private-ssh
+  annotations:
+    tailscale.com/hostname: test-vm-01
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector:
+    app.kubernetes.io/instance: vm-instance-test-vm-01
+    app.kubernetes.io/name: vm-instance
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22
+      protocol: TCP

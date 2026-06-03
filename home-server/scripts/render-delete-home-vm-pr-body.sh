@@ -24,7 +24,7 @@ home-server/apps/vm/kustomization.yaml
 
 ## What Will Be Removed After Merge
 
-Expected resources:
+Expected resources for normal Cozystack VMs:
 
 \`\`\`text
 VMDisk: ${NAME}-root
@@ -33,14 +33,28 @@ Service: ${NAME}-tailscale or ${NAME}-http, depending on the VM mode
 IngressRoute/Ingress: only if the VM used HTTP exposure
 \`\`\`
 
+Expected resources for Kairos direct KubeVirt VMs:
+
+\`\`\`text
+Secret: vm-instance-${NAME}-ssh-keys
+Secret: vm-instance-${NAME}-cloud-init
+DataVolume: vm-disk-${NAME}-root
+VirtualMachine: vm-instance-${NAME}
+Service: ${NAME}-tailscale
+\`\`\`
+
 Disk deletion policy:
 
 \`\`\`text
 delete_disk: ${DELETE_DISK}
 \`\`\`
 
-Current implementation stores VM and disk in the same generated manifest, so
-deleting this manifest removes both the VM and its root disk.
+Current implementation stores VM and disk resources in the same generated
+manifest, so deleting this manifest removes the VM and its root disk from Git.
+
+Argo CD currently has pruning disabled for this app. After this PR is merged,
+delete any old live resources once the app has reconciled to the new Git
+revision.
 
 ## Verify After Merge
 

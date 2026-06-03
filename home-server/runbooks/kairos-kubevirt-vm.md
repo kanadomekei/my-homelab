@@ -99,6 +99,17 @@ user: kairos
 kairos-agent: v2.26.0
 ```
 
+Recommended production-style names:
+
+```text
+kairos-dev-01
+kairos-lab-01
+kairos-build-01
+```
+
+Use lowercase DNS-label names. The name is used in Kubernetes resources and as
+the Tailscale hostname unless `tailscale_hostname` is overridden.
+
 Connection:
 
 ```bash
@@ -117,6 +128,12 @@ old local host key before reconnecting:
 
 ```bash
 ssh-keygen -f ~/.ssh/known_hosts -R test-ubuntu-kairos-01.taild5011b.ts.net
+```
+
+For a newly generated VM, replace the hostname:
+
+```bash
+ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
 ```
 
 ## Earlier PoC Result
@@ -381,7 +398,6 @@ can be added later.
 
 ## Open Items
 
-- Add a cleanup workflow that understands direct KubeVirt Kairos VMs.
 - Decide whether Kairos VMs should use only private SSH or also private/public
   HTTP templates.
 - Validate a production-style `kairos-agent upgrade` and rollback flow on the

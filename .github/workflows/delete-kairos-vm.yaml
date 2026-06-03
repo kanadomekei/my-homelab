@@ -1,0 +1,43 @@
+name: Delete Kairos VM
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Kairos VM name to delete
+        required: true
+        type: string
+      namespace:
+        description: Target namespace
+        required: true
+        default: tenant-root
+        type: string
+      delete_disk:
+        description: Acknowledge root disk deletion
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create Kairos delete pull request
+        uses: ./.github/actions/delete-home-vm
+        with:
+          github_token: ${{ github.token }}
+          name: ${{ inputs.name }}
+          namespace: ${{ inputs.namespace }}
+          delete_disk: ${{ inputs.delete_disk }}

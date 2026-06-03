@@ -39,6 +39,7 @@ Then choose one of these workflow buttons:
 | `Create Kairos private SSH VM` | Create an immutable Kairos VM with direct KubeVirt resources and Tailscale SSH. |
 | `Build Kairos image` | Build a Kairos qcow2 image and upload it to Garage. |
 | `Delete VM` | Delete a generated VM manifest through a pull request. |
+| `Delete Kairos VM` | Delete a generated Kairos VM manifest through a pull request. |
 
 Each workflow shows only the fields needed for that resource type.
 
@@ -67,6 +68,7 @@ Specific UI workflows:
 .github/workflows/create-kairos-private-ssh-vm.yaml
 .github/workflows/build-kairos-image.yaml
 .github/workflows/delete-vm.yaml
+.github/workflows/delete-kairos-vm.yaml
 ```
 
 Shared implementation:
@@ -143,9 +145,9 @@ Inputs:
 | `purpose` | `devbox` | Purpose label. |
 | `expires_at` | `2026-06-30` | Required lifecycle label. |
 | `ssh_public_key` | `ssh-ed25519 ...` | Public key only. |
-| `image_name` | `hadron` | Garage image family. |
-| `image_version` | `v4.1.0-home.1` | Version under the image family. |
-| `image_object_key` | `kairos/hadron/...` | Optional override. Usually leave blank. |
+| `image_name` | `ubuntu` | Garage image family. |
+| `image_version` | `24.04-v3.7.2-home.1` | Version under the image family. |
+| `image_object_key` | `kairos/ubuntu/...` | Optional override. Usually leave blank. |
 | `image_url` | `https://garage...qcow2` | Optional override. Usually leave blank. |
 | `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
 | `memory` | `2Gi` | Explicit memory request. |
@@ -203,6 +205,29 @@ Private VM HTTP:
 <name>.internal.kanadome.com
 ```
 
+Kairos private SSH VM:
+
+```text
+<name>.taild5011b.ts.net
+```
+
+Recommended VM naming:
+
+```text
+<workload>-<purpose>-<number>
+```
+
+Examples:
+
+```text
+kairos-dev-01
+kairos-lab-01
+ubuntu-web-01
+```
+
+Use short lowercase names because they become Kubernetes resource names and, for
+private SSH VMs, Tailscale hostnames.
+
 The apex domain `kanadome.com` is reserved and should not be used for generated
 apps.
 
@@ -221,7 +246,10 @@ Before merging generated pull requests, check:
 
 ## Delete VM
 
-Use the `Delete VM` workflow to remove a VM through GitOps.
+Use the `Delete VM` workflow to remove a normal VM through GitOps.
+
+Use `Delete Kairos VM` for Kairos direct KubeVirt VMs. It uses the same
+generated manifest deletion mechanism, but is clearer in the GitHub Actions UI.
 
 Inputs:
 
@@ -242,8 +270,12 @@ Delete VM workflow
   -> update home-server/apps/vm/kustomization.yaml
   -> open pull request
   -> review and merge
-  -> Argo CD removes the VM resources
+  -> Argo CD reconciles the app
 ```
+
+Because pruning is currently disabled on the VM Argo CD app, deleting the
+manifest from Git does not automatically delete every live resource. After merge
+and sync, verify and remove old live resources if they remain.
 
 ## UI Integration Later
 

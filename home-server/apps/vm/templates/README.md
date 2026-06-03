@@ -53,10 +53,12 @@ The Kairos disk image should be built separately with AuroraBoot and embedded
 Kairos cloud-config. At minimum, the image should:
 
 - use `disk.efi=true`;
-- include the desired public SSH key;
 - enable and start `sshd`;
 - be uploaded to the `kairos-images` Garage bucket and imported by CDI through
   `https://garage.kanadome.com/kairos-images/...`.
+
+Do not bake personal SSH public keys into the shared image. Inject them per VM
+through the generated manifest.
 
 For Garage-backed CDI imports, keep these details:
 

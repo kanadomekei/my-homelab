@@ -23,7 +23,7 @@ HTTP_PORT="${HTTP_PORT:-8080}"
 [[ "$NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "namespace must be a Kubernetes-safe DNS label"
 [[ "$OWNER" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "owner must be a simple lowercase label"
 [[ -n "$PURPOSE" ]] || fail "purpose is required"
-[[ "$EXPIRES_AT" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "expires_at must be yyyy-mm-dd"
+[[ "$EXPIRES_AT" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "expires_at must be YYYY-MM-DD, for example 2026-06-10"
 [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || fail "http_port must be numeric"
 [[ "$DISK_SIZE" =~ ^[0-9]+Gi$ ]] || fail "disk_size must look like 30Gi"
 

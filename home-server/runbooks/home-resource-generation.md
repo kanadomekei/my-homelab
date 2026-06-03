@@ -126,6 +126,7 @@ Before merging generated pull requests, check:
 
 - `kanadome.com/exposure` matches the requested mode.
 - `kanadome.com/owner`, `purpose`, and `expires-at` are set.
+- `expires_at` uses `YYYY-MM-DD`, for example `2026-06-10`.
 - Public hosts are really intended to be public.
 - Private hosts use `.internal.kanadome.com`.
 - VM `instanceType` and `diskSize` are reasonable.

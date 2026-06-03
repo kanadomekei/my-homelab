@@ -30,8 +30,9 @@ on:
         required: true
         type: string
       expires_at:
-        description: Expiration date, yyyy-mm-dd
+        description: Expiration date, YYYY-MM-DD. Example 2026-06-10
         required: true
+        default: "2026-06-10"
         type: string
       host:
         description: Optional hostname. Required for HTTP modes.
@@ -74,6 +75,9 @@ on:
 permissions:
   contents: write
   pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   generate:

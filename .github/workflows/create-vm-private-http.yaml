@@ -35,8 +35,9 @@ on:
         required: true
         type: string
       expires_at:
-        description: Expiration date, yyyy-mm-dd
+        description: Expiration date, YYYY-MM-DD. Example 2026-06-10
         required: true
+        default: "2026-06-10"
         type: string
       instance_profile:
         description: VM instance profile
@@ -67,6 +68,9 @@ permissions:
   contents: write
   pull-requests: write
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 jobs:
   create:
     runs-on: ubuntu-latest
@@ -90,4 +94,3 @@ jobs:
           instance_profile: ${{ inputs.instance_profile }}
           instance_type: ${{ inputs.instance_type }}
           disk_size: ${{ inputs.disk_size }}
-

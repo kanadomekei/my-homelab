@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - generated/kairos-poc-ssh.yaml
   - generated/test-kairos-vm-01.yaml
+  - generated/test-ubuntu-kairos-01.yaml

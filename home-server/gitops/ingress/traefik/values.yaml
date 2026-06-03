@@ -31,7 +31,8 @@ ports:
     exposedPort: 80
   websecure:
     expose:
-      default: false
+      default: true
+    exposedPort: 443
 
 logs:
   general:
@@ -44,4 +45,3 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
-

@@ -6,7 +6,7 @@ Create a new remotely managed tunnel in Cloudflare Zero Trust:
 
 ```text
 name: home-cloud-public
-public hostname: public-smoke.kanadome.com
+public hostname: home-lab.kanadome.com
 service: http://traefik.traefik.svc.cozy.local
 ```
 

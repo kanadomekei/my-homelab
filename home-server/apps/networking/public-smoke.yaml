@@ -100,7 +100,7 @@ data:
         </p>
         <dl>
           <dt>Hostname</dt>
-          <dd>public-smoke.kanadome.com</dd>
+          <dd>home-lab.kanadome.com</dd>
           <dt>Edge TLS</dt>
           <dd>Cloudflare</dd>
           <dt>Ingress</dt>
@@ -170,6 +170,16 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
+    - host: home-lab.kanadome.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: public-smoke
+                port:
+                  number: 80
     - host: public-smoke.kanadome.com
       http:
         paths:

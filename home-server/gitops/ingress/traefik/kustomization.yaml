@@ -5,6 +5,7 @@ resources:
   - namespace.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - tailscale-service.yaml
 
 configMapGenerator:
   - name: traefik-values
@@ -14,4 +15,3 @@ configMapGenerator:
 
 generatorOptions:
   disableNameSuffixHash: true
-

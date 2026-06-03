@@ -6,7 +6,7 @@ Traefik for in-cluster HTTP routing.
 ## Initial Flow
 
 ```text
-public-smoke.kanadome.com
+home-lab.kanadome.com
   -> Cloudflare HTTPS
   -> Cloudflare Tunnel
   -> cloudflared Pods
@@ -36,7 +36,7 @@ Suggested values:
 
 ```text
 tunnel name: home-cloud-public
-public hostname: public-smoke.kanadome.com
+public hostname: home-lab.kanadome.com
 service type: HTTP
 service URL: traefik.traefik.svc.cozy.local
 ```
@@ -81,5 +81,5 @@ kubectl get pods -n cloudflared
 External check:
 
 ```bash
-curl -I https://public-smoke.kanadome.com
+curl -I https://home-lab.kanadome.com
 ```

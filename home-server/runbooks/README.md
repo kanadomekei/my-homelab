@@ -16,3 +16,4 @@ otherwise.
 - `kite.md`: Kite dashboard status and access.
 - `crossplane.md`: Crossplane status and providers.
 - `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.
+- `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.

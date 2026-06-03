@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - smoke-test.yaml
+  - public-smoke.yaml

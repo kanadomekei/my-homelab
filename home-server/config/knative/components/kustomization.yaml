@@ -18,6 +18,12 @@ patches:
       - op: add
         path: /data/ingress-class
         value: kourier.ingress.networking.knative.dev
+      - op: add
+        path: /data/domain-template
+        value: "{{.Name}}-{{.Namespace}}.{{.Domain}}"
+      - op: add
+        path: /data/default-external-scheme
+        value: "https"
   - target:
       version: v1
       kind: ConfigMap
@@ -25,7 +31,7 @@ patches:
       namespace: knative-serving
     patch: |-
       - op: add
-        path: /data/192.168.11.241.sslip.io
+        path: /data/kanadome.com
         value: ""
   - target:
       version: v1

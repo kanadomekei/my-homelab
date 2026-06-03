@@ -9,7 +9,8 @@ manifests.
 - Knative Eventing: `knative-v1.22.1`
 - Knative Kourier ingress: `knative-v1.22.1`
 - Kourier LoadBalancer IP: `192.168.11.241`
-- Knative domain: `192.168.11.241.sslip.io`
+- Knative domain: `kanadome.com`
+- Knative URL template: `{{service}}-{{namespace}}.kanadome.com`
 
 ## Status
 
@@ -18,7 +19,26 @@ kubectl get pods -n knative-serving
 kubectl get pods -n knative-eventing
 kubectl get pods -n kourier-system
 kubectl get svc -n kourier-system kourier
+kubectl get ingressroute -n kourier-system knative-public
 kubectl get crd | grep knative
+```
+
+## Public Route
+
+Knative services are reachable through Cloudflare Tunnel and Traefik.
+
+```text
+<service>-<namespace>.kanadome.com
+  -> Cloudflare Tunnel wildcard route
+  -> Traefik web entrypoint
+  -> kourier-system/kourier-internal
+  -> Knative Service
+```
+
+The direct Kourier LoadBalancer remains available for now as a LAN fallback:
+
+```text
+192.168.11.241
 ```
 
 ## Smoke Test
@@ -41,7 +61,7 @@ spec:
 EOF
 
 kubectl get ksvc -n knative-demo
-curl http://hello.knative-demo.192.168.11.241.sslip.io
+curl https://hello-knative-demo.kanadome.com
 ```
 
 ## Notes

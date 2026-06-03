@@ -13,15 +13,11 @@ OWNER="${OWNER:-keita}"
 PURPOSE="${PURPOSE:-}"
 EXPIRES_AT="${EXPIRES_AT:-}"
 HOST="${HOST:-}"
-IMAGE="${IMAGE:-}"
 SSH_PUBLIC_KEY="${SSH_PUBLIC_KEY:-}"
 INSTANCE_PROFILE="${INSTANCE_PROFILE:-ubuntu}"
 INSTANCE_TYPE="${INSTANCE_TYPE:-u1.medium}"
 DISK_SIZE="${DISK_SIZE:-30Gi}"
 HTTP_PORT="${HTTP_PORT:-8080}"
-MIN_SCALE="${MIN_SCALE:-0}"
-MAX_SCALE="${MAX_SCALE:-5}"
-CONTAINER_CONCURRENCY="${CONTAINER_CONCURRENCY:-10}"
 
 [[ "$NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "name must be a Kubernetes-safe DNS label"
 [[ "$NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "namespace must be a Kubernetes-safe DNS label"
@@ -29,9 +25,6 @@ CONTAINER_CONCURRENCY="${CONTAINER_CONCURRENCY:-10}"
 [[ -n "$PURPOSE" ]] || fail "purpose is required"
 [[ "$EXPIRES_AT" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "expires_at must be yyyy-mm-dd"
 [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || fail "http_port must be numeric"
-[[ "$MIN_SCALE" =~ ^[0-9]+$ ]] || fail "min_scale must be numeric"
-[[ "$MAX_SCALE" =~ ^[0-9]+$ ]] || fail "max_scale must be numeric"
-[[ "$CONTAINER_CONCURRENCY" =~ ^[0-9]+$ ]] || fail "container_concurrency must be numeric"
 [[ "$DISK_SIZE" =~ ^[0-9]+Gi$ ]] || fail "disk_size must look like 30Gi"
 
 case "$RESOURCE_KIND" in
@@ -52,12 +45,6 @@ case "$RESOURCE_KIND" in
     [[ "$HOST" != "kanadome.com" ]] || fail "apex domain is reserved"
     EXPOSURE="public-http"
     FILE="home-server/apps/vm/generated/${NAME}.yaml"
-    ;;
-  knative-public)
-    [[ -n "$IMAGE" ]] || fail "image is required for knative-public"
-    [[ "$HOST" == "" || "$HOST" == "${NAME}-${NAMESPACE}.kanadome.com" ]] || fail "Knative host is fixed as <service>-<namespace>.kanadome.com"
-    EXPOSURE="public"
-    FILE="home-server/apps/networking/generated/${NAME}-${NAMESPACE}.yaml"
     ;;
   *)
     fail "unsupported resource_kind: $RESOURCE_KIND"
@@ -207,31 +194,6 @@ spec:
 EOF
 fi
 
-if [[ "$RESOURCE_KIND" == "knative-public" ]]; then
-  cat >"$FILE" <<EOF
-apiVersion: serving.knative.dev/v1
-kind: Service
-metadata:
-  name: ${NAME}
-  namespace: ${NAMESPACE}
-  labels:
-${labels}
-spec:
-  template:
-    metadata:
-      annotations:
-        autoscaling.knative.dev/min-scale: "${MIN_SCALE}"
-        autoscaling.knative.dev/max-scale: "${MAX_SCALE}"
-        autoscaling.knative.dev/target: "${CONTAINER_CONCURRENCY}"
-    spec:
-      containerConcurrency: ${CONTAINER_CONCURRENCY}
-      containers:
-        - image: ${IMAGE}
-          ports:
-            - containerPort: ${HTTP_PORT}
-EOF
-fi
-
 if [[ "$RESOURCE_KIND" == vm-* ]]; then
   {
     echo "apiVersion: kustomize.config.k8s.io/v1beta1"
@@ -240,18 +202,6 @@ if [[ "$RESOURCE_KIND" == vm-* ]]; then
     echo "resources:"
     find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort
   } > home-server/apps/vm/kustomization.yaml
-fi
-
-if [[ "$RESOURCE_KIND" == "knative-public" ]]; then
-  mkdir -p home-server/apps/networking/generated
-  {
-    echo "apiVersion: kustomize.config.k8s.io/v1beta1"
-    echo "kind: Kustomization"
-    echo
-    echo "resources:"
-    find home-server/apps/networking -maxdepth 1 -name '*.yaml' ! -name 'kustomization.yaml' -printf '  - %f\n' | sort
-    find home-server/apps/networking/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort
-  } > home-server/apps/networking/kustomization.yaml
 fi
 
 echo "Generated $FILE"

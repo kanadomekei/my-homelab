@@ -11,7 +11,6 @@ on:
           - vm-private-ssh
           - vm-private-http
           - vm-public-http
-          - knative-public
       name:
         description: Kubernetes-safe resource name
         required: true
@@ -36,10 +35,6 @@ on:
         type: string
       host:
         description: Optional hostname. Required for HTTP modes.
-        required: false
-        type: string
-      image:
-        description: Container image for knative-public
         required: false
         type: string
       ssh_public_key:
@@ -75,21 +70,6 @@ on:
         required: true
         default: "8080"
         type: string
-      min_scale:
-        description: Knative min scale
-        required: true
-        default: "0"
-        type: string
-      max_scale:
-        description: Knative max scale
-        required: true
-        default: "5"
-        type: string
-      container_concurrency:
-        description: Knative containerConcurrency
-        required: true
-        default: "10"
-        type: string
 
 permissions:
   contents: write
@@ -113,12 +93,8 @@ jobs:
           purpose: ${{ inputs.purpose }}
           expires_at: ${{ inputs.expires_at }}
           host: ${{ inputs.host }}
-          image: ${{ inputs.image }}
           ssh_public_key: ${{ inputs.ssh_public_key }}
           instance_profile: ${{ inputs.instance_profile }}
           instance_type: ${{ inputs.instance_type }}
           disk_size: ${{ inputs.disk_size }}
           http_port: ${{ inputs.http_port }}
-          min_scale: ${{ inputs.min_scale }}
-          max_scale: ${{ inputs.max_scale }}
-          container_concurrency: ${{ inputs.container_concurrency }}

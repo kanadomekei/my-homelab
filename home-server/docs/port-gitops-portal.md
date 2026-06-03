@@ -440,6 +440,8 @@ The UI-independent backend has started:
 
 - `.github/workflows/create-home-resource.yaml` can generate GitOps pull
   requests from manual workflow inputs.
+- The currently enabled generation target is VM resources only:
+  `vm-private-ssh`, `vm-private-http`, and `vm-public-http`.
 - `home-server/scripts/render-home-resource.sh` contains the validation and
   manifest rendering logic.
 - `home-server/runbooks/home-resource-generation.md` documents the flow.

@@ -36,7 +36,6 @@ Then choose one of these workflow buttons:
 | `Create private SSH VM` | Create a VM with private SSH through Tailscale. |
 | `Create private HTTP VM` | Create a VM with private HTTPS through Tailscale and Traefik. |
 | `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
-| `Create Knative public app` | Create a public Knative service. |
 
 Each workflow shows only the fields needed for that resource type.
 
@@ -62,7 +61,6 @@ Specific UI workflows:
 .github/workflows/create-vm-private-ssh.yaml
 .github/workflows/create-vm-private-http.yaml
 .github/workflows/create-vm-public-http.yaml
-.github/workflows/create-knative-public-app.yaml
 ```
 
 Shared implementation:
@@ -79,7 +77,6 @@ Supported resource kinds:
 | `vm-private-ssh` | `VMDisk`, `VMInstance`, Tailscale `Service` |
 | `vm-private-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
 | `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Kubernetes `Ingress` |
-| `knative-public` | Knative `Service` |
 
 ## Generated Paths
 
@@ -89,14 +86,8 @@ VM manifests are generated under:
 home-server/apps/vm/generated/
 ```
 
-Knative manifests are generated under:
-
-```text
-home-server/apps/networking/generated/
-```
-
-The workflow also updates the relevant `kustomization.yaml` so the generated
-manifest becomes GitOps-managed after the pull request is merged.
+The workflow also updates `home-server/apps/vm/kustomization.yaml` so the
+generated manifest becomes GitOps-managed after the pull request is merged.
 
 ## Required Labels
 
@@ -126,12 +117,6 @@ Private VM HTTP:
 <name>.internal.kanadome.com
 ```
 
-Knative public service:
-
-```text
-<service>-<namespace>.kanadome.com
-```
-
 The apex domain `kanadome.com` is reserved and should not be used for generated
 apps.
 
@@ -145,7 +130,6 @@ Before merging generated pull requests, check:
 - Private hosts use `.internal.kanadome.com`.
 - VM `instanceType` and `diskSize` are reasonable.
 - SSH keys are public keys only.
-- Knative `min-scale`, `max-scale`, and `containerConcurrency` are appropriate.
 
 ## UI Integration Later
 

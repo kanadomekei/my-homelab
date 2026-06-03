@@ -6,6 +6,7 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - tailscale-service.yaml
+  - private-dashboard-ingressroute.yaml
 
 configMapGenerator:
   - name: traefik-values

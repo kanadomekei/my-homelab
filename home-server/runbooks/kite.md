@@ -5,7 +5,7 @@ Kite is installed by Flux in the `kite` namespace.
 ## Access
 
 ```text
-https://kite.taild5011b.ts.net/
+https://kite.internal.kanadome.com/
 ```
 
 Initial user setup is done from the landing page. Anonymous full-admin access is
@@ -17,7 +17,7 @@ disabled.
 kubectl get helmrelease -n kite kite
 kubectl get pods -n kite
 kubectl get pvc -n kite
-kubectl get ingress -n kite kite-tailscale -o wide
+kubectl get ingressroute -n kite kite-private
 ```
 
 ## Notes

@@ -24,12 +24,13 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Service | URL |
 | --- | --- |
 | Cozystack dashboard | `https://dashboard.192.168.11.240.sslip.io/` |
-| Cozystack dashboard over Tailscale | `https://cozystack-dashboard.taild5011b.ts.net/` |
 | Cozystack API | `https://api.192.168.11.240.sslip.io:443` |
-| Argo CD over Tailscale | `https://argocd.taild5011b.ts.net/` |
-| Cozystack Grafana over Tailscale | `https://grafana.taild5011b.ts.net/` |
-| LGTM Grafana over Tailscale | `https://lgtm-grafana.taild5011b.ts.net/` |
-| Kite over Tailscale | `https://kite.taild5011b.ts.net/` |
+| Argo CD over private Traefik | `https://argocd.internal.kanadome.com/` |
+| Cozystack Grafana over private Traefik | `https://grafana.internal.kanadome.com/` |
+| LGTM Grafana over private Traefik | `https://lgtm-grafana.internal.kanadome.com/` |
+| Cozystack dashboard over private Traefik | `https://dashboard.internal.kanadome.com/` |
+| Kite over private Traefik | `https://kite.internal.kanadome.com/` |
+| Traefik dashboard over private Traefik | `https://traefik.internal.kanadome.com/dashboard/` |
 
 ## Storage
 

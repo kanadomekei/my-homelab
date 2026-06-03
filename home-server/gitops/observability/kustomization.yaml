@@ -6,7 +6,6 @@ resources:
   - grafana-helmrepository.yaml
   - lgtm-helmrelease.yaml
   - beyla-helmrelease.yaml
-  - lgtm-grafana-tailscale-ingress.yaml
   - lgtm-grafana-private-traefik-ingressroute.yaml
   - beyla-grafana-dashboard.yaml
 

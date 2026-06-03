@@ -1,11 +1,11 @@
 global:
-  domain: argocd.taild5011b.ts.net
+  domain: argocd.internal.kanadome.com
 
 configs:
   params:
     server.insecure: true
   cm:
-    url: https://argocd.taild5011b.ts.net
+    url: https://argocd.internal.kanadome.com
 
 controller:
   resources:

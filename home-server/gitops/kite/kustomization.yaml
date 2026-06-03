@@ -5,7 +5,6 @@ resources:
   - namespace.yaml
   - helmrepository.yaml
   - helmrelease.yaml
-  - tailscale-ingress.yaml
   - private-traefik-ingressroute.yaml
 
 configMapGenerator:

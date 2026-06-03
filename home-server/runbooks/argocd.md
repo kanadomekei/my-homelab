@@ -6,8 +6,10 @@ user-facing Cozystack Apps and application resources.
 Access:
 
 ```text
-https://argocd.taild5011b.ts.net/
+https://argocd.internal.kanadome.com/
 ```
+
+Username: `admin`
 
 Get the initial admin password:
 

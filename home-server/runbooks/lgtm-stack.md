@@ -21,8 +21,10 @@ kubectl get pods -n observability
 Access:
 
 ```text
-https://lgtm-grafana.taild5011b.ts.net/
+https://lgtm-grafana.internal.kanadome.com/
 ```
+
+Username: `admin`
 
 Get the Grafana admin password:
 

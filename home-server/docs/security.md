@@ -35,14 +35,15 @@ The dashboard is currently exposed on the LAN through MetalLB:
 
 This should be treated as LAN-accessible admin surface. Do not port-forward it from the router without adding a deliberate authentication and access policy.
 
-## Tailscale Access
+## Private Traefik Access
 
-The dashboard is also exposed inside the tailnet through the Tailscale Kubernetes Operator:
+Admin services are exposed inside the tailnet through Traefik:
 
 ```text
-https://cozystack-dashboard.taild5011b.ts.net/
+https://*.internal.kanadome.com/
 ```
 
-This is not a public internet endpoint. Access requires a device that is logged into the `taild5011b.ts.net` tailnet and allowed by the Tailscale ACL policy.
+These are not public internet endpoints. Access requires a device that is
+logged into the tailnet and allowed by the Tailscale ACL policy.
 
 Operator credentials are stored locally in `.tailscale-oauth.env` and must not be committed. If an OAuth client secret or auth key is pasted into chat, logs, or another unsafe place, revoke it in the Tailscale admin console and create a replacement.

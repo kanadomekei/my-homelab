@@ -6,10 +6,10 @@
 https://dashboard.192.168.11.240.sslip.io/
 ```
 
-Tailscale:
+Private Traefik:
 
 ```text
-https://cozystack-dashboard.taild5011b.ts.net/
+https://dashboard.internal.kanadome.com/
 ```
 
 ## Check Ingress
@@ -23,14 +23,13 @@ Expected:
 
 - `root-ingress-controller` has `EXTERNAL-IP` `192.168.11.240`.
 - `dashboard-web-ingress` host is `dashboard.192.168.11.240.sslip.io`.
-- `cozystack-dashboard-tailscale` has address `cozystack-dashboard.taild5011b.ts.net`.
+- `cozystack-dashboard-private` routes `dashboard.internal.kanadome.com`.
 
-## Check Tailscale Access
+## Check Private Access
 
 ```bash
-kubectl get pods -n tailscale -o wide
-kubectl get ingress -n cozy-dashboard cozystack-dashboard-tailscale -o wide
-curl -I https://cozystack-dashboard.taild5011b.ts.net/
+kubectl get ingressroute -n cozy-dashboard cozystack-dashboard-private
+curl -I https://dashboard.internal.kanadome.com/
 ```
 
 Expected HTTP response:

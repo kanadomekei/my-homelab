@@ -4,6 +4,4 @@ kind: Kustomization
 resources:
   - gitops-smoke-test.yaml
   - monitoring.yaml
-  - dashboard-ingress.yaml
-  - grafana-ingress.yaml
   - private-traefik-ingressroutes.yaml

@@ -199,8 +199,13 @@ if [[ "$RESOURCE_KIND" == vm-* ]]; then
     echo "apiVersion: kustomize.config.k8s.io/v1beta1"
     echo "kind: Kustomization"
     echo
-    echo "resources:"
-    find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort
+    mapfile -t resources < <(find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort)
+    if [[ "${#resources[@]}" -eq 0 ]]; then
+      echo "resources: []"
+    else
+      echo "resources:"
+      printf '%s\n' "${resources[@]}"
+    fi
   } > home-server/apps/vm/kustomization.yaml
 fi
 

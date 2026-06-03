@@ -1,0 +1,61 @@
+name: Delete home VM
+description: Delete a generated home-server VM manifest and open a GitOps pull request.
+
+inputs:
+  github_token:
+    description: GitHub token used to push the branch and create a pull request.
+    required: true
+  name:
+    description: Kubernetes-safe VM name.
+    required: true
+  namespace:
+    description: Target namespace.
+    required: true
+    default: tenant-root
+  delete_disk:
+    description: Root disk deletion acknowledgement. Current implementation deletes the root disk.
+    required: true
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v4
+
+    - name: Delete generated manifest
+      shell: bash
+      env:
+        NAME: ${{ inputs.name }}
+      run: bash home-server/scripts/delete-home-vm-resource.sh
+
+    - name: Validate generated YAML
+      shell: bash
+      run: |
+        set -euo pipefail
+        kubectl kustomize home-server/apps/vm >/tmp/vm.yaml
+
+    - name: Create pull request
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github_token }}
+        NAME: ${{ inputs.name }}
+        NAMESPACE: ${{ inputs.namespace }}
+        DELETE_DISK: ${{ inputs.delete_disk }}
+      run: |
+        set -euo pipefail
+        BRANCH="home-resource/delete-vm-${NAME}-${GITHUB_RUN_ID}"
+        PR_BODY="$(mktemp)"
+        bash home-server/scripts/render-delete-home-vm-pr-body.sh >"$PR_BODY"
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git checkout -b "$BRANCH"
+        git add home-server/apps/vm
+        git commit -m "Delete VM ${NAME}"
+        git push origin "$BRANCH"
+        gh pr create \
+          --title "Delete VM ${NAME}" \
+          --body-file "$PR_BODY" \
+          --base "${GITHUB_REF_NAME}" \
+          --head "$BRANCH"

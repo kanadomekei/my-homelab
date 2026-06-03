@@ -36,6 +36,7 @@ Then choose one of these workflow buttons:
 | `Create private SSH VM` | Create a VM with private SSH through Tailscale. |
 | `Create private HTTP VM` | Create a VM with private HTTPS through Tailscale and Traefik. |
 | `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
+| `Delete VM` | Delete a generated VM manifest through a pull request. |
 
 Each workflow shows only the fields needed for that resource type.
 
@@ -61,13 +62,16 @@ Specific UI workflows:
 .github/workflows/create-vm-private-ssh.yaml
 .github/workflows/create-vm-private-http.yaml
 .github/workflows/create-vm-public-http.yaml
+.github/workflows/delete-vm.yaml
 ```
 
 Shared implementation:
 
 ```text
 .github/actions/create-home-resource/action.yaml
+.github/actions/delete-home-vm/action.yaml
 home-server/scripts/render-home-resource.sh
+home-server/scripts/delete-home-vm-resource.sh
 ```
 
 Supported resource kinds:
@@ -131,6 +135,32 @@ Before merging generated pull requests, check:
 - Private hosts use `.internal.kanadome.com`.
 - VM `instanceType` and `diskSize` are reasonable.
 - SSH keys are public keys only.
+
+## Delete VM
+
+Use the `Delete VM` workflow to remove a VM through GitOps.
+
+Inputs:
+
+| Input | Example | Notes |
+| --- | --- | --- |
+| `name` | `test-vm-01` | VM name without suffixes. |
+| `namespace` | `tenant-root` | Namespace where the VM was generated. |
+| `delete_disk` | `true` | Required acknowledgement. |
+
+The current generated VM manifest contains the VM and its root disk, so deletion
+removes both.
+
+Delete flow:
+
+```text
+Delete VM workflow
+  -> remove home-server/apps/vm/generated/<name>.yaml
+  -> update home-server/apps/vm/kustomization.yaml
+  -> open pull request
+  -> review and merge
+  -> Argo CD removes the VM resources
+```
 
 ## UI Integration Later
 

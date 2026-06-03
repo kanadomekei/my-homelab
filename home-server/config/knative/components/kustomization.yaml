@@ -39,7 +39,6 @@ patches:
       name: kourier
       namespace: kourier-system
     patch: |-
-      - op: add
-        path: /metadata/annotations
-        value:
-          metallb.io/loadBalancerIPs: 192.168.11.241
+      - op: replace
+        path: /spec/type
+        value: ClusterIP

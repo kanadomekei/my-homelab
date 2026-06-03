@@ -21,12 +21,55 @@ GitHub Actions workflow_dispatch
 
 The workflow does not apply resources directly to the cluster.
 
-## Workflow
+## Simple GitHub Actions UI
 
-Workflow:
+GitHub Actions is used as the first simple UI. Open:
+
+```text
+GitHub -> my-cozystack -> Actions
+```
+
+Then choose one of these workflow buttons:
+
+| Workflow | Purpose |
+| --- | --- |
+| `Create private SSH VM` | Create a VM with private SSH through Tailscale. |
+| `Create private HTTP VM` | Create a VM with private HTTPS through Tailscale and Traefik. |
+| `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
+| `Create Knative public app` | Create a public Knative service. |
+
+Each workflow shows only the fields needed for that resource type.
+
+There is also an advanced workflow that exposes all options in one form:
+
+```text
+Create home resource (advanced)
+```
+
+Use the specific workflows for normal operation.
+
+## Workflows
+
+Advanced workflow:
 
 ```text
 .github/workflows/create-home-resource.yaml
+```
+
+Specific UI workflows:
+
+```text
+.github/workflows/create-vm-private-ssh.yaml
+.github/workflows/create-vm-private-http.yaml
+.github/workflows/create-vm-public-http.yaml
+.github/workflows/create-knative-public-app.yaml
+```
+
+Shared implementation:
+
+```text
+.github/actions/create-home-resource/action.yaml
+home-server/scripts/render-home-resource.sh
 ```
 
 Supported resource kinds:
@@ -110,4 +153,3 @@ Backstage, Port, or a custom portal should call this workflow instead of applyin
 resources directly.
 
 The UI should be treated as an input frontend. Git remains the source of truth.
-

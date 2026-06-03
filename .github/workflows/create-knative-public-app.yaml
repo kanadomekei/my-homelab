@@ -1,0 +1,79 @@
+name: Create Knative public app
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Service name. URL becomes <name>-<namespace>.kanadome.com
+        required: true
+        type: string
+      namespace:
+        description: Target namespace
+        required: true
+        default: tenant-root
+        type: string
+      image:
+        description: Container image
+        required: true
+        type: string
+      owner:
+        description: Owner label
+        required: true
+        default: keita
+        type: string
+      purpose:
+        description: Purpose label
+        required: true
+        type: string
+      expires_at:
+        description: Expiration date, yyyy-mm-dd
+        required: true
+        type: string
+      http_port:
+        description: Container HTTP port
+        required: true
+        default: "8080"
+        type: string
+      min_scale:
+        description: Minimum replicas
+        required: true
+        default: "0"
+        type: string
+      max_scale:
+        description: Maximum replicas
+        required: true
+        default: "5"
+        type: string
+      container_concurrency:
+        description: Requests handled by one pod before scaling
+        required: true
+        default: "10"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create pull request
+        uses: ./.github/actions/create-home-resource
+        with:
+          github_token: ${{ github.token }}
+          resource_kind: knative-public
+          name: ${{ inputs.name }}
+          namespace: ${{ inputs.namespace }}
+          image: ${{ inputs.image }}
+          owner: ${{ inputs.owner }}
+          purpose: ${{ inputs.purpose }}
+          expires_at: ${{ inputs.expires_at }}
+          http_port: ${{ inputs.http_port }}
+          min_scale: ${{ inputs.min_scale }}
+          max_scale: ${{ inputs.max_scale }}
+          container_concurrency: ${{ inputs.container_concurrency }}
+

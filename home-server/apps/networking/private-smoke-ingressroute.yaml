@@ -1,0 +1,16 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: private-smoke
+  namespace: tenant-root
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`home-lab.internal.kanadome.com`)
+      kind: Rule
+      services:
+        - name: public-smoke
+          port: 80
+  tls:
+    certResolver: cloudflare

@@ -83,3 +83,25 @@ External check:
 ```bash
 curl -I https://home-lab.kanadome.com
 ```
+
+## Private Traefik Entry
+
+Traefik is also exposed inside the tailnet:
+
+```text
+hostname: traefik-internal.taild5011b.ts.net
+tailscale IP: 100.102.131.96
+```
+
+For the private smoke route, create a Cloudflare DNS-only A record:
+
+```text
+name: home-lab.internal
+type: A
+content: 100.102.131.96
+proxy status: DNS only
+```
+
+Traefik requests the TLS certificate for
+`home-lab.internal.kanadome.com` with ACME DNS-01 and the Cloudflare API token
+stored in `secrets/traefik`.

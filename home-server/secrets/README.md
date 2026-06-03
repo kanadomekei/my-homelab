@@ -6,6 +6,7 @@ Only SOPS-encrypted Kubernetes Secrets should be committed here.
 - `velero/`: Velero Cloudflare R2 encrypted credentials.
 - `kite/`: Kite dashboard encrypted runtime secret.
 - `cloudflared/`: Cloudflare Tunnel token for public ingress.
+- `traefik/`: Cloudflare DNS API token for Traefik ACME DNS-01.
 
 Rules:
 

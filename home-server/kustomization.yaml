@@ -6,6 +6,7 @@ resources:
   - gitops/ingress
   - secrets/tenant-root
   - secrets/cloudflared
+  - secrets/traefik
   - gitops/argocd
   - gitops/observability
   - secrets/kite

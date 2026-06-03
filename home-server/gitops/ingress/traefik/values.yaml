@@ -20,6 +20,10 @@ ingressRoute:
   dashboard:
     enabled: false
 
+envFrom:
+  - secretRef:
+      name: traefik-cloudflare-api-token
+
 service:
   spec:
     type: ClusterIP
@@ -37,6 +41,32 @@ ports:
 logs:
   general:
     level: INFO
+
+persistence:
+  enabled: true
+  storageClass: replicated
+  size: 128Mi
+  path: /data
+
+podSecurityContext:
+  runAsGroup: 65532
+  runAsNonRoot: true
+  runAsUser: 65532
+  fsGroup: 65532
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+certificatesResolvers:
+  cloudflare:
+    acme:
+      email: tsuchiyakeita2025@gmail.com
+      storage: /data/acme.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - 1.1.1.1:53
+          - 8.8.8.8:53
 
 resources:
   requests:

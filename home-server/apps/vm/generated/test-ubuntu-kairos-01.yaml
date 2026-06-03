@@ -40,6 +40,13 @@ stringData:
     #cloud-config
     ssh_authorized_keys:
       - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com"
+    users:
+      - name: kairos
+        groups:
+          - admin
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        ssh_authorized_keys:
+          - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com"
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume

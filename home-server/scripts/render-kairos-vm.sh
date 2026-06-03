@@ -100,6 +100,13 @@ stringData:
     #cloud-config
     ssh_authorized_keys:
       - "${SSH_PUBLIC_KEY}"
+    users:
+      - name: kairos
+        groups:
+          - admin
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        ssh_authorized_keys:
+          - "${SSH_PUBLIC_KEY}"
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume

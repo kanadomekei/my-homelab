@@ -107,6 +107,14 @@ stringData:
         sudo: ALL=(ALL) NOPASSWD:ALL
         ssh_authorized_keys:
           - "${SSH_PUBLIC_KEY}"
+    stages:
+      boot:
+        - name: Install kairos SSH authorized key
+          commands:
+            - "install -d -m 700 -o kairos -g kairos /home/kairos/.ssh"
+            - 'printf "%s\n" "${SSH_PUBLIC_KEY}" > /home/kairos/.ssh/authorized_keys'
+            - "chown kairos:kairos /home/kairos/.ssh/authorized_keys"
+            - "chmod 600 /home/kairos/.ssh/authorized_keys"
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume

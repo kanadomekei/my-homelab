@@ -1,0 +1,16 @@
+apiVersion: kanadome.com/v1alpha1
+kind: KairosImageArtifact
+metadata:
+  name: hadron-v4-1-0-home-1
+spec:
+  imageName: hadron
+  imageVersion: v4.1.0-home.1
+  containerImage: quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
+  garageEndpointURL: https://garage.kanadome.com
+  bucket: kairos-images
+  objectKey: kairos/hadron/v4.1.0-home.1/hadron-v4.1.0-home.1.qcow2
+  url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0-home.1/hadron-v4.1.0-home.1.qcow2
+  sha256: 4b8e93421592664c1ba56a0e51dd1b183f9775ca5b71f7631838c72c16dac589
+  sizeBytes: 377946112
+  diskSizeMB: 8192
+  diskStateSizeMB: 6000

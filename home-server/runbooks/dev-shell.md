@@ -11,6 +11,26 @@ From the repository root:
 nix develop
 ```
 
+If `nix develop` fails with `experimental Nix feature 'nix-command' is
+disabled`, enable flakes:
+
+```bash
+sudo mkdir -p /etc/nix/nix.conf.d
+printf 'experimental-features = nix-command flakes\n' | \
+  sudo tee /etc/nix/nix.conf.d/home-cozystack.conf
+sudo systemctl restart nix-daemon
+```
+
+If it fails with `Permission denied` for
+`/nix/var/nix/daemon-socket/socket`, add your user to the `nix-users` group:
+
+```bash
+sudo usermod -aG nix-users "$USER"
+```
+
+Then log out and log back in, or reboot the machine. Group membership is not
+updated for already-running terminal sessions.
+
 If you use `direnv`:
 
 ```bash

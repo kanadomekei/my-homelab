@@ -4,6 +4,7 @@ Run commands from `/home/kanadome/my-cozystack` unless a runbook says
 otherwise.
 
 - `status-check.md`: Quick cluster health checks.
+- `dev-shell.md`: Nix development shell and required CLI tools.
 - `access.md`: Current service URLs and credential retrieval commands.
 - `gitops.md`: Flux sync and ownership.
 - `argocd.md`: Argo CD access and app boundary.

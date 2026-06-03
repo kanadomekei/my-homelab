@@ -12,6 +12,7 @@ Cozystack cluster.
 - Recovery/reinstall notes: `docs/recovery.md`
 - Runbook index: `runbooks/README.md`
 - Secret handling: `runbooks/secrets.md`
+- Development shell: `runbooks/dev-shell.md`
 
 ## GitOps Boundary
 

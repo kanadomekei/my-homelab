@@ -21,3 +21,8 @@ my-cozystack/.tailscale-oauth.env
 /metallb-lan-pool.yaml
 /linstor-storageclasses.yaml
 *.bak-*
+
+# Nix / direnv local outputs
+.direnv/
+result
+result-*

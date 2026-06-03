@@ -1,0 +1,85 @@
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: example-vm-root
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: example
+    kanadome.com/expires-at: "2026-12-31"
+    kanadome.com/exposure: private-http
+spec:
+  storageClass: replicated
+  storage: 30Gi
+  source:
+    http:
+      url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMInstance
+metadata:
+  name: example-vm
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: example
+    kanadome.com/expires-at: "2026-12-31"
+    kanadome.com/exposure: private-http
+spec:
+  external: false
+  instanceType: u1.medium
+  runStrategy: Always
+  instanceProfile: ubuntu
+  sshKeys:
+    - ssh-ed25519 AAAA_REPLACE_WITH_PUBLIC_KEY_ONLY
+  disks:
+    - name: example-vm-root
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: example-vm-http
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: example
+    kanadome.com/expires-at: "2026-12-31"
+    kanadome.com/exposure: private-http
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: vm-instance-example-vm
+    app.kubernetes.io/name: vm-instance
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: example-vm-private
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: example
+    kanadome.com/expires-at: "2026-12-31"
+    kanadome.com/exposure: private-http
+spec:
+  ingressClassName: traefik
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`example-vm.internal.kanadome.com`)
+      kind: Rule
+      services:
+        - name: example-vm-http
+          port: 80
+  tls:
+    certResolver: cloudflare
+

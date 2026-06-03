@@ -18,3 +18,4 @@ otherwise.
 - `crossplane.md`: Crossplane status and providers.
 - `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.
 - `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.
+- `home-resource-generation.md`: Generate VM and Knative manifests through GitHub Actions and pull requests.

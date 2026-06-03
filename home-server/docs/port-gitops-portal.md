@@ -231,7 +231,218 @@ Recommended order:
 7. Merge the PR and verify Flux / Argo CD creates the VM.
 8. Add private HTTP and public HTTP modes later.
 
+## Crossplane Option
+
+Port can also be combined with Crossplane.
+
+In this model, Port still provides the GUI and GitHub Actions still opens pull
+requests, but the pull request contains a small platform-level resource instead
+of all generated Kubernetes resources.
+
+Example flow:
+
+```text
+Port.io UI
+  -> self-service action
+  -> GitHub Actions
+  -> render HomeVM YAML
+  -> open GitHub pull request
+  -> review and merge
+  -> Flux / Argo CD sync
+  -> Crossplane reconciles HomeVM
+  -> Cozystack / Kubernetes resources are created
+```
+
+Example `HomeVM` resource:
+
+```yaml
+apiVersion: infra.kanadome.com/v1alpha1
+kind: HomeVM
+metadata:
+  name: dev-vm-01
+  namespace: tenant-root
+spec:
+  exposure: private-http
+  host: dev-vm-01.internal.kanadome.com
+  instanceProfile: ubuntu
+  instanceType: u1.medium
+  diskSize: 30Gi
+  httpPort: 8080
+```
+
+Crossplane would own the translation from this small API into the actual
+resources:
+
+```text
+HomeVM
+  -> VMDisk
+  -> VMInstance
+  -> Service
+  -> IngressRoute or Ingress
+  -> optional NetworkPolicy
+```
+
+This keeps GitOps intact while moving the detailed resource-generation logic out
+of GitHub Actions templates and into Crossplane compositions.
+
+## Port PR Mode vs Crossplane Mode
+
+### Port + GitHub PR + GitOps
+
+In the simpler model, GitHub Actions renders the full resource set.
+
+```text
+Port
+  -> GitHub Actions
+  -> VMDisk / VMInstance / Service / Ingress YAML
+  -> PR
+  -> GitOps
+```
+
+Pros:
+
+- Easier to introduce.
+- Easier to debug.
+- No new controller is required.
+- Pull request diff shows every concrete Kubernetes resource.
+- Fits the current home-server repository structure well.
+
+Cons:
+
+- GitHub Actions templates grow as more resource types are added.
+- Reusable platform behavior is spread across templates and scripts.
+- The user-facing API is not a first-class Kubernetes API.
+
+### Port + Crossplane + GitOps
+
+In the Crossplane model, GitHub Actions renders only a high-level resource such
+as `HomeVM`.
+
+```text
+Port
+  -> GitHub Actions
+  -> HomeVM YAML
+  -> PR
+  -> GitOps
+  -> Crossplane
+  -> VMDisk / VMInstance / Service / Ingress YAML
+```
+
+Pros:
+
+- Provides a cleaner private-cloud API.
+- Keeps pull requests short and user-focused.
+- Centralizes platform behavior in Crossplane compositions.
+- Makes it easier to add multiple frontends later, such as Port, CLI, or direct
+  YAML.
+- Better long-term fit if the platform grows beyond a few templates.
+
+Cons:
+
+- Adds Crossplane as another control-plane component.
+- Debugging requires understanding Crossplane reconciliation.
+- Composition authoring and testing adds operational complexity.
+- Concrete generated resources are less obvious from the initial PR diff.
+
+## Recommended Direction
+
+Use a phased approach:
+
+1. Start with `Port + GitHub PR + GitOps`.
+2. Keep the generated resources explicit while the VM and app patterns are still
+   changing.
+3. Once the patterns stabilize, introduce Crossplane for the most repeated
+   abstractions.
+4. Keep Port as the GUI layer, but switch the generated PR content from full
+   Kubernetes manifests to `HomeVM` / `HomeApp` resources.
+
+Recommended target architecture:
+
+```text
+Port.io
+  -> GitHub Actions
+  -> GitHub pull request
+  -> Flux / Argo CD
+  -> Crossplane HomeVM / HomeApp
+  -> Cozystack, Traefik, Tailscale, Cloudflare, Knative
+```
+
+## Candidate Crossplane APIs
+
+Initial custom APIs worth considering:
+
+| Kind | Purpose |
+| --- | --- |
+| `HomeVM` | Create a VM with standard disk, network, and exposure settings. |
+| `HomeApp` | Create a normal Kubernetes app with public or private ingress. |
+| `HomeKnativeService` | Create a Knative app with standardized autoscaling policy. |
+| `HomeVCluster` | Create an isolated tenant-style Kubernetes environment later. |
+
+Suggested `HomeVM.spec.exposure` modes:
+
+| Mode | Result |
+| --- | --- |
+| `none` | VM has no additional ingress. |
+| `private-ssh` | Tailscale SSH service only. |
+| `private-http` | `*.internal.kanadome.com` via Tailscale and Traefik websecure. |
+| `public-http` | `*.kanadome.com` via Cloudflare Tunnel and Traefik. |
+
+## GitHub Actions Role With Crossplane
+
+GitHub Actions is still useful in the Crossplane model.
+
+Its responsibility becomes smaller:
+
+1. Receive the Port action payload.
+2. Validate names, domains, sizes, and exposure mode.
+3. Render a short `HomeVM` or `HomeApp` YAML.
+4. Open a pull request.
+5. Report status back to Port.
+
+GitHub Actions should not directly create Kubernetes resources. Git should remain
+the source of truth.
+
+## Crossplane Guardrails
+
+If Crossplane is introduced, define these guardrails before production use:
+
+- `public-http` requires review before merge.
+- Hostnames must match the exposure mode.
+- Private hosts must end with `.internal.kanadome.com`.
+- Public hosts must end with `.kanadome.com` and must not use the apex domain.
+- Large instance types require explicit approval.
+- Crossplane compositions should set labels and annotations that identify the
+  owning `HomeVM` or `HomeApp`.
+- Deleting a `HomeVM` should have a documented policy for whether disks are
+  retained or deleted.
+- Crossplane status should be visible in runbooks and, eventually, Port.
+
+## Crossplane Open Questions
+
+Before implementing Crossplane, decide:
+
+- Whether `HomeVM` should live in `tenant-root` or a dedicated platform
+  namespace.
+- Whether generated disks should be retained on deletion by default.
+- Whether public VM HTTP should be allowed at all, or if public exposure should
+  prefer Knative / normal app workloads.
+- How to model SSH keys safely.
+- How much status should be synced back into Port.
+- Whether Crossplane should manage only Cozystack resources or also Cloudflare /
+  Tailscale resources later.
+
 ## Current Decision
 
-This is only an evaluation note. No Port.io integration has been installed or
-configured yet.
+No Port.io integration has been installed or configured yet. Crossplane has also
+not been installed or configured for this purpose.
+
+The UI-independent backend has started:
+
+- `.github/workflows/create-home-resource.yaml` can generate GitOps pull
+  requests from manual workflow inputs.
+- `home-server/scripts/render-home-resource.sh` contains the validation and
+  manifest rendering logic.
+- `home-server/runbooks/home-resource-generation.md` documents the flow.
+
+This keeps the future UI replaceable. Backstage, Port, or a custom portal should
+call the same GitHub workflow instead of applying resources directly.

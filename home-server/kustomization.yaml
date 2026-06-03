@@ -15,3 +15,5 @@ resources:
   - secrets/velero
   - gitops/backup
   - gitops/knative
+  - gitops/garage
+  - secrets/garage

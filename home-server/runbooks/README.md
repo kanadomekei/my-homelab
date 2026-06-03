@@ -10,6 +10,7 @@ otherwise.
 - `dashboard.md`: Cozystack dashboard access.
 - `storage.md`: LINSTOR pool and StorageClass checks.
 - `velero-r2.md`: Backup status and manual backup.
+- `garage.md`: Garage object storage for Kairos images.
 - `secrets.md`: SOPS + age usage.
 - `knative.md`: Knative status and smoke test.
 - `lgtm-stack.md`: LGTM stack access and notes.
@@ -17,5 +18,6 @@ otherwise.
 - `kite.md`: Kite dashboard status and access.
 - `crossplane.md`: Crossplane status and providers.
 - `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.
+- `kairos-kubevirt-vm.md`: Kairos immutable VM PoC and direct KubeVirt template.
 - `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.
 - `home-resource-generation.md`: Generate VM manifests through GitHub Actions and pull requests.

@@ -1,0 +1,314 @@
+# Kairos KubeVirt VM
+
+This runbook records the Kairos + KubeVirt direction for immutable VM
+experiments.
+
+## Goal
+
+Use Kairos for VMs that behave more like immutable container images:
+
+```text
+Build Kairos OS image
+  -> import as KubeVirt disk
+  -> run as VM
+  -> upgrade OS with kairos-agent from an image artifact
+  -> rollback by booting the fallback image
+```
+
+This is separate from the normal Cozystack `VMInstance` path.
+
+## Current Recommendation
+
+Use KubeVirt manifests directly for Kairos VMs:
+
+```text
+DataVolume
+VirtualMachine
+Tailscale Service
+```
+
+Template:
+
+```text
+home-server/apps/vm/templates/kairos-kubevirt-private-ssh.yaml
+```
+
+Current adopted PoC manifest:
+
+```text
+home-server/apps/vm/generated/kairos-poc-ssh.yaml
+```
+
+Do not use Cozystack `VMInstance` for the initial Kairos production template.
+The direct KubeVirt manifest keeps the bootloader and firmware settings visible
+and GitOps-managed.
+
+## Why Not Cozystack VMInstance First
+
+The PoC found that Kairos UEFI images need this KubeVirt setting:
+
+```yaml
+firmware:
+  bootloader:
+    efi:
+      secureBoot: false
+```
+
+Cozystack `VMInstance` can create and manage normal VMs, but it does not expose
+all low-level KubeVirt firmware fields. In the PoC, the VM only booted after
+patching the generated KubeVirt `VirtualMachine` directly.
+
+That direct patch is not a good long-term GitOps boundary because the desired
+state is not fully represented in the Git manifest that created the VM.
+
+## PoC Result
+
+Confirmed:
+
+- Kairos raw/qcow2 image can be built with AuroraBoot.
+- The image can be imported into the cluster as a disk.
+- A KubeVirt VM can boot the image when UEFI is enabled and Secure Boot is off.
+- SSH access works through a Tailscale `LoadBalancer` Service.
+- `kairos-agent --version` works inside the VM.
+- `kairos-agent upgrade` works with a Docker archive artifact.
+- Booting the fallback entry returns to the previous passive image.
+
+Observed final successful state:
+
+```text
+host: kairos-poc-ssh.taild5011b.ts.net
+user: kairos
+boot: active_boot
+kairos-agent: v2.29.1
+```
+
+Cleanup completed:
+
+- Removed the failed `kairos-poc` VM, disk, and Tailscale Service.
+- Kept `kairos-poc-ssh` because it is the successful validation VM.
+
+Migration note:
+
+`kairos-poc-ssh` was originally created through Cozystack `VMDisk` and
+`VMInstance`, then patched at the KubeVirt `VirtualMachine` layer to disable
+Secure Boot. Its generated GitOps manifest now captures the KubeVirt resources
+directly, but the old Cozystack `VMDisk` / `VMInstance` controllers are still
+present until the image artifact location is finalized. Remove those old
+Cozystack controllers only during a planned migration window.
+
+## Image Build Notes
+
+The working disk image was built with AuroraBoot and a Kairos Hadron image.
+
+Important image build choices:
+
+```text
+disk.efi=true
+disk.size=8192
+container_image=quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
+```
+
+The Kairos cloud-config should be embedded into the image. It should create the
+`kairos` user, add the desired public SSH key, and enable `sshd`.
+
+The imported disk should be provided to CDI through Garage S3:
+
+```yaml
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+spec:
+  contentType: kubevirt
+  source:
+    s3:
+      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
+      secretRef: garage-kairos-cdi-s3-credentials
+```
+
+The CDI Secret must exist in the same namespace as the DataVolume and must use
+the key names `accessKeyId` and `secretKey`.
+
+## Image Artifact Location
+
+The current PoC disk was imported from a temporary LAN HTTP server:
+
+```text
+http://192.168.11.9:18081/kairos-poc-ssh.qcow2
+```
+
+That URL is not suitable for production. If the `DataVolume` is deleted and
+recreated, CDI will not be able to import the image unless the temporary server
+is running again.
+
+Current production-oriented path:
+
+```text
+Garage bucket: kairos-images
+  -> versioned Kairos qcow2/raw objects
+  -> https://garage.kanadome.com/kairos-images/<object>
+  -> CDI DataVolume S3 import
+  -> GitOps DataVolume source URL points at the selected versioned object
+```
+
+Why Garage is the preferred first path:
+
+- image artifacts stay inside the home cluster by default;
+- large qcow2/raw artifacts fit object storage better than Git;
+- image versions can be kept as immutable objects;
+- upload/download credentials can be kept in SOPS;
+- the same object store can later support other internal platform artifacts;
+- it reduces dependency on external cloud object storage for VM lifecycle.
+
+Garage tradeoffs:
+
+- Garage adds another stateful service that needs backup and monitoring;
+- initial cluster layout and bucket/key creation are manual operational steps;
+- tenant namespaces cannot directly reach the `garage` namespace service, so
+  CDI import uses the Traefik/Cloudflare path;
+- CDI derives the S3 signing region from the endpoint's first DNS label, so the
+  endpoint must stay `garage.kanadome.com` while Garage's region is `garage`;
+- storage capacity must be planned because qcow2/raw artifacts can be large.
+
+Suggested object naming:
+
+```text
+s3://kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
+s3://kairos-images/kairos/hadron/v4.1.0/SHA256SUMS
+```
+
+Validated object:
+
+```text
+size:   378339328 bytes
+sha256: b6d84befc4bf32561f3f52d48be8f39cab0c5bdc7d8a8a30b4d2c41ed8eb6a07
+```
+
+Use immutable versioned paths. Avoid overwriting `latest.qcow2` for production
+VMs because it makes rebuilds non-reproducible.
+
+Cloudflare R2 remains a good off-cluster copy or disaster-recovery target, but
+it is no longer the primary artifact location in this design.
+
+## Upgrade Flow
+
+Build a Kairos-derived image and export it as a Docker archive:
+
+```bash
+docker build -t kairos-upgrade-poc:docker-archive .
+docker save kairos-upgrade-poc:docker-archive -o kairos-upgrade-poc.docker.tar
+```
+
+Copy the archive to the VM:
+
+```bash
+scp kairos-upgrade-poc.docker.tar kairos@<vm>.taild5011b.ts.net:/home/kairos/
+```
+
+Upgrade from the archive:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent upgrade --source ocifile:/home/kairos/kairos-upgrade-poc.docker.tar'
+```
+
+Select the active boot entry for the next boot:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent bootentry --select cos'
+```
+
+Reboot and verify:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net 'sudo reboot'
+ssh kairos@<vm>.taild5011b.ts.net 'sudo kairos-agent state | sed -n "/^boot:/p"'
+```
+
+Expected:
+
+```text
+boot: active_boot
+```
+
+## Rollback Flow
+
+Select the fallback entry for the next boot:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent bootentry --select fallback'
+```
+
+Reboot and verify:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net 'sudo reboot'
+ssh kairos@<vm>.taild5011b.ts.net 'sudo kairos-agent state | sed -n "/^boot:/p"'
+```
+
+Expected:
+
+```text
+boot: passive_boot
+```
+
+After verifying rollback, select `cos` again if the VM should return to the
+upgraded active image.
+
+## Option Comparison
+
+### Option A: Kairos KubeVirt Preference
+
+Create a KubeVirt `VirtualMachineClusterPreference` for Kairos and continue to
+use Cozystack `VMInstance` if it can reference that preference cleanly.
+
+Benefits:
+
+- Keeps the VM creation experience closer to Cozystack.
+- Reuses the existing Cozystack VM abstraction.
+- Could reduce repeated firmware/device settings.
+
+Costs:
+
+- Depends on whether Cozystack exposes or accepts the needed preference.
+- May require customizing Cozystack application definitions.
+- Still hides some KubeVirt behavior behind another abstraction.
+- Future Cozystack updates may affect the integration.
+
+### Option B: Direct KubeVirt Manifest
+
+Manage Kairos VMs as `DataVolume`, `VirtualMachine`, and `Service` manifests.
+
+Benefits:
+
+- All boot, firmware, disk, and network settings are explicit.
+- Best GitOps fit for immutable VM experiments.
+- Avoids depending on Cozystack fields that are not exposed.
+- Easier to reason about upgrade and rollback behavior.
+
+Costs:
+
+- Less integrated with the Cozystack VM UI.
+- More YAML must be owned by this repository.
+- Some Cozystack VM conveniences are not used.
+
+Current choice:
+
+```text
+Use Option B first.
+```
+
+Once the KubeVirt direct template is stable, a Kairos preference or UI wrapper
+can be added later.
+
+## Open Items
+
+- Decide where production Kairos qcow2/raw images are published.
+- Add a GitHub Actions workflow to generate Kairos VM manifests.
+- Add cleanup workflow support for direct KubeVirt Kairos VMs.
+- Decide whether Kairos VMs should use only private SSH or also private/public
+  HTTP templates.
+- Remove the old PoC resources after the template is adopted.

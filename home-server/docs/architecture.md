@@ -36,6 +36,13 @@ Knative uses Kourier internally. Kourier no longer exposes a dedicated MetalLB
 LoadBalancer; Traefik forwards Knative public hostnames to
 `kourier-system/kourier-internal`.
 
+VMs have two management paths:
+
+- Standard Ubuntu-style VMs use Cozystack `VMDisk` and `VMInstance`.
+- Kairos immutable VM experiments use direct KubeVirt `DataVolume` and
+  `VirtualMachine` manifests so UEFI and Secure Boot settings remain explicit in
+  Git.
+
 The intended future improvement is to move storage replication traffic to the 2.5Gbps private network `10.0.0.0/24`.
 
 ## Storage
@@ -53,3 +60,16 @@ StorageClasses:
 
 - `replicated`: default, LINSTOR placement count `2`
 - `local`: LINSTOR placement count `1`
+
+Garage is being introduced as the in-cluster S3-compatible object store for
+large platform artifacts, especially Kairos raw/qcow2 images. The initial
+deployment is internal-only and backed by `replicated` PVCs:
+
+```text
+Garage bucket: kairos-images
+  -> Kairos image artifacts
+  -> KubeVirt DataVolume imports
+```
+
+Cloudflare R2 remains useful for backups and off-cluster artifact copies, but
+the preferred first path for Kairos image storage is Garage inside the cluster.

@@ -82,6 +82,15 @@ Supported resource kinds:
 | `vm-private-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
 | `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Kubernetes `Ingress` |
 
+Kairos immutable VMs are intentionally not part of this workflow yet. They use
+direct KubeVirt manifests instead of Cozystack `VMInstance` because they need
+explicit UEFI and Secure Boot settings. See:
+
+```text
+home-server/runbooks/kairos-kubevirt-vm.md
+home-server/apps/vm/templates/kairos-kubevirt-private-ssh.yaml
+```
+
 ## Generated Paths
 
 VM manifests are generated under:

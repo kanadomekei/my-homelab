@@ -10,11 +10,11 @@ configs:
 controller:
   resources:
     requests:
-      cpu: 100m
-      memory: 256Mi
+      cpu: 200m
+      memory: 512Mi
     limits:
-      cpu: 700m
-      memory: 1Gi
+      cpu: 1000m
+      memory: 2Gi
 
 repoServer:
   resources:

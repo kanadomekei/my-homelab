@@ -41,10 +41,10 @@ GitHub Actions workflow:
 home-server/scripts/render-kairos-vm.sh
 ```
 
-Current adopted PoC manifest:
+Current standard VM manifest:
 
 ```text
-home-server/apps/vm/generated/kairos-poc-ssh.yaml
+home-server/apps/vm/generated/test-ubuntu-kairos-01.yaml
 ```
 
 Do not use Cozystack `VMInstance` for the initial Kairos production template.
@@ -69,7 +69,7 @@ patching the generated KubeVirt `VirtualMachine` directly.
 That direct patch is not a good long-term GitOps boundary because the desired
 state is not fully represented in the Git manifest that created the VM.
 
-## PoC Result
+## Current Standard
 
 Confirmed:
 
@@ -78,10 +78,57 @@ Confirmed:
 - A KubeVirt VM can boot the image when UEFI is enabled and Secure Boot is off.
 - SSH access works through a Tailscale `LoadBalancer` Service.
 - `kairos-agent --version` works inside the VM.
+- The standard VM user is `kairos`.
+- SSH public keys are injected per VM, not baked into the shared image.
+
+Current standard values:
+
+```text
+image_name: ubuntu
+image_version: 24.04-v3.7.2-home.1
+container_image: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
+user: kairos
+access: Tailscale SSH
+```
+
+Current validation VM:
+
+```text
+host: test-ubuntu-kairos-01.taild5011b.ts.net
+user: kairos
+kairos-agent: v2.26.0
+```
+
+Connection:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 kairos@test-ubuntu-kairos-01.taild5011b.ts.net
+```
+
+Verify:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 kairos@test-ubuntu-kairos-01.taild5011b.ts.net \
+  'id && kairos-agent --version'
+```
+
+If the VM disk is deleted and recreated, the SSH host key changes. Remove the
+old local host key before reconnecting:
+
+```bash
+ssh-keygen -f ~/.ssh/known_hosts -R test-ubuntu-kairos-01.taild5011b.ts.net
+```
+
+## Earlier PoC Result
+
+The first successful PoC used `kairos-poc-ssh`. It validated:
+
+- SSH access through Tailscale.
+- `kairos-agent --version` inside the VM.
 - `kairos-agent upgrade` works with a Docker archive artifact.
 - Booting the fallback entry returns to the previous passive image.
 
-Observed final successful state:
+Observed earlier PoC state:
 
 ```text
 host: kairos-poc-ssh.taild5011b.ts.net
@@ -93,31 +140,33 @@ kairos-agent: v2.29.1
 Cleanup completed:
 
 - Removed the failed `kairos-poc` VM, disk, and Tailscale Service.
-- Kept `kairos-poc-ssh` because it is the successful validation VM.
+- Removed the old `kairos-poc-ssh` VM after the Ubuntu template became the
+  standard validation path.
+- Removed the Hadron test VM `test-kairos-vm-01` because SSH service startup
+  was unreliable in that image.
 
 Migration note:
 
-`kairos-poc-ssh` was originally created through Cozystack `VMDisk` and
+The old `kairos-poc-ssh` was originally created through Cozystack `VMDisk` and
 `VMInstance`, then patched at the KubeVirt `VirtualMachine` layer to disable
-Secure Boot. Its generated GitOps manifest now captures the KubeVirt resources
-directly, but the old Cozystack `VMDisk` / `VMInstance` controllers are still
-present until the image artifact location is finalized. Remove those old
-Cozystack controllers only during a planned migration window.
+Secure Boot. That path is no longer the standard. New Kairos VMs should use the
+direct KubeVirt workflow and the Ubuntu image defaults.
 
 ## Image Build Notes
 
-The working disk image was built with AuroraBoot and a Kairos Hadron image.
+The standard disk image is built with AuroraBoot and a Kairos Ubuntu image.
 
 Important image build choices:
 
 ```text
 disk.efi=true
 disk.size=8192
-container_image=quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
+container_image=quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
 ```
 
 The Kairos cloud-config should be embedded into the image. It should create the
-`kairos` user, add the desired public SSH key, and enable `sshd`.
+`kairos` user and enable `sshd`. Per-VM SSH keys are injected by the VM
+manifest.
 
 The production-oriented build workflow is:
 
@@ -149,7 +198,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
+      url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
 ```
 
@@ -158,15 +207,13 @@ the key names `accessKeyId` and `secretKey`.
 
 ## Image Artifact Location
 
-The current PoC disk was imported from a temporary LAN HTTP server:
+The earlier PoC disk was imported from a temporary LAN HTTP server:
 
 ```text
 http://192.168.11.9:18081/kairos-poc-ssh.qcow2
 ```
 
-That URL is not suitable for production. If the `DataVolume` is deleted and
-recreated, CDI will not be able to import the image unless the temporary server
-is running again.
+That URL is not suitable for production and is no longer the standard path.
 
 Current production-oriented path:
 
@@ -200,15 +247,17 @@ Garage tradeoffs:
 Suggested object naming:
 
 ```text
-s3://kairos-images/kairos/hadron/v4.1.0-home.1/hadron-v4.1.0-home.1.qcow2
-s3://kairos-images/kairos/hadron/v4.1.0-home.1/SHA256SUMS
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
 ```
 
 Validated object:
 
 ```text
-size:   378339328 bytes
-sha256: b6d84befc4bf32561f3f52d48be8f39cab0c5bdc7d8a8a30b4d2c41ed8eb6a07
+image:  ubuntu 24.04-v3.7.2-home.1
+url:    https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+size:   1518075904 bytes
+sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
 ```
 
 Use immutable versioned paths. Avoid overwriting `latest.qcow2` for production
@@ -332,12 +381,8 @@ can be added later.
 
 ## Open Items
 
-- Decide where production Kairos qcow2/raw images are published.
-- Run `Build Kairos image` once from GitHub Actions and merge the generated
-  catalog PR.
-- Run `Create Kairos private SSH VM` once from GitHub Actions and verify the
-  generated VM boots from the Garage-hosted image.
-- Add cleanup workflow support for direct KubeVirt Kairos VMs.
+- Add a cleanup workflow that understands direct KubeVirt Kairos VMs.
 - Decide whether Kairos VMs should use only private SSH or also private/public
   HTTP templates.
-- Remove the old PoC resources after the template is adopted.
+- Validate a production-style `kairos-agent upgrade` and rollback flow on the
+  Ubuntu standard VM.

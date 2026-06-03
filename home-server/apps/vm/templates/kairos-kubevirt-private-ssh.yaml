@@ -19,7 +19,7 @@ spec:
     s3:
       # CDI derives the S3 signing region from the endpoint's first DNS label.
       # Keep this host as garage.kanadome.com because Garage's region is garage.
-      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
+      url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated

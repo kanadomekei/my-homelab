@@ -33,12 +33,12 @@ on:
       image_name:
         description: Kairos image name
         required: true
-        default: hadron
+        default: ubuntu
         type: string
       image_version:
         description: Kairos image version uploaded to Garage
         required: true
-        default: v4.1.0-home.1
+        default: 24.04-v3.7.2-home.1
         type: string
       image_object_key:
         description: Optional Garage object key override

@@ -9,8 +9,6 @@ users:
 stages:
   boot:
     - name: Enable SSH server
-      systemctl:
-        enable:
-          - sshd
-        start:
-          - sshd
+      commands:
+        - systemctl enable --now sshd || systemctl enable --now ssh || true
+        - systemctl status sshd --no-pager || systemctl status ssh --no-pager || true

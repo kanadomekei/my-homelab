@@ -6,16 +6,17 @@ on:
       image_name:
         description: Image name used in Garage object paths
         required: true
-        default: hadron
+        default: ubuntu
         type: string
       image_version:
         description: Immutable image version. Example v4.1.0-home.1
         required: true
+        default: 24.04-v3.7.2-home.1
         type: string
       container_image:
         description: Base Kairos container image
         required: true
-        default: quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
+        default: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
         type: string
       cloud_config_path:
         description: Kairos cloud-config path in this repository

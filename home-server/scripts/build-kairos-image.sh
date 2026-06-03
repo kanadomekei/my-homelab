@@ -6,9 +6,9 @@ fail() {
   exit 1
 }
 
-IMAGE_NAME="${IMAGE_NAME:-hadron}"
+IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
-CONTAINER_IMAGE="${CONTAINER_IMAGE:-quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0}"
+CONTAINER_IMAGE="${CONTAINER_IMAGE:-quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2}"
 CLOUD_CONFIG_PATH="${CLOUD_CONFIG_PATH:-home-server/images/kairos/cloud-config/base.yaml}"
 DISK_SIZE_MB="${DISK_SIZE_MB:-8192}"
 DISK_STATE_SIZE_MB="${DISK_STATE_SIZE_MB:-6000}"

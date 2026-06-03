@@ -12,7 +12,7 @@ metadata:
     kanadome.com/vm-runtime: kubevirt-direct
     kanadome.com/os-family: kairos
     kanadome.com/image-name: hadron
-    kanadome.com/image-version: "v4.1.0"
+    kanadome.com/image-version: "v4.1.0-home.1"
     kanadome.com/backup: "false"
 type: Opaque
 stringData:
@@ -32,7 +32,7 @@ metadata:
     kanadome.com/vm-runtime: kubevirt-direct
     kanadome.com/os-family: kairos
     kanadome.com/image-name: hadron
-    kanadome.com/image-version: "v4.1.0"
+    kanadome.com/image-version: "v4.1.0-home.1"
     kanadome.com/backup: "false"
 type: Opaque
 stringData:
@@ -57,13 +57,13 @@ metadata:
     kanadome.com/vm-runtime: kubevirt-direct
     kanadome.com/os-family: kairos
     kanadome.com/image-name: hadron
-    kanadome.com/image-version: "v4.1.0"
+    kanadome.com/image-version: "v4.1.0-home.1"
     kanadome.com/backup: "false"
 spec:
   contentType: kubevirt
   source:
     s3:
-      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0/hadron-v4.1.0.qcow2
+      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0-home.1/hadron-v4.1.0-home.1.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated
@@ -85,7 +85,7 @@ metadata:
     kanadome.com/vm-runtime: kubevirt-direct
     kanadome.com/os-family: kairos
     kanadome.com/image-name: hadron
-    kanadome.com/image-version: "v4.1.0"
+    kanadome.com/image-version: "v4.1.0-home.1"
     kanadome.com/backup: "false"
 spec:
   runStrategy: Always
@@ -104,7 +104,7 @@ spec:
         kanadome.com/vm-runtime: kubevirt-direct
         kanadome.com/os-family: kairos
         kanadome.com/image-name: hadron
-        kanadome.com/image-version: "v4.1.0"
+        kanadome.com/image-version: "v4.1.0-home.1"
         kanadome.com/backup: "false"
     spec:
       architecture: amd64
@@ -165,7 +165,7 @@ metadata:
     kanadome.com/vm-runtime: kubevirt-direct
     kanadome.com/os-family: kairos
     kanadome.com/image-name: hadron
-    kanadome.com/image-version: "v4.1.0"
+    kanadome.com/image-version: "v4.1.0-home.1"
     kanadome.com/backup: "false"
   annotations:
     tailscale.com/hostname: test-kairos-vm-01

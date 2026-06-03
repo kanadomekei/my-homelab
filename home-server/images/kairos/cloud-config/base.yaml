@@ -1,0 +1,16 @@
+#cloud-config
+
+users:
+  - name: kairos
+    groups:
+      - admin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+stages:
+  boot:
+    - name: Enable SSH server
+      systemctl:
+        enable:
+          - sshd
+        start:
+          - sshd

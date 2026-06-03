@@ -33,6 +33,14 @@ Template:
 home-server/apps/vm/templates/kairos-kubevirt-private-ssh.yaml
 ```
 
+GitHub Actions workflow:
+
+```text
+.github/workflows/create-kairos-private-ssh-vm.yaml
+.github/actions/create-kairos-vm/action.yaml
+home-server/scripts/render-kairos-vm.sh
+```
+
 Current adopted PoC manifest:
 
 ```text
@@ -111,6 +119,24 @@ container_image=quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
 The Kairos cloud-config should be embedded into the image. It should create the
 `kairos` user, add the desired public SSH key, and enable `sshd`.
 
+The production-oriented build workflow is:
+
+```text
+.github/workflows/build-kairos-image.yaml
+home-server/scripts/build-kairos-image.sh
+home-server/scripts/upload-kairos-image.sh
+home-server/scripts/render-kairos-image-catalog.sh
+```
+
+The base cloud-config is:
+
+```text
+home-server/images/kairos/cloud-config/base.yaml
+```
+
+SSH public keys are not baked into the shared image. They are injected per VM
+through KubeVirt `accessCredentials` and cloud-init.
+
 The imported disk should be provided to CDI through Garage S3:
 
 ```yaml
@@ -174,8 +200,8 @@ Garage tradeoffs:
 Suggested object naming:
 
 ```text
-s3://kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
-s3://kairos-images/kairos/hadron/v4.1.0/SHA256SUMS
+s3://kairos-images/kairos/hadron/v4.1.0-home.1/hadron-v4.1.0-home.1.qcow2
+s3://kairos-images/kairos/hadron/v4.1.0-home.1/SHA256SUMS
 ```
 
 Validated object:
@@ -307,7 +333,10 @@ can be added later.
 ## Open Items
 
 - Decide where production Kairos qcow2/raw images are published.
-- Add a GitHub Actions workflow to generate Kairos VM manifests.
+- Run `Build Kairos image` once from GitHub Actions and merge the generated
+  catalog PR.
+- Run `Create Kairos private SSH VM` once from GitHub Actions and verify the
+  generated VM boots from the Garage-hosted image.
 - Add cleanup workflow support for direct KubeVirt Kairos VMs.
 - Decide whether Kairos VMs should use only private SSH or also private/public
   HTTP templates.

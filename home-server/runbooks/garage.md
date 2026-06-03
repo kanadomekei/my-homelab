@@ -59,6 +59,17 @@ The S3 Secret is stored as a SOPS-encrypted manifest:
 /home/kanadome/my-cozystack/home-server/secrets/garage/garage-kairos-cdi-s3-credentials.enc.yaml
 ```
 
+GitHub Actions also needs Garage credentials to upload images. Store these as
+repository secrets:
+
+```text
+GARAGE_KAIROS_ACCESS_KEY_ID
+GARAGE_KAIROS_SECRET_ACCESS_KEY
+```
+
+Use a Garage key scoped to the `kairos-images` bucket. Prefer a dedicated CI
+write key rather than reusing human/operator credentials.
+
 ## Storage Sizing
 
 The initial PoC values are:

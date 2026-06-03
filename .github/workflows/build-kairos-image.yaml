@@ -1,0 +1,164 @@
+name: Build Kairos image
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_name:
+        description: Image name used in Garage object paths
+        required: true
+        default: hadron
+        type: string
+      image_version:
+        description: Immutable image version. Example v4.1.0-home.1
+        required: true
+        type: string
+      container_image:
+        description: Base Kairos container image
+        required: true
+        default: quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
+        type: string
+      cloud_config_path:
+        description: Kairos cloud-config path in this repository
+        required: true
+        default: home-server/images/kairos/cloud-config/base.yaml
+        type: string
+      disk_size_mb:
+        description: Raw disk size in MB
+        required: true
+        default: "8192"
+        type: string
+      disk_state_size_mb:
+        description: Kairos persistent state partition size in MB
+        required: true
+        default: "6000"
+        type: string
+      garage_endpoint_url:
+        description: Garage S3 endpoint URL
+        required: true
+        default: https://garage.kanadome.com
+        type: string
+      garage_bucket:
+        description: Garage bucket
+        required: true
+        default: kairos-images
+        type: string
+      garage_region:
+        description: Garage S3 signing region
+        required: true
+        default: garage
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y qemu-utils awscli
+
+      - name: Build qcow2 with AuroraBoot
+        id: build
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          CONTAINER_IMAGE: ${{ inputs.container_image }}
+          CLOUD_CONFIG_PATH: ${{ inputs.cloud_config_path }}
+          DISK_SIZE_MB: ${{ inputs.disk_size_mb }}
+          DISK_STATE_SIZE_MB: ${{ inputs.disk_state_size_mb }}
+        run: bash home-server/scripts/build-kairos-image.sh
+
+      - name: Upload image to Garage
+        id: upload
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          OUTPUT_DIR: ${{ steps.build.outputs.KAIROS_OUTPUT_DIR }}
+          GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
+          GARAGE_BUCKET: ${{ inputs.garage_bucket }}
+          GARAGE_REGION: ${{ inputs.garage_region }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.GARAGE_KAIROS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.GARAGE_KAIROS_SECRET_ACCESS_KEY }}
+        run: bash home-server/scripts/upload-kairos-image.sh
+
+      - name: Render image catalog entry
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          CONTAINER_IMAGE: ${{ inputs.container_image }}
+          OBJECT_KEY: ${{ steps.upload.outputs.KAIROS_OBJECT_KEY }}
+          OBJECT_URL: ${{ steps.upload.outputs.KAIROS_OBJECT_URL }}
+          SHA256: ${{ steps.upload.outputs.KAIROS_SHA256 }}
+          SIZE_BYTES: ${{ steps.upload.outputs.KAIROS_SIZE_BYTES }}
+          DISK_SIZE_MB: ${{ inputs.disk_size_mb }}
+          DISK_STATE_SIZE_MB: ${{ inputs.disk_state_size_mb }}
+          GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
+          GARAGE_BUCKET: ${{ inputs.garage_bucket }}
+        run: bash home-server/scripts/render-kairos-image-catalog.sh
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kairos-${{ inputs.image_name }}-${{ inputs.image_version }}
+          path: |
+            ${{ steps.build.outputs.KAIROS_QCOW2_PATH }}
+            ${{ steps.build.outputs.KAIROS_OUTPUT_DIR }}/SHA256SUMS
+
+      - name: Create catalog pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          CONTAINER_IMAGE: ${{ inputs.container_image }}
+          OBJECT_KEY: ${{ steps.upload.outputs.KAIROS_OBJECT_KEY }}
+          OBJECT_URL: ${{ steps.upload.outputs.KAIROS_OBJECT_URL }}
+          SHA256: ${{ steps.upload.outputs.KAIROS_SHA256 }}
+          SIZE_BYTES: ${{ steps.upload.outputs.KAIROS_SIZE_BYTES }}
+        run: |
+          set -euo pipefail
+          BRANCH="home-resource/kairos-image-${IMAGE_NAME}-${IMAGE_VERSION}-${GITHUB_RUN_ID}"
+          PR_BODY="$(mktemp)"
+          cat >"$PR_BODY" <<EOF
+          ## Summary
+
+          Build and upload a Kairos image to Garage.
+
+          ## Artifact
+
+          | Field | Value |
+          | --- | --- |
+          | Image name | \`${IMAGE_NAME}\` |
+          | Image version | \`${IMAGE_VERSION}\` |
+          | Base container image | \`${CONTAINER_IMAGE}\` |
+          | Garage object key | \`${OBJECT_KEY}\` |
+          | Garage URL | \`${OBJECT_URL}\` |
+          | SHA256 | \`${SHA256}\` |
+          | Size bytes | \`${SIZE_BYTES}\` |
+
+          ## Usage
+
+          Use this image version when running \`Create Kairos private SSH VM\`.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add home-server/images/kairos/catalog
+          git commit -m "Add Kairos image ${IMAGE_NAME} ${IMAGE_VERSION}"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "Add Kairos image ${IMAGE_NAME} ${IMAGE_VERSION}" \
+            --body-file "$PR_BODY" \
+            --base "${GITHUB_REF_NAME}" \
+            --head "$BRANCH"

@@ -36,6 +36,8 @@ Then choose one of these workflow buttons:
 | `Create private SSH VM` | Create a VM with private SSH through Tailscale. |
 | `Create private HTTP VM` | Create a VM with private HTTPS through Tailscale and Traefik. |
 | `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
+| `Create Kairos private SSH VM` | Create an immutable Kairos VM with direct KubeVirt resources and Tailscale SSH. |
+| `Build Kairos image` | Build a Kairos qcow2 image and upload it to Garage. |
 | `Delete VM` | Delete a generated VM manifest through a pull request. |
 
 Each workflow shows only the fields needed for that resource type.
@@ -62,6 +64,8 @@ Specific UI workflows:
 .github/workflows/create-vm-private-ssh.yaml
 .github/workflows/create-vm-private-http.yaml
 .github/workflows/create-vm-public-http.yaml
+.github/workflows/create-kairos-private-ssh-vm.yaml
+.github/workflows/build-kairos-image.yaml
 .github/workflows/delete-vm.yaml
 ```
 
@@ -69,8 +73,10 @@ Shared implementation:
 
 ```text
 .github/actions/create-home-resource/action.yaml
+.github/actions/create-kairos-vm/action.yaml
 .github/actions/delete-home-vm/action.yaml
 home-server/scripts/render-home-resource.sh
+home-server/scripts/render-kairos-vm.sh
 home-server/scripts/delete-home-vm-resource.sh
 ```
 
@@ -81,14 +87,81 @@ Supported resource kinds:
 | `vm-private-ssh` | `VMDisk`, `VMInstance`, Tailscale `Service` |
 | `vm-private-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
 | `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Kubernetes `Ingress` |
+| `kairos-private-ssh` | `Secret`, `DataVolume`, `VirtualMachine`, Tailscale `Service` |
 
-Kairos immutable VMs are intentionally not part of this workflow yet. They use
-direct KubeVirt manifests instead of Cozystack `VMInstance` because they need
-explicit UEFI and Secure Boot settings. See:
+Kairos immutable VMs use a separate workflow and direct KubeVirt manifests
+instead of Cozystack `VMInstance` because they need explicit UEFI and Secure
+Boot settings. See:
 
 ```text
 home-server/runbooks/kairos-kubevirt-vm.md
 home-server/apps/vm/templates/kairos-kubevirt-private-ssh.yaml
+```
+
+## Build Kairos Image
+
+Use `Build Kairos image` before creating new Kairos VMs.
+
+Required GitHub repository secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `GARAGE_KAIROS_ACCESS_KEY_ID` | S3 access key with write access to the `kairos-images` bucket. |
+| `GARAGE_KAIROS_SECRET_ACCESS_KEY` | S3 secret key for the same Garage key. |
+
+The workflow does this:
+
+```text
+AuroraBoot
+  -> raw disk
+  -> qemu-img qcow2 conversion
+  -> SHA256SUMS
+  -> upload to Garage
+  -> open PR with image catalog entry
+```
+
+Default output URL shape:
+
+```text
+https://garage.kanadome.com/kairos-images/kairos/<image-name>/<image-version>/<image-name>-<image-version>.qcow2
+```
+
+The catalog PR records the object key, URL, SHA256, size, base container image,
+and disk sizing. Merge that PR before using the new version for VM creation.
+
+## Create Kairos Private SSH VM
+
+Use `Create Kairos private SSH VM` after an image version exists in Garage.
+
+Inputs:
+
+| Input | Example | Notes |
+| --- | --- | --- |
+| `name` | `kairos-dev-01` | Kubernetes-safe VM name. |
+| `namespace` | `tenant-root` | VM namespace. |
+| `owner` | `keita` | Owner label. |
+| `purpose` | `devbox` | Purpose label. |
+| `expires_at` | `2026-06-30` | Required lifecycle label. |
+| `ssh_public_key` | `ssh-ed25519 ...` | Public key only. |
+| `image_name` | `hadron` | Garage image family. |
+| `image_version` | `v4.1.0-home.1` | Version under the image family. |
+| `image_object_key` | `kairos/hadron/...` | Optional override. Usually leave blank. |
+| `image_url` | `https://garage...qcow2` | Optional override. Usually leave blank. |
+| `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
+| `memory` | `2Gi` | Explicit memory request. |
+| `disk_size` | `10Gi` | DataVolume/PVC size. Must fit the image. |
+| `tailscale_hostname` | `kairos-dev-01` | Defaults to `name`. |
+| `backup_enabled` | `false` | Lifecycle label only for now. |
+| `run_strategy` | `Always` | KubeVirt run strategy. |
+
+Generated resources:
+
+```text
+Secret: SSH public key
+Secret: cloud-init user data
+DataVolume: Garage S3 -> PVC
+VirtualMachine: KubeVirt direct VM
+Service: Tailscale LoadBalancer for SSH
 ```
 
 ## Generated Paths
@@ -144,6 +217,7 @@ Before merging generated pull requests, check:
 - Private hosts use `.internal.kanadome.com`.
 - VM `instanceType` and `diskSize` are reasonable.
 - SSH keys are public keys only.
+- Kairos VMs reference an existing Garage image version.
 
 ## Delete VM
 

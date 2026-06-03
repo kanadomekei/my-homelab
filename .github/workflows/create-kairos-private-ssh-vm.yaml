@@ -1,0 +1,130 @@
+name: Create Kairos private SSH VM
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: VM name
+        required: true
+        type: string
+      namespace:
+        description: Target namespace
+        required: true
+        default: tenant-root
+        type: string
+      owner:
+        description: Owner label
+        required: true
+        default: keita
+        type: string
+      purpose:
+        description: Purpose label
+        required: true
+        type: string
+      expires_at:
+        description: Expiration date, YYYY-MM-DD. Example 2026-06-10
+        required: true
+        default: "2026-06-10"
+        type: string
+      ssh_public_key:
+        description: Public SSH key for the kairos user
+        required: true
+        type: string
+      image_name:
+        description: Kairos image name
+        required: true
+        default: hadron
+        type: string
+      image_version:
+        description: Kairos image version uploaded to Garage
+        required: true
+        default: v4.1.0
+        type: string
+      image_object_key:
+        description: Optional Garage object key override
+        required: false
+        type: string
+      image_url:
+        description: Optional Garage URL override
+        required: false
+        type: string
+      cpu_cores:
+        description: CPU cores
+        required: true
+        default: "2"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "4"
+      memory:
+        description: Memory request
+        required: true
+        default: 2Gi
+        type: choice
+        options:
+          - 1Gi
+          - 2Gi
+          - 4Gi
+          - 8Gi
+      disk_size:
+        description: Root disk size
+        required: true
+        default: 10Gi
+        type: string
+      tailscale_hostname:
+        description: Tailscale hostname. Defaults to VM name.
+        required: false
+        type: string
+      backup_enabled:
+        description: Backup label
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      run_strategy:
+        description: KubeVirt runStrategy
+        required: true
+        default: Always
+        type: choice
+        options:
+          - Always
+          - Manual
+          - Halted
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create pull request
+        uses: ./.github/actions/create-kairos-vm
+        with:
+          github_token: ${{ github.token }}
+          name: ${{ inputs.name }}
+          namespace: ${{ inputs.namespace }}
+          owner: ${{ inputs.owner }}
+          purpose: ${{ inputs.purpose }}
+          expires_at: ${{ inputs.expires_at }}
+          ssh_public_key: ${{ inputs.ssh_public_key }}
+          image_name: ${{ inputs.image_name }}
+          image_version: ${{ inputs.image_version }}
+          image_object_key: ${{ inputs.image_object_key }}
+          image_url: ${{ inputs.image_url }}
+          cpu_cores: ${{ inputs.cpu_cores }}
+          memory: ${{ inputs.memory }}
+          disk_size: ${{ inputs.disk_size }}
+          tailscale_hostname: ${{ inputs.tailscale_hostname }}
+          backup_enabled: ${{ inputs.backup_enabled }}
+          run_strategy: ${{ inputs.run_strategy }}

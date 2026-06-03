@@ -20,9 +20,21 @@ Current active Kubernetes and LINSTOR traffic uses the `192.168.11.0/24` LAN.
 | Dashboard host | `dashboard.192.168.11.240.sslip.io` |
 | Cozystack API host | `api.192.168.11.240.sslip.io` |
 | MetalLB pool | `192.168.11.240-192.168.11.250` |
+| Public ingress | `*.kanadome.com -> Cloudflare Tunnel -> Traefik` |
+| Private ingress | `*.internal.kanadome.com -> Tailscale -> Traefik` |
+| Knative domain | `<service>-<namespace>.kanadome.com` |
 | Pod CIDR | `10.244.0.0/16` |
 | Service CIDR | `10.96.0.0/16` |
 | Cozystack join CIDR | `100.64.0.0/16` |
+
+Public traffic enters the cluster through Cloudflare Tunnel and `cloudflared`,
+then reaches Traefik on the in-cluster HTTP entrypoint. Private traffic resolves
+`*.internal.kanadome.com` to the Traefik Tailscale Service IP
+`100.102.131.96` and uses Traefik's HTTPS entrypoint.
+
+Knative uses Kourier internally. Kourier no longer exposes a dedicated MetalLB
+LoadBalancer; Traefik forwards Knative public hostnames to
+`kourier-system/kourier-internal`.
 
 The intended future improvement is to move storage replication traffic to the 2.5Gbps private network `10.0.0.0/24`.
 
@@ -41,4 +53,3 @@ StorageClasses:
 
 - `replicated`: default, LINSTOR placement count `2`
 - `local`: LINSTOR placement count `1`
-

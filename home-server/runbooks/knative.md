@@ -68,6 +68,38 @@ kubectl get ksvc -n knative-demo
 curl https://hello-knative-demo.kanadome.com
 ```
 
+## Scale Test
+
+`slow-hello` is a GitOps-managed Knative service for autoscaling tests. Each
+request waits one second before returning a response.
+
+```text
+https://slow-hello-tenant-root.kanadome.com
+```
+
+Watch the autoscaler:
+
+```bash
+kubectl get podautoscaler,revision,pods -n tenant-root -w
+```
+
+Generate load:
+
+```bash
+ab -n 200 -c 20 https://slow-hello-tenant-root.kanadome.com/
+```
+
+The service uses:
+
+```text
+containerConcurrency: 2
+autoscaling target: 2
+max scale: 10
+```
+
+This keeps the target low enough that scaling is visible on a small home
+cluster.
+
 ## Notes
 
 - Kourier is used instead of Istio to keep the home cluster lightweight.

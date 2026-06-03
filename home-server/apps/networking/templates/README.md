@@ -40,3 +40,24 @@ Cloudflare DNS already has a DNS-only wildcard record:
 
 Traefik uses the `cloudflare` ACME resolver to issue Let's Encrypt certificates
 with DNS-01.
+
+## Knative Application
+
+Use `knative-service.yaml` for Knative applications. Knative services are routed
+through Cloudflare Tunnel and Traefik automatically.
+
+```text
+<service>-<namespace>.kanadome.com
+```
+
+For example:
+
+```text
+example-knative-app-tenant-root.kanadome.com
+```
+
+Kourier is internal-only; public traffic reaches Knative through:
+
+```text
+Cloudflare Tunnel -> Traefik -> kourier-internal -> Knative Service
+```

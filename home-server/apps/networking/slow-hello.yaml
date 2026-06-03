@@ -1,0 +1,63 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: slow-hello
+  namespace: tenant-root
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/metric: concurrency
+        autoscaling.knative.dev/target: "2"
+        autoscaling.knative.dev/min-scale: "0"
+        autoscaling.knative.dev/max-scale: "10"
+    spec:
+      containerConcurrency: 2
+      containers:
+        - image: python:3.13-alpine
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - python
+            - -c
+          args:
+            - |
+              import os
+              import time
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              delay = float(os.environ.get("RESPONSE_DELAY_SECONDS", "1"))
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      time.sleep(delay)
+                      body = f"slow-hello delay={delay}s\n".encode()
+                      self.send_response(200)
+                      self.send_header("Content-Type", "text/plain")
+                      self.send_header("Content-Length", str(len(body)))
+                      self.end_headers()
+                      self.wfile.write(body)
+
+                  def log_message(self, format, *args):
+                      return
+
+              ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          env:
+            - name: RESPONSE_DELAY_SECONDS
+              value: "1"
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

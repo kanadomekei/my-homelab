@@ -5,3 +5,4 @@ resources:
   - smoke-test.yaml
   - home-lab-status.yaml
   - home-lab-status-private-ingressroute.yaml
+  - slow-hello.yaml

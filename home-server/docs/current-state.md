@@ -31,6 +31,9 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Cozystack dashboard over private Traefik | `https://dashboard.internal.kanadome.com/` |
 | Kite over private Traefik | `https://kite.internal.kanadome.com/` |
 | Traefik dashboard over private Traefik | `https://traefik.internal.kanadome.com/dashboard/` |
+| Home lab status over Cloudflare Tunnel | `https://home-lab.kanadome.com/` |
+| Knative hello over Cloudflare Tunnel | `https://hello-knative-demo.kanadome.com/` |
+| Knative slow hello over Cloudflare Tunnel | `https://slow-hello-tenant-root.kanadome.com/` |
 
 ## Storage
 
@@ -50,9 +53,11 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 ## Platform Services
 
 - Tailscale Kubernetes Operator
+- Cloudflare Tunnel and Traefik for public ingress
+- Traefik Tailscale service for private ingress
 - Crossplane core
 - Velero with Cloudflare R2
-- Knative Serving, Eventing, and Kourier
+- Knative Serving, Eventing, and internal-only Kourier
 - Cozystack Monitoring
 - LGTM stack for evaluation/application observability
 - Grafana Beyla eBPF application instrumentation

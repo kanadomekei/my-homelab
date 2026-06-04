@@ -3,4 +3,3 @@ kind: Kustomization
 
 resources:
   - generated/kairos-internal-01.yaml
-  - generated/prune-test-0604165646.yaml

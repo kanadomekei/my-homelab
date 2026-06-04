@@ -46,7 +46,7 @@ on:
       run_location:
         description: Where the build runner is located.
         required: true
-        default: github-hosted
+        default: k8s-self-hosted
         type: choice
         options:
           - github-hosted
@@ -54,7 +54,7 @@ on:
       runner_label:
         description: GitHub Actions runner label. Use a K8s self-hosted runner label for k8s-self-hosted.
         required: true
-        default: ubuntu-latest
+        default: kairos-k8s
         type: string
       garage_bucket:
         description: Garage bucket

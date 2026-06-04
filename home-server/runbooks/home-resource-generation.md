@@ -118,23 +118,17 @@ AuroraBoot
 Default build location:
 
 ```text
-GitHub-hosted runner
-```
-
-This is convenient, but it means image upload uses the public Garage URL:
-
-```text
-https://garage.kanadome.com
-```
-
-Production target build location:
-
-```text
 Kubernetes self-hosted GitHub Actions runner
 ```
 
+Fallback build location:
+
+```text
+GitHub-hosted runner
+```
+
 With a K8s-hosted runner, the same `Build Kairos image` button can stay in
-GitHub Actions, but the build pod can upload directly to Garage through the
+GitHub Actions, while the build pod uploads directly to Garage through the
 internal Service URL:
 
 ```text
@@ -157,6 +151,14 @@ The workflow supports both locations:
 When `run_location=k8s-self-hosted` and `garage_endpoint_url=auto`, the workflow
 uploads to Garage through the internal Service URL. The catalog still records
 the public Garage URL separately for operator inspection.
+
+Current in-cluster runner scale set:
+
+```text
+runner_label: kairos-k8s
+namespace:    actions-runner
+controller:   actions-runner-system
+```
 
 Default output URL shape:
 

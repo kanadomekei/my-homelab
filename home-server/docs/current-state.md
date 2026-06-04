@@ -34,6 +34,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Home lab status over Cloudflare Tunnel | `https://home-lab.kanadome.com/` |
 | Knative hello over Cloudflare Tunnel | `https://hello-knative-demo.kanadome.com/` |
 | Kairos validation VM over Tailscale | `kairos-internal-01.taild5011b.ts.net` |
+| Kairos image build runner | GitHub Actions ARC scale set `kairos-k8s` in Kubernetes |
 
 ## Storage
 

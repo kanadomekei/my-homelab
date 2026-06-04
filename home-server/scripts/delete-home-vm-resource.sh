@@ -16,15 +16,16 @@ manifest="home-server/apps/vm/generated/${NAME}.yaml"
 
 rm "$manifest"
 
+NAME="$NAME" NAMESPACE="${NAMESPACE:-tenant-root}" bash home-server/scripts/render-vm-cleanup-hook.sh
+
 {
   echo "apiVersion: kustomize.config.k8s.io/v1beta1"
   echo "kind: Kustomization"
   echo
+  echo "resources:"
+  echo "  - cleanup-rbac.yaml"
   mapfile -t resources < <(find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort)
-  if [[ "${#resources[@]}" -eq 0 ]]; then
-    echo "resources: []"
-  else
-    echo "resources:"
+  if [[ "${#resources[@]}" -gt 0 ]]; then
     printf '%s\n' "${resources[@]}"
   fi
 } > home-server/apps/vm/kustomization.yaml

@@ -18,6 +18,7 @@ ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"
 ARGOCD_APPLICATION="${ARGOCD_APPLICATION:-cozystack-apps-vm}"
 ARGOCD_TIMEOUT_SECONDS="${ARGOCD_TIMEOUT_SECONDS:-600}"
 TAILSCALE_NAMESPACE="${TAILSCALE_NAMESPACE:-tailscale}"
+KUBECTL_REQUEST_TIMEOUT="${KUBECTL_REQUEST_TIMEOUT:-30s}"
 
 [[ "$NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "NAME must be a Kubernetes-safe DNS label"
 [[ "$NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "NAMESPACE must be a Kubernetes-safe DNS label"
@@ -31,6 +32,7 @@ kubectl_args=()
 if [[ -n "${KUBECONFIG:-}" ]]; then
   kubectl_args+=(--kubeconfig "$KUBECONFIG")
 fi
+kubectl_args+=(--request-timeout "$KUBECTL_REQUEST_TIMEOUT")
 
 k() {
   kubectl "${kubectl_args[@]}" "$@"

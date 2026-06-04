@@ -36,7 +36,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.pull_request.merged == true &&
        startsWith(github.event.pull_request.title, 'Delete VM '))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.HOME_CLUSTER_RUNNER_LABEL || 'ubuntu-latest' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -100,12 +100,28 @@ jobs:
           echo "configured=true" >>"$GITHUB_OUTPUT"
           echo "path=$RUNNER_TEMP/kube/config" >>"$GITHUB_OUTPUT"
 
-      - name: Cleanup live resources
+      - name: Check cluster reachability
+        id: reachability
         if: steps.kubeconfig.outputs.configured == 'true'
+        env:
+          KUBECONFIG: ${{ steps.kubeconfig.outputs.path }}
+        run: |
+          set -euo pipefail
+          if kubectl --kubeconfig "$KUBECONFIG" --request-timeout=10s get --raw=/readyz >/dev/null; then
+            echo "reachable=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "::warning::The runner cannot reach the home cluster API server. Configure HOME_CLUSTER_RUNNER_LABEL to a self-hosted runner inside the home network, or run the cleanup script locally."
+          echo "reachable=false" >>"$GITHUB_OUTPUT"
+
+      - name: Cleanup live resources
+        if: steps.kubeconfig.outputs.configured == 'true' && steps.reachability.outputs.reachable == 'true'
         env:
           KUBECONFIG: ${{ steps.kubeconfig.outputs.path }}
           NAME: ${{ steps.target.outputs.name }}
           NAMESPACE: ${{ steps.target.outputs.namespace }}
           DRY_RUN: ${{ steps.target.outputs.dry_run }}
           WAIT_ARGOCD_SYNC: "true"
+          KUBECTL_REQUEST_TIMEOUT: 10s
         run: bash home-server/scripts/cleanup-deleted-vm-live-resources.sh

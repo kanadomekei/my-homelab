@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-fail() {
-  echo "::error::$1"
-  exit 1
-}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=home-server/scripts/lib/kairos-image.sh
+source "${SCRIPT_DIR}/lib/kairos-image.sh"
 
 IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
@@ -15,19 +14,19 @@ DISK_STATE_SIZE_MB="${DISK_STATE_SIZE_MB:-6000}"
 OUTPUT_DIR="${OUTPUT_DIR:-build/kairos/${IMAGE_NAME}/${IMAGE_VERSION}}"
 AURORABOOT_IMAGE="${AURORABOOT_IMAGE:-quay.io/kairos/auroraboot:latest}"
 
-[[ "$IMAGE_NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "image_name must be a DNS label"
-[[ "$IMAGE_VERSION" =~ ^[A-Za-z0-9._+-]+$ ]] || fail "image_version is required and must be version-like"
-[[ "$DISK_SIZE_MB" =~ ^[0-9]+$ ]] || fail "disk_size_mb must be numeric"
-[[ "$DISK_STATE_SIZE_MB" =~ ^[0-9]+$ ]] || fail "disk_state_size_mb must be numeric"
-[[ -f "$CLOUD_CONFIG_PATH" ]] || fail "cloud_config_path not found: $CLOUD_CONFIG_PATH"
-command -v docker >/dev/null || fail "docker is required"
-command -v qemu-img >/dev/null || fail "qemu-img is required"
+kairos_validate_image_name "$IMAGE_NAME"
+kairos_validate_image_version "$IMAGE_VERSION"
+[[ "$DISK_SIZE_MB" =~ ^[0-9]+$ ]] || kairos_fail "disk_size_mb must be numeric"
+[[ "$DISK_STATE_SIZE_MB" =~ ^[0-9]+$ ]] || kairos_fail "disk_state_size_mb must be numeric"
+[[ -f "$CLOUD_CONFIG_PATH" ]] || kairos_fail "cloud_config_path not found: $CLOUD_CONFIG_PATH"
+command -v docker >/dev/null || kairos_fail "docker is required"
+command -v qemu-img >/dev/null || kairos_fail "qemu-img is required"
 
 mkdir -p "$OUTPUT_DIR"
 cp "$CLOUD_CONFIG_PATH" "$OUTPUT_DIR/cloud-config.yaml"
 
 abs_output_dir="$(cd "$OUTPUT_DIR" && pwd)"
-qcow2_name="${IMAGE_NAME}-${IMAGE_VERSION}.qcow2"
+qcow2_name="$(kairos_qcow2_name "$IMAGE_NAME" "$IMAGE_VERSION")"
 qcow2_path="${abs_output_dir}/${qcow2_name}"
 
 rm -f "$qcow2_path" "${abs_output_dir}/SHA256SUMS"
@@ -47,7 +46,7 @@ docker run --rm --privileged \
   --set "state_dir=/aurora"
 
 mapfile -t raw_images < <(find "$abs_output_dir" -type f -name '*.raw' | sort)
-[[ "${#raw_images[@]}" -gt 0 ]] || fail "AuroraBoot did not produce a .raw image in $abs_output_dir"
+[[ "${#raw_images[@]}" -gt 0 ]] || kairos_fail "AuroraBoot did not produce a .raw image in $abs_output_dir"
 raw_image="${raw_images[0]}"
 
 qemu-img convert -O qcow2 "$raw_image" "$qcow2_path"

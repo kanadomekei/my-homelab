@@ -2,9 +2,14 @@ apiVersion: kanadome.com/v1alpha1
 kind: KairosImageArtifact
 metadata:
   name: ubuntu-24-04-v3-7-2-home-1
+  labels:
+    kanadome.com/image-name: ubuntu
+    kanadome.com/channel: stable
+    kanadome.com/retention-days: "0"
 spec:
   imageName: ubuntu
   imageVersion: 24.04-v3.7.2-home.1
+  channel: stable
   containerImage: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
   garageEndpointURL: https://garage.kanadome.com
   bucket: kairos-images
@@ -14,3 +19,9 @@ spec:
   sizeBytes: 1518075904
   diskSizeMB: 8192
   diskStateSizeMB: 6000
+  builtAt: unknown
+  sourceRevision: unknown
+  githubRunID: "unknown"
+  retention:
+    days: 0
+    deleteAfter: never

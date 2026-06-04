@@ -2,9 +2,14 @@ apiVersion: kanadome.com/v1alpha1
 kind: KairosImageArtifact
 metadata:
   name: hadron-v4-1-0-home-1
+  labels:
+    kanadome.com/image-name: hadron
+    kanadome.com/channel: experimental
+    kanadome.com/retention-days: "30"
 spec:
   imageName: hadron
   imageVersion: v4.1.0-home.1
+  channel: experimental
   containerImage: quay.io/kairos/hadron:v0.2.0-core-amd64-generic-v4.1.0
   garageEndpointURL: https://garage.kanadome.com
   bucket: kairos-images
@@ -14,3 +19,9 @@ spec:
   sizeBytes: 377946112
   diskSizeMB: 8192
   diskStateSizeMB: 6000
+  builtAt: unknown
+  sourceRevision: unknown
+  githubRunID: "unknown"
+  retention:
+    days: 30
+    deleteAfter: 2026-07-04

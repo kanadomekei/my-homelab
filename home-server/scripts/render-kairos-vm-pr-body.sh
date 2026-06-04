@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=home-server/scripts/lib/kairos-image.sh
+source "${SCRIPT_DIR}/lib/kairos-image.sh"
+
 NAME="${NAME:-}"
 NAMESPACE="${NAMESPACE:-tenant-root}"
 OWNER="${OWNER:-keita}"
@@ -8,8 +12,9 @@ PURPOSE="${PURPOSE:-}"
 EXPIRES_AT="${EXPIRES_AT:-}"
 IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
-IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-kairos/${IMAGE_NAME}/${IMAGE_VERSION}/${IMAGE_NAME}-${IMAGE_VERSION}.qcow2}"
-IMAGE_URL="${IMAGE_URL:-https://garage.kanadome.com/kairos-images/kairos/${IMAGE_NAME}/${IMAGE_VERSION}/${IMAGE_NAME}-${IMAGE_VERSION}.qcow2}"
+IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-}"
+IMAGE_URL="${IMAGE_URL:-}"
+IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
 DISK_SIZE="${DISK_SIZE:-20Gi}"
@@ -17,6 +22,16 @@ TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-$NAME}"
 BACKUP_ENABLED="${BACKUP_ENABLED:-false}"
 RUN_STRATEGY="${RUN_STRATEGY:-Always}"
 
+catalog_file="$(kairos_catalog_file "$IMAGE_NAME" "$IMAGE_VERSION")"
+if [[ -f "$catalog_file" ]]; then
+  IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_catalog_value "$catalog_file" objectKey)}"
+  IMAGE_URL="${IMAGE_URL:-$(kairos_catalog_value "$catalog_file" url)}"
+  IMAGE_SHA256="${IMAGE_SHA256:-$(kairos_catalog_value "$catalog_file" sha256)}"
+fi
+
+IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_object_key "$IMAGE_NAME" "$IMAGE_VERSION")}"
+IMAGE_URL="${IMAGE_URL:-$(kairos_object_url "https://garage.kanadome.com" "kairos-images" "$IMAGE_OBJECT_KEY")}"
+IMAGE_SHA256="${IMAGE_SHA256:-unknown}"
 TAILSCALE_FQDN="${TAILSCALE_HOSTNAME}.taild5011b.ts.net"
 
 cat <<EOF
@@ -71,6 +86,8 @@ ssh-keygen -f ~/.ssh/known_hosts -R ${TAILSCALE_FQDN}
 | Image version | \`${IMAGE_VERSION}\` |
 | Image object key | \`${IMAGE_OBJECT_KEY}\` |
 | Image URL | \`${IMAGE_URL}\` |
+| Image SHA256 | \`${IMAGE_SHA256}\` |
+| Image catalog | \`${catalog_file}\` |
 | Tailscale hostname | \`${TAILSCALE_FQDN}\` |
 
 ## Generated Resources
@@ -139,7 +156,7 @@ delete_disk: true
 
 ## Review Checklist
 
-- [ ] Image version exists in Garage and is intended for this VM.
+- [ ] Image version exists in Garage and the catalog checksum is intended.
 - [ ] Tailscale hostname is unique and easy to recognize.
 - [ ] SSH key is a public key only.
 - [ ] CPU, memory, and disk size are appropriate.

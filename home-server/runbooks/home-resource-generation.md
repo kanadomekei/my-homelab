@@ -119,7 +119,7 @@ AuroraBoot
   -> qemu-img qcow2 conversion
   -> SHA256SUMS
   -> upload to Garage
-  -> open PR with image catalog entry
+  -> open PR with image catalog entry, channel, and retention metadata
 ```
 
 Default output URL shape:
@@ -129,7 +129,16 @@ https://garage.kanadome.com/kairos-images/kairos/<image-name>/<image-version>/<i
 ```
 
 The catalog PR records the object key, URL, SHA256, size, base container image,
-and disk sizing. Merge that PR before using the new version for VM creation.
+disk sizing, `channel`, and `retention.deleteAfter`. Merge that PR before using
+the new version for VM creation.
+
+Recommended image channels:
+
+| Channel | Suggested retention | Use |
+| --- | --- | --- |
+| `stable` | `0` | Standard images that should not expire automatically. |
+| `candidate` | `180` | New images being validated. |
+| `experimental` | `30` | PoC images or short-lived testing. |
 
 ## Create Kairos Private SSH VM
 
@@ -146,9 +155,9 @@ Inputs:
 | `expires_at` | `2026-06-30` | Required lifecycle label. |
 | `ssh_public_key` | `ssh-ed25519 ...` | Public key only. |
 | `image_name` | `ubuntu` | Garage image family. |
-| `image_version` | `24.04-v3.7.2-home.1` | Version under the image family. |
-| `image_object_key` | `kairos/ubuntu/...` | Optional override. Usually leave blank. |
-| `image_url` | `https://garage...qcow2` | Optional override. Usually leave blank. |
+| `image_version` | `24.04-v3.7.2-home.1` | Version under the image family. Must exist in the catalog. |
+| `image_object_key` | `kairos/ubuntu/...` | Optional override. Leave blank for catalog resolution. |
+| `image_url` | `https://garage...qcow2` | Optional override. Leave blank for catalog resolution. |
 | `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
 | `memory` | `2Gi` | Explicit memory request. |
 | `disk_size` | `20Gi` | DataVolume/PVC size. Must fit the image and leave writable space for updates. |
@@ -165,6 +174,10 @@ DataVolume: Garage S3 -> PVC
 VirtualMachine: KubeVirt direct VM
 Service: Tailscale LoadBalancer for SSH
 ```
+
+The generated PR includes the resolved Garage URL and SHA256 checksum. The
+generated manifest also records the image object key, URL, SHA256, and catalog
+path as annotations on the VM resources.
 
 ## Generated Paths
 

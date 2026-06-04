@@ -1,0 +1,63 @@
+name: Prune Kairos images
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print expired objects without deleting them.
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+      today:
+        description: Optional UTC date override, YYYY-MM-DD.
+        required: false
+        type: string
+      garage_region:
+        description: Garage S3 signing region
+        required: true
+        default: garage
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install AWS CLI when needed
+        if: ${{ inputs.dry_run == 'false' }}
+        run: |
+          set -euo pipefail
+          if ! command -v aws >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y unzip
+            curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+            unzip -q /tmp/awscliv2.zip -d /tmp
+            sudo /tmp/aws/install
+          fi
+          aws --version
+
+      - name: Prune expired Kairos images
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          TODAY: ${{ inputs.today }}
+          GARAGE_REGION: ${{ inputs.garage_region }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.GARAGE_KAIROS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.GARAGE_KAIROS_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${TODAY}" && ! "${TODAY}" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::today must be YYYY-MM-DD"
+            exit 1
+          fi
+          bash home-server/scripts/prune-kairos-images.sh

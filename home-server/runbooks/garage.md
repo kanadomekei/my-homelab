@@ -70,6 +70,47 @@ GARAGE_KAIROS_SECRET_ACCESS_KEY
 Use a Garage key scoped to the `kairos-images` bucket. Prefer a dedicated CI
 write key rather than reusing human/operator credentials.
 
+## Kairos Image Object Policy
+
+The `kairos-images` bucket stores immutable qcow2 image artifacts.
+
+Use this object layout:
+
+```text
+kairos/<image_name>/<image_version>/<image_name>-<image_version>.qcow2
+kairos/<image_name>/<image_version>/SHA256SUMS
+```
+
+Examples:
+
+```text
+kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
+```
+
+Do not overwrite objects in place. Build a new `image_version` instead.
+
+Git stores the authoritative image catalog:
+
+```text
+home-server/images/kairos/catalog/
+```
+
+Each catalog entry records the Garage object key, URL, SHA256, size, channel,
+and retention date. Use the catalog to decide which image a VM should boot.
+
+Retention policy:
+
+```text
+stable        keep indefinitely unless deliberately superseded
+candidate     keep for 180 days by default
+experimental  keep for 30 days by default
+```
+
+Run the `Prune Kairos images` GitHub Actions workflow in dry-run mode before
+deleting expired objects. The workflow deletes only objects whose catalog entry
+has a `retention.deleteAfter` date on or before the selected date.
+
 ## Storage Sizing
 
 The initial PoC values are:

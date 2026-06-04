@@ -119,10 +119,6 @@ runs:
         RUN_STRATEGY: ${{ inputs.run_strategy }}
       run: |
         set -euo pipefail
-        if [[ -z "$IMAGE_URL" ]]; then
-          IMAGE_URL="https://garage.kanadome.com/kairos-images/kairos/${IMAGE_NAME}/${IMAGE_VERSION}/${IMAGE_NAME}-${IMAGE_VERSION}.qcow2"
-        fi
-        export IMAGE_URL
 
         BRANCH="home-resource/kairos-private-ssh-${NAME}-${GITHUB_RUN_ID}"
         PR_BODY="$(mktemp)"

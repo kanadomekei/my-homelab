@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=home-server/scripts/lib/kairos-image.sh
+source "${SCRIPT_DIR}/lib/kairos-image.sh"
+
 fail() {
   echo "::error::$1"
   exit 1
@@ -16,6 +20,7 @@ IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
 IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-}"
 IMAGE_URL="${IMAGE_URL:-}"
+IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
 DISK_SIZE="${DISK_SIZE:-20Gi}"
@@ -33,6 +38,9 @@ CDI_SECRET_NAME="${CDI_SECRET_NAME:-garage-kairos-cdi-s3-credentials}"
 [[ "$SSH_PUBLIC_KEY" =~ ^ssh-(rsa|ed25519)[[:space:]] ]] || fail "ssh_public_key must be an OpenSSH public key"
 [[ "$IMAGE_NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "image_name must be a DNS label"
 [[ "$IMAGE_VERSION" =~ ^[A-Za-z0-9._+-]+$ ]] || fail "image_version is required and must be version-like"
+if [[ -n "$IMAGE_SHA256" ]]; then
+  [[ "$IMAGE_SHA256" =~ ^[a-f0-9]{64}$ ]] || fail "image_sha256 must be a hex sha256"
+fi
 [[ "$CPU_CORES" =~ ^[0-9]+$ ]] || fail "cpu_cores must be numeric"
 [[ "$MEMORY" =~ ^[0-9]+(Mi|Gi)$ ]] || fail "memory must look like 2048Mi or 2Gi"
 [[ "$DISK_SIZE" =~ ^[0-9]+Gi$ ]] || fail "disk_size must look like 10Gi"
@@ -40,15 +48,25 @@ CDI_SECRET_NAME="${CDI_SECRET_NAME:-garage-kairos-cdi-s3-credentials}"
 [[ "$BACKUP_ENABLED" == "true" || "$BACKUP_ENABLED" == "false" ]] || fail "backup_enabled must be true or false"
 [[ "$RUN_STRATEGY" =~ ^(Always|Manual|Halted)$ ]] || fail "run_strategy must be Always, Manual, or Halted"
 
-if [[ -z "$IMAGE_OBJECT_KEY" ]]; then
-  IMAGE_OBJECT_KEY="kairos/${IMAGE_NAME}/${IMAGE_VERSION}/${IMAGE_NAME}-${IMAGE_VERSION}.qcow2"
+catalog_file="$(kairos_catalog_file "$IMAGE_NAME" "$IMAGE_VERSION")"
+if [[ -f "$catalog_file" ]]; then
+  IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_catalog_value "$catalog_file" objectKey)}"
+  IMAGE_URL="${IMAGE_URL:-$(kairos_catalog_value "$catalog_file" url)}"
+  IMAGE_SHA256="${IMAGE_SHA256:-$(kairos_catalog_value "$catalog_file" sha256)}"
+elif [[ -z "$IMAGE_OBJECT_KEY" && -z "$IMAGE_URL" ]]; then
+  fail "image catalog not found: $catalog_file. Build and merge the image catalog PR first, or provide image_object_key/image_url overrides."
 fi
 
+IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_object_key "$IMAGE_NAME" "$IMAGE_VERSION")}"
+
 if [[ -z "$IMAGE_URL" ]]; then
-  IMAGE_URL="https://garage.kanadome.com/kairos-images/${IMAGE_OBJECT_KEY}"
+  IMAGE_URL="$(kairos_object_url "https://garage.kanadome.com" "kairos-images" "$IMAGE_OBJECT_KEY")"
 fi
 
 [[ "$IMAGE_URL" =~ ^https://garage\.kanadome\.com/kairos-images/.+\.qcow2$ ]] || fail "image_url must be a Garage qcow2 URL"
+if [[ -n "$IMAGE_SHA256" ]]; then
+  [[ "$IMAGE_SHA256" =~ ^[a-f0-9]{64}$ ]] || fail "catalog sha256 must be a hex sha256"
+fi
 
 FILE="home-server/apps/vm/generated/${NAME}.yaml"
 mkdir -p "$(dirname "$FILE")"
@@ -63,6 +81,11 @@ labels="    kanadome.com/managed-by: home-platform
     kanadome.com/image-name: ${IMAGE_NAME}
     kanadome.com/image-version: \"${IMAGE_VERSION}\"
     kanadome.com/backup: \"${BACKUP_ENABLED}\""
+
+annotations="    kanadome.com/image-object-key: \"${IMAGE_OBJECT_KEY}\"
+    kanadome.com/image-url: \"${IMAGE_URL}\"
+    kanadome.com/image-sha256: \"${IMAGE_SHA256:-unknown}\"
+    kanadome.com/image-catalog: \"${catalog_file}\""
 
 pod_labels="        kanadome.com/managed-by: home-platform
         kanadome.com/owner: ${OWNER}
@@ -83,6 +106,8 @@ metadata:
   namespace: ${NAMESPACE}
   labels:
 ${labels}
+  annotations:
+${annotations}
 type: Opaque
 stringData:
   key0: ${SSH_PUBLIC_KEY}
@@ -94,6 +119,8 @@ metadata:
   namespace: ${NAMESPACE}
   labels:
 ${labels}
+  annotations:
+${annotations}
 type: Opaque
 stringData:
   userdata: |
@@ -123,6 +150,7 @@ metadata:
   namespace: ${NAMESPACE}
   annotations:
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+${annotations}
   labels:
 ${labels}
 spec:
@@ -144,6 +172,8 @@ metadata:
   namespace: ${NAMESPACE}
   labels:
 ${labels}
+  annotations:
+${annotations}
 spec:
   runStrategy: ${RUN_STRATEGY}
   template:
@@ -207,6 +237,7 @@ metadata:
   labels:
 ${labels}
   annotations:
+${annotations}
     tailscale.com/hostname: ${TAILSCALE_HOSTNAME}
 spec:
   type: LoadBalancer

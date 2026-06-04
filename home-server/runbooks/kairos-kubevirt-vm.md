@@ -192,6 +192,7 @@ The production-oriented build workflow is:
 home-server/scripts/build-kairos-image.sh
 home-server/scripts/upload-kairos-image.sh
 home-server/scripts/render-kairos-image-catalog.sh
+home-server/scripts/prune-kairos-images.sh
 ```
 
 The base cloud-config is:
@@ -221,6 +222,71 @@ spec:
 
 The CDI Secret must exist in the same namespace as the DataVolume and must use
 the key names `accessKeyId` and `secretKey`.
+
+## Image Catalog And Version Management
+
+Kairos image versions are managed as immutable Garage objects plus catalog
+metadata in Git:
+
+```text
+home-server/images/kairos/catalog/<image-name>-<safe-version>.yaml
+```
+
+The current standard catalog entry is:
+
+```text
+home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml
+```
+
+The catalog records:
+
+```text
+image name/version
+Garage object key and URL
+SHA256 checksum
+qcow2 size
+source container image
+channel: stable | candidate | experimental
+retention.deleteAfter
+```
+
+The VM creation workflow resolves the catalog from `image_name` and
+`image_version`. The generated VM PR includes the selected Garage URL and
+SHA256. The generated manifest also stores the image URL, object key, checksum,
+and catalog path as annotations.
+
+Use this naming convention for Garage objects:
+
+```text
+s3://kairos-images/kairos/<image_name>/<image_version>/<image_name>-<image_version>.qcow2
+s3://kairos-images/kairos/<image_name>/<image_version>/SHA256SUMS
+```
+
+Do not overwrite a mutable `latest.qcow2` for VM manifests. Every VM should
+point at a specific version.
+
+Recommended retention:
+
+```text
+stable:       retention_days=0    # no automatic expiry
+candidate:    retention_days=180
+experimental: retention_days=30
+```
+
+Check expired images without deleting:
+
+```bash
+DRY_RUN=true bash home-server/scripts/prune-kairos-images.sh
+```
+
+Delete expired Garage objects only after reviewing dry-run output:
+
+```bash
+DRY_RUN=false bash home-server/scripts/prune-kairos-images.sh
+```
+
+The GitHub Actions workflow `Prune Kairos images` wraps the same script and is
+dry-run by default.
 
 ## Image Artifact Location
 
@@ -266,6 +332,12 @@ Suggested object naming:
 ```text
 s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
 s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
+```
+
+Catalog entry:
+
+```text
+home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml
 ```
 
 Validated object:

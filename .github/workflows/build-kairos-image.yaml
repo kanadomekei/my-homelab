@@ -48,6 +48,20 @@ on:
         required: true
         default: garage
         type: string
+      image_channel:
+        description: Image lifecycle channel
+        required: true
+        default: candidate
+        type: choice
+        options:
+          - stable
+          - candidate
+          - experimental
+      retention_days:
+        description: Days to keep the Garage image. Use 0 for no automatic expiry.
+        required: true
+        default: "180"
+        type: string
 
 permissions:
   contents: write
@@ -112,6 +126,10 @@ jobs:
           DISK_STATE_SIZE_MB: ${{ inputs.disk_state_size_mb }}
           GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
           GARAGE_BUCKET: ${{ inputs.garage_bucket }}
+          IMAGE_CHANNEL: ${{ inputs.image_channel }}
+          RETENTION_DAYS: ${{ inputs.retention_days }}
+          SOURCE_REVISION: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: bash home-server/scripts/render-kairos-image-catalog.sh
 
       - name: Upload workflow artifact
@@ -132,8 +150,16 @@ jobs:
           OBJECT_URL: ${{ steps.upload.outputs.KAIROS_OBJECT_URL }}
           SHA256: ${{ steps.upload.outputs.KAIROS_SHA256 }}
           SIZE_BYTES: ${{ steps.upload.outputs.KAIROS_SIZE_BYTES }}
+          IMAGE_CHANNEL: ${{ inputs.image_channel }}
+          RETENTION_DAYS: ${{ inputs.retention_days }}
+          GARAGE_BUCKET: ${{ inputs.garage_bucket }}
         run: |
           set -euo pipefail
+          if [[ "${RETENTION_DAYS}" == "0" ]]; then
+            DELETE_AFTER="never"
+          else
+            DELETE_AFTER="$(date -u -d "+${RETENTION_DAYS} days" +%F)"
+          fi
           BRANCH="home-resource/kairos-image-${IMAGE_NAME}-${IMAGE_VERSION}-${GITHUB_RUN_ID}"
           PR_BODY="$(mktemp)"
           cat >"$PR_BODY" <<EOF
@@ -152,10 +178,23 @@ jobs:
           | Garage URL | \`${OBJECT_URL}\` |
           | SHA256 | \`${SHA256}\` |
           | Size bytes | \`${SIZE_BYTES}\` |
+          | Channel | \`${IMAGE_CHANNEL}\` |
+          | Retention days | \`${RETENTION_DAYS}\` |
+          | Delete after | \`${DELETE_AFTER}\` |
+
+          ## Garage Object Layout
+
+          \`\`\`text
+          s3://${GARAGE_BUCKET}/kairos/<image_name>/<image_version>/<image_name>-<image_version>.qcow2
+          s3://${GARAGE_BUCKET}/kairos/<image_name>/<image_version>/SHA256SUMS
+          \`\`\`
 
           ## Usage
 
           Use this image version when running \`Create Kairos private SSH VM\`.
+
+          The generated VM pull request resolves this catalog entry and includes
+          the selected URL and SHA256 in the PR body.
           EOF
 
           git config user.name "github-actions[bot]"

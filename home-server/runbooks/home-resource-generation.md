@@ -242,9 +242,10 @@ VM status:             Running / Ready
 SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
 ```
 
-Generated Kairos VM cloud-init now attempts to detect `boot: recovery_boot`
-once, select the normal `cos` boot entry, and reboot. If first boot still
-reports `boot: recovery_boot`, normalize it manually with:
+As of 2026-06-04, do not auto-reboot from generated cloud-init to normalize
+`recovery_boot`. A real lifecycle test showed that rebooting during the first
+boot stage can leave the VM running without SSH. Keep the first boot reachable,
+then normalize manually if the guest reports `boot: recovery_boot`:
 
 ```bash
 HOST=<name>.taild5011b.ts.net \

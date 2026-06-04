@@ -27,6 +27,7 @@ runs:
       shell: bash
       env:
         NAME: ${{ inputs.name }}
+        NAMESPACE: ${{ inputs.namespace }}
       run: bash home-server/scripts/delete-home-vm-resource.sh
 
     - name: Validate generated YAML

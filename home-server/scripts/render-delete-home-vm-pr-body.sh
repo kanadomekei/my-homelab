@@ -24,6 +24,12 @@ It also updates:
 home-server/apps/vm/kustomization.yaml
 \`\`\`
 
+It adds an in-cluster Argo CD cleanup hook:
+
+\`\`\`text
+home-server/apps/vm/generated/cleanup-${NAME}.yaml
+\`\`\`
+
 ## What Will Be Removed After Merge
 
 Expected resources for normal Cozystack VMs:
@@ -55,7 +61,11 @@ Current implementation stores VM and disk resources in the same generated
 manifest, so deleting this manifest removes the VM and its root disk from Git.
 
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources may
-remain as orphaned live resources after this PR is merged. The
+remain as orphaned live resources after a manifest is removed from Git. This PR
+adds a PostSync hook Job that runs inside the cluster and deletes residual
+tenant-root resources for this VM.
+
+The external
 \`Cleanup deleted VM live resources\` workflow runs after merged
 \`Delete VM ...\` pull requests when \`HOME_CLUSTER_KUBECONFIG_B64\` is
 configured. If that secret is not configured, run the cleanup script locally.

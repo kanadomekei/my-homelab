@@ -353,15 +353,29 @@ Delete flow:
 ```text
 Delete VM workflow
   -> remove home-server/apps/vm/generated/<name>.yaml
+  -> add home-server/apps/vm/generated/cleanup-<name>.yaml
   -> update home-server/apps/vm/kustomization.yaml
   -> open pull request
   -> review and merge
   -> Argo CD reconciles the app
+  -> Argo CD PostSync cleanup Job runs inside tenant-root
 ```
 
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources can
 remain as orphaned live resources after a manifest is removed from Git. The
-cleanup path is now explicit:
+primary cleanup path is now an in-cluster Argo CD hook Job:
+
+```text
+cleanup-<name> Job
+  -> ServiceAccount: home-vm-cleanup
+  -> Role: delete VMInstance / VMDisk / DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in tenant-root
+```
+
+This avoids relying on GitHub-hosted runners reaching the private Kubernetes API
+server.
+
+The secondary external cleanup workflow remains available for manual checks or
+future self-hosted runner use:
 
 ```text
 delete PR merge

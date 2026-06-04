@@ -28,7 +28,7 @@ inputs:
   image_name:
     description: Kairos image name.
     required: true
-    default: hadron
+    default: ubuntu
   image_version:
     description: Kairos image version in Garage.
     required: true
@@ -109,6 +109,7 @@ runs:
         EXPIRES_AT: ${{ inputs.expires_at }}
         IMAGE_NAME: ${{ inputs.image_name }}
         IMAGE_VERSION: ${{ inputs.image_version }}
+        IMAGE_OBJECT_KEY: ${{ inputs.image_object_key }}
         IMAGE_URL: ${{ inputs.image_url }}
         CPU_CORES: ${{ inputs.cpu_cores }}
         MEMORY: ${{ inputs.memory }}

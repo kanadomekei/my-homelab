@@ -33,7 +33,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Traefik dashboard over private Traefik | `https://traefik.internal.kanadome.com/dashboard/` |
 | Home lab status over Cloudflare Tunnel | `https://home-lab.kanadome.com/` |
 | Knative hello over Cloudflare Tunnel | `https://hello-knative-demo.kanadome.com/` |
-| Knative slow hello over Cloudflare Tunnel | `https://slow-hello-tenant-root.kanadome.com/` |
+| Kairos validation VM over Tailscale | `kairos-internal-01.taild5011b.ts.net` |
 
 ## Storage
 
@@ -62,6 +62,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 - LGTM stack for evaluation/application observability
 - Grafana Beyla eBPF application instrumentation
 - Kite Kubernetes dashboard
+- Garage-backed Kairos image catalog and internal DataVolume import path
 
 ## Deferred
 

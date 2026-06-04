@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=home-server/scripts/lib/kairos-image.sh
 source "${SCRIPT_DIR}/lib/kairos-image.sh"
 
-IMAGE_NAME="${IMAGE_NAME:-hadron}"
+IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
 CONTAINER_IMAGE="${CONTAINER_IMAGE:-}"
 OBJECT_KEY="${OBJECT_KEY:-}"

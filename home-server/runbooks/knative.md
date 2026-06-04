@@ -70,12 +70,9 @@ curl https://hello-knative-demo.kanadome.com
 
 ## Scale Test
 
-`slow-hello` is a GitOps-managed Knative service for autoscaling tests. Each
-request waits one second before returning a response.
-
-```text
-https://slow-hello-tenant-root.kanadome.com
-```
+There is no always-on `slow-hello` service in GitOps. Create a temporary
+Knative service when autoscaling needs to be tested, then delete it after the
+test.
 
 Watch the autoscaler:
 
@@ -83,22 +80,14 @@ Watch the autoscaler:
 kubectl get podautoscaler,revision,pods -n tenant-root -w
 ```
 
-Generate load:
-
-```bash
-ab -n 200 -c 20 https://slow-hello-tenant-root.kanadome.com/
-```
-
-The service uses:
+For a visible small-cluster test, use a service that waits about one second per
+request with:
 
 ```text
 containerConcurrency: 2
 autoscaling target: 2
 max scale: 10
 ```
-
-This keeps the target low enough that scaling is visible on a small home
-cluster.
 
 ## Autoscaling Defaults
 
@@ -121,8 +110,8 @@ Guidance:
   all node capacity.
 - Match `target` to the concurrency the app can handle while staying within the
   desired latency.
-- `slow-hello` intentionally uses `containerConcurrency: 2` and `target: "2"`
-  so that autoscaling is easy to observe during tests.
+- For one-off scale tests, `containerConcurrency: 2` and `target: "2"` make
+  autoscaling easy to observe.
 
 ## Notes
 

@@ -43,21 +43,7 @@ Then choose one of these workflow buttons:
 
 Each workflow shows only the fields needed for that resource type.
 
-There is also an advanced workflow that exposes all options in one form:
-
-```text
-Create home resource (advanced)
-```
-
-Use the specific workflows for normal operation.
-
 ## Workflows
-
-Advanced workflow:
-
-```text
-.github/workflows/create-home-resource.yaml
-```
 
 Specific UI workflows:
 

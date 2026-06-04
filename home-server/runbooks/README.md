@@ -19,7 +19,6 @@ otherwise.
 - `beyla.md`: Beyla status and dashboard.
 - `kite.md`: Kite dashboard status and access.
 - `crossplane.md`: Crossplane status and providers.
-- `vm-tailscale-ssh.md`: Create a VM with Tailscale SSH.
 - `kairos-kubevirt-vm.md`: Kairos immutable VM PoC, direct KubeVirt template,
   first-boot `recovery_boot` note, and image import network policy.
 - `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.

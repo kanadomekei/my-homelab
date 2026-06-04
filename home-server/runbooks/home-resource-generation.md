@@ -128,9 +128,16 @@ Default output URL shape:
 https://garage.kanadome.com/kairos-images/kairos/<image-name>/<image-version>/<image-name>-<image-version>.qcow2
 ```
 
-The catalog PR records the object key, URL, SHA256, size, base container image,
-disk sizing, `channel`, and `retention.deleteAfter`. Merge that PR before using
-the new version for VM creation.
+Default DataVolume import URL shape:
+
+```text
+http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/<image-name>/<image-version>/<image-name>-<image-version>.qcow2
+```
+
+The catalog PR records the object key, public URL, internal import URL, SHA256,
+size, base container image, disk sizing, `channel`, and
+`retention.deleteAfter`. Merge that PR before using the new version for VM
+creation.
 
 Recommended image channels:
 
@@ -139,6 +146,14 @@ Recommended image channels:
 | `stable` | `0` | Standard images that should not expire automatically. |
 | `candidate` | `180` | New images being validated. |
 | `experimental` | `30` | PoC images or short-lived testing. |
+
+Image artifact rules:
+
+- every image version gets a qcow2 object and a sibling `SHA256SUMS`;
+- do not point VM manifests at `latest.qcow2`;
+- use immutable `image_version` values such as `24.04-v3.7.2-home.1`;
+- run `Prune Kairos images` with `dry_run=true` before deleting expired
+  Garage objects.
 
 ## Create Kairos Private SSH VM
 
@@ -180,6 +195,15 @@ The generated PR includes the resolved public Garage URL, internal DataVolume
 import URL, and SHA256 checksum. The generated manifest also records the image
 object key, both URLs, SHA256, and catalog path as annotations on the VM
 resources.
+
+As of 2026-06-04 this flow was validated with `kairos-internal-01`:
+
+```text
+DataVolume import URL: http://garage.garage.svc.cozy.local:3900/...
+DataVolume phase:      Succeeded 100%
+VM status:             Running / Ready
+SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
+```
 
 ## Generated Paths
 

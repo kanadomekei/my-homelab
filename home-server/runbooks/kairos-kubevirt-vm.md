@@ -41,10 +41,10 @@ GitHub Actions workflow:
 home-server/scripts/render-kairos-vm.sh
 ```
 
-Current standard VM manifest:
+Current standard validation VM manifest:
 
 ```text
-home-server/apps/vm/generated/test-ubuntu-kairos-01.yaml
+home-server/apps/vm/generated/kairos-internal-01.yaml
 ```
 
 Do not use Cozystack `VMInstance` for the initial Kairos production template.
@@ -94,9 +94,10 @@ access: Tailscale SSH
 Current validation VM:
 
 ```text
-host: test-ubuntu-kairos-01.taild5011b.ts.net
+host: kairos-internal-01.taild5011b.ts.net
 user: kairos
 kairos-agent: v2.26.0
+import: internal Garage Service URL
 ```
 
 Recommended production-style names:
@@ -113,13 +114,13 @@ the Tailscale hostname unless `tailscale_hostname` is overridden.
 Connection:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519 kairos@test-ubuntu-kairos-01.taild5011b.ts.net
+ssh -i ~/.ssh/id_ed25519 kairos@kairos-internal-01.taild5011b.ts.net
 ```
 
 Verify:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519 kairos@test-ubuntu-kairos-01.taild5011b.ts.net \
+ssh -i ~/.ssh/id_ed25519 kairos@kairos-internal-01.taild5011b.ts.net \
   'id && kairos-agent --version'
 ```
 
@@ -127,7 +128,7 @@ If the VM disk is deleted and recreated, the SSH host key changes. Remove the
 old local host key before reconnecting:
 
 ```bash
-ssh-keygen -f ~/.ssh/known_hosts -R test-ubuntu-kairos-01.taild5011b.ts.net
+ssh-keygen -f ~/.ssh/known_hosts -R kairos-internal-01.taild5011b.ts.net
 ```
 
 For a newly generated VM, replace the hostname:
@@ -208,6 +209,8 @@ Cleanup completed:
   standard validation path.
 - Removed the Hadron test VM `test-kairos-vm-01` because SSH service startup
   was unreliable in that image.
+- Removed the old `test-ubuntu-kairos-01` validation VM because it was created
+  before DataVolume imports switched to the internal Garage Service URL.
 
 Migration note:
 
@@ -289,7 +292,9 @@ The catalog records:
 
 ```text
 image name/version
-Garage object key and URL
+Garage object key
+public Garage URL
+internal DataVolume import URL
 SHA256 checksum
 qcow2 size
 source container image
@@ -298,9 +303,9 @@ retention.deleteAfter
 ```
 
 The VM creation workflow resolves the catalog from `image_name` and
-`image_version`. The generated VM PR includes the selected Garage URL and
-SHA256. The generated manifest also stores the image URL, object key, checksum,
-and catalog path as annotations.
+`image_version`. The generated VM PR includes the public Garage URL, the
+internal DataVolume import URL, and SHA256. The generated manifest stores both
+URLs, the object key, checksum, and catalog path as annotations.
 
 Use this naming convention for Garage objects:
 
@@ -448,7 +453,19 @@ for humans and off-cluster checks. Use `internalImportURL` for the DataVolume.
 
 ## Internal Import Validation
 
-Validated on 2026-06-04:
+Validated on 2026-06-04 with a real generated VM:
+
+```text
+PR:        #11 Add Kairos VM kairos-internal-01
+manifest:  home-server/apps/vm/generated/kairos-internal-01.yaml
+DataVolume: vm-disk-kairos-internal-01-root
+VM:         vm-instance-kairos-internal-01
+Service:    kairos-internal-01-tailscale
+SSH host:   kairos-internal-01.taild5011b.ts.net
+result:     DataVolume Succeeded 100%, VM Ready, SSH OK
+```
+
+Validated import path:
 
 ```text
 tenant-root DataVolume
@@ -486,7 +503,7 @@ spec:
               protocol: TCP
 ```
 
-After this egress allow was present, a test DataVolume imported the current
+After this egress allow was present, generated DataVolumes imported the current
 Ubuntu Kairos qcow2 successfully from:
 
 ```text
@@ -563,9 +580,10 @@ For archive-based testing, either increase the VM disk size or provide the
 archive through a reachable OCI registry/object store path instead of copying it
 into `/home`.
 
-## Verified Upgrade / Rollback Result
+## Historical Upgrade / Rollback Result
 
-Verified on `test-ubuntu-kairos-01`:
+Historical result verified on `test-ubuntu-kairos-01`, which has since been
+deleted after the internal Garage import path was validated:
 
 ```text
 initial:
@@ -623,7 +641,7 @@ ssh kairos@<vm>.taild5011b.ts.net \
   'sudo kairos-agent bootentry --select cos && sudo reboot'
 ```
 
-Final verified state for `test-ubuntu-kairos-01`:
+Final verified state from that historical test:
 
 ```text
 boot: active_boot

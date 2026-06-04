@@ -100,7 +100,26 @@ kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
 kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
 ```
 
-Do not overwrite objects in place. Build a new `image_version` instead.
+Do not overwrite objects in place. Build a new `image_version` instead. Do not
+use `latest.qcow2` from VM manifests. Mutable aliases make VM rebuilds
+non-reproducible because the same Git revision can point at different bytes over
+time.
+
+`SHA256SUMS` is uploaded next to every qcow2 object. It is used for review and
+auditability:
+
+```text
+<sha256>  <image_name>-<image_version>.qcow2
+```
+
+The catalog stores the same SHA256 value. When reviewing an image catalog PR,
+the expected relationship is:
+
+```text
+SHA256SUMS value == catalog spec.sha256
+catalog spec.objectKey points at the qcow2 object
+catalog spec.internalImportURL points at the same object through the internal Service URL
+```
 
 Git stores the authoritative image catalog:
 
@@ -108,8 +127,9 @@ Git stores the authoritative image catalog:
 home-server/images/kairos/catalog/
 ```
 
-Each catalog entry records the Garage object key, URL, SHA256, size, channel,
-and retention date. Use the catalog to decide which image a VM should boot.
+Each catalog entry records the Garage object key, public URL, internal import
+URL, SHA256, size, channel, and retention date. Use the catalog to decide which
+image a VM should boot.
 
 Retention policy:
 
@@ -122,6 +142,18 @@ experimental  keep for 30 days by default
 Run the `Prune Kairos images` GitHub Actions workflow in dry-run mode before
 deleting expired objects. The workflow deletes only objects whose catalog entry
 has a `retention.deleteAfter` date on or before the selected date.
+
+Old image deletion procedure:
+
+1. Confirm no VM manifest references the catalog entry or object key.
+2. Run `Prune Kairos images` with `dry_run=true`.
+3. Review the listed qcow2 object and matching `SHA256SUMS`.
+4. Run `Prune Kairos images` with `dry_run=false`.
+5. Remove the expired catalog entry in a separate PR only after object deletion
+   is intentional and recorded.
+
+Keep at least one known-good Ubuntu Kairos stable image available before
+deleting candidates or experimental images.
 
 ## Storage Sizing
 

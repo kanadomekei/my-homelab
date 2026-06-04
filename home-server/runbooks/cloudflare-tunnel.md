@@ -3,6 +3,31 @@
 Public ingress is designed to use Cloudflare for external TLS termination and
 Traefik for in-cluster HTTP routing.
 
+## Dependency Boundary
+
+Cloudflare is required for these paths:
+
+```text
+public app:        xxx.kanadome.com
+public Knative:    <service>-<namespace>.kanadome.com
+public status:     home-lab.kanadome.com
+external TLS edge: Cloudflare HTTPS
+```
+
+Cloudflare is not the default transport for these paths:
+
+```text
+private app:       xxx.internal.kanadome.com -> Tailscale -> Traefik
+Kairos image import:
+  tenant-root DataVolume
+    -> http://garage.garage.svc.cozy.local:3900/kairos-images/...
+    -> Garage S3
+```
+
+`https://garage.kanadome.com` may remain available for human/off-cluster
+inspection of Garage with credentials, but Kairos VM lifecycle should not depend
+on Cloudflare Tunnel availability.
+
 ## Public Flow
 
 ```text

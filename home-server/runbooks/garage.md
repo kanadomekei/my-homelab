@@ -143,6 +143,18 @@ Run the `Prune Kairos images` GitHub Actions workflow in dry-run mode before
 deleting expired objects. The workflow deletes only objects whose catalog entry
 has a `retention.deleteAfter` date on or before the selected date.
 
+Use the `Promote Kairos image` workflow to move a validated image between
+channels. Promotion updates only the Git catalog metadata and opens a pull
+request; it does not copy, rename, or overwrite Garage objects.
+
+Promotion examples:
+
+```text
+candidate -> stable        retention_days=0
+experimental -> candidate  retention_days=180
+stable -> candidate        retention_days=180, if demoting a no-longer-standard image
+```
+
 Old image deletion procedure:
 
 1. Confirm no VM manifest references the catalog entry or object key.
@@ -242,6 +254,17 @@ URLs such as:
 ```text
 http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
 ```
+
+An operator-only Kubernetes build PoC is stored in:
+
+```text
+home-server/images/kairos/k8s-build/
+```
+
+It is intentionally not included in GitOps. The PoC runs a privileged Job in the
+`garage` namespace, builds a qcow2 image, and uploads it to the internal Garage
+Service URL. This is the direction to validate before removing the external
+`garage.kanadome.com` upload path.
 
 ## KubeVirt Import Path
 

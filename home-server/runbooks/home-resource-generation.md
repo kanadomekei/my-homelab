@@ -38,8 +38,11 @@ Then choose one of these workflow buttons:
 | `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
 | `Create Kairos private SSH VM` | Create an immutable Kairos VM with direct KubeVirt resources and Tailscale SSH. |
 | `Build Kairos image` | Build a Kairos qcow2 image and upload it to Garage. |
+| `Promote Kairos image` | Change a Kairos catalog entry channel and retention through a pull request. |
+| `Prune Kairos images` | Dry-run or delete expired Garage image objects from catalog metadata. |
 | `Delete VM` | Delete a generated VM manifest through a pull request. |
 | `Delete Kairos VM` | Delete a generated Kairos VM manifest through a pull request. |
+| `Cleanup deleted VM live resources` | Verify or remove live VM resources that remain after a delete PR is merged. |
 
 Each workflow shows only the fields needed for that resource type.
 
@@ -53,8 +56,11 @@ Specific UI workflows:
 .github/workflows/create-vm-public-http.yaml
 .github/workflows/create-kairos-private-ssh-vm.yaml
 .github/workflows/build-kairos-image.yaml
+.github/workflows/promote-kairos-image.yaml
+.github/workflows/prune-kairos-images.yaml
 .github/workflows/delete-vm.yaml
 .github/workflows/delete-kairos-vm.yaml
+.github/workflows/cleanup-deleted-vm.yaml
 ```
 
 Shared implementation:
@@ -66,6 +72,7 @@ Shared implementation:
 home-server/scripts/render-home-resource.sh
 home-server/scripts/render-kairos-vm.sh
 home-server/scripts/delete-home-vm-resource.sh
+home-server/scripts/cleanup-deleted-vm-live-resources.sh
 ```
 
 Supported resource kinds:
@@ -172,6 +179,18 @@ Image artifact rules:
 - run `Prune Kairos images` with `dry_run=true` before deleting expired
   Garage objects.
 
+Use `Promote Kairos image` after a candidate image has been validated. It opens
+a catalog PR that changes only lifecycle metadata:
+
+```text
+channel: stable | candidate | experimental
+retention.days
+retention.deleteAfter
+```
+
+Promotion does not copy or rewrite Garage objects. The object path remains
+immutable; only the catalog's operational status changes.
+
 ## Create Kairos Private SSH VM
 
 Use `Create Kairos private SSH VM` after an image version exists in Garage.
@@ -221,6 +240,17 @@ DataVolume phase:      Succeeded 100%
 VM status:             Running / Ready
 SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
 ```
+
+If first boot reports `boot: recovery_boot`, normalize it with:
+
+```bash
+HOST=<name>.taild5011b.ts.net \
+  SSH_KEY=~/.ssh/id_ed25519 \
+  bash home-server/scripts/normalize-kairos-first-boot.sh
+```
+
+This script selects the normal Kairos `cos` boot entry, requests a reboot, and
+removes the old local SSH host key for that hostname.
 
 ## Generated Paths
 
@@ -330,21 +360,53 @@ Delete VM workflow
 ```
 
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources can
-remain as orphaned live resources after a manifest is removed from Git. Verify
-after sync and explicitly delete any remaining resources:
+remain as orphaned live resources after a manifest is removed from Git. The
+cleanup path is now explicit:
+
+```text
+delete PR merge
+  -> Argo CD sync
+  -> Cleanup deleted VM live resources workflow
+  -> residual VMInstance / VMDisk / VM / VMI / Service cleanup
+```
+
+The automatic cleanup workflow uses the repository secret:
+
+```text
+HOME_CLUSTER_KUBECONFIG_B64
+```
+
+The value should be a base64-encoded kubeconfig that can reach the home cluster.
+If the secret is not configured, the workflow skips cluster cleanup and emits a
+warning. In that case, run locally:
 
 ```bash
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
-  kubectl delete vminstance <name> -n tenant-root --ignore-not-found
+NAME=<vm-name> NAMESPACE=tenant-root DRY_RUN=true \
+  KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
 
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
-  kubectl delete vmdisk <name>-root -n tenant-root --ignore-not-found
+NAME=<vm-name> NAMESPACE=tenant-root DRY_RUN=false \
+  KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
+```
 
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
-  kubectl delete vm vm-instance-<name> -n tenant-root --ignore-not-found
+The cleanup script covers both VM paths:
 
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
-  kubectl delete svc vm-instance-<name> -n tenant-root --ignore-not-found
+```text
+Cozystack VMInstance:
+  VMInstance
+  VMDisk
+  VirtualMachine
+  VirtualMachineInstance
+  Service
+  IngressRoute / Ingress
+
+Direct Kairos KubeVirt VM:
+  Secret
+  DataVolume
+  VirtualMachine
+  VirtualMachineInstance
+  Tailscale Service
 ```
 
 ## UI Integration Later

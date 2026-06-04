@@ -1,0 +1,111 @@
+name: Cleanup deleted VM live resources
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: VM name to cleanup
+        required: true
+        type: string
+      namespace:
+        description: Target namespace
+        required: true
+        default: tenant-root
+        type: string
+      dry_run:
+        description: Report resources without deleting them.
+        required: true
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+  pull_request:
+    types:
+      - closed
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  cleanup:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       startsWith(github.event.pull_request.title, 'Delete VM '))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Resolve cleanup target
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_NAME: ${{ inputs.name }}
+          INPUT_NAMESPACE: ${{ inputs.namespace }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            name="${INPUT_NAME}"
+            namespace="${INPUT_NAMESPACE:-tenant-root}"
+            dry_run="${INPUT_DRY_RUN:-true}"
+          else
+            marker="$(printf '%s\n' "${PR_BODY}" | grep -Eo 'home-resource-delete: name=[a-z0-9]([-a-z0-9]*[a-z0-9])? namespace=[a-z0-9]([-a-z0-9]*[a-z0-9])?' || true)"
+            if [[ -n "${marker}" ]]; then
+              name="$(printf '%s' "${marker}" | sed -E 's/.* name=([^ ]+) namespace=.*/\1/')"
+              namespace="$(printf '%s' "${marker}" | sed -E 's/.* namespace=([^ ]+).*/\1/')"
+            else
+              name="${PR_TITLE#Delete VM }"
+              namespace="tenant-root"
+            fi
+            dry_run="false"
+          fi
+
+          if [[ ! "${name}" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+            echo "::error::VM name is not a Kubernetes-safe DNS label: ${name}"
+            exit 1
+          fi
+
+          {
+            echo "name=${name}"
+            echo "namespace=${namespace}"
+            echo "dry_run=${dry_run}"
+          } >>"$GITHUB_OUTPUT"
+
+      - name: Configure kubeconfig
+        id: kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.HOME_CLUSTER_KUBECONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KUBECONFIG_B64}" ]]; then
+            echo "::warning::HOME_CLUSTER_KUBECONFIG_B64 is not configured; skipping cluster cleanup."
+            echo "configured=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mkdir -p "$RUNNER_TEMP/kube"
+          printf '%s' "${KUBECONFIG_B64}" | base64 -d >"$RUNNER_TEMP/kube/config"
+          chmod 600 "$RUNNER_TEMP/kube/config"
+          echo "configured=true" >>"$GITHUB_OUTPUT"
+          echo "path=$RUNNER_TEMP/kube/config" >>"$GITHUB_OUTPUT"
+
+      - name: Cleanup live resources
+        if: steps.kubeconfig.outputs.configured == 'true'
+        env:
+          KUBECONFIG: ${{ steps.kubeconfig.outputs.path }}
+          NAME: ${{ steps.target.outputs.name }}
+          NAMESPACE: ${{ steps.target.outputs.namespace }}
+          DRY_RUN: ${{ steps.target.outputs.dry_run }}
+          WAIT_ARGOCD_SYNC: "true"
+        run: bash home-server/scripts/cleanup-deleted-vm-live-resources.sh

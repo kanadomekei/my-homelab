@@ -151,6 +151,14 @@ kairos.flavor: ubuntu
 kairos.version: v3.7.2
 \`\`\`
 
+If the first boot reports \`boot: recovery_boot\`, normalize the boot entry:
+
+\`\`\`bash
+HOST=${TAILSCALE_FQDN} \\
+  SSH_KEY=~/.ssh/id_ed25519 \\
+  bash home-server/scripts/normalize-kairos-first-boot.sh
+\`\`\`
+
 ## Delete Later
 
 Use the \`Delete Kairos VM\` GitHub Actions workflow with:

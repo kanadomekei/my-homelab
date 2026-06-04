@@ -6,6 +6,8 @@ NAMESPACE="${NAMESPACE:-tenant-root}"
 DELETE_DISK="${DELETE_DISK:-true}"
 
 cat <<EOF
+<!-- home-resource-delete: name=${NAME} namespace=${NAMESPACE} -->
+
 ## Summary
 
 Delete GitOps-managed VM \`${NAME}\`.
@@ -53,8 +55,10 @@ Current implementation stores VM and disk resources in the same generated
 manifest, so deleting this manifest removes the VM and its root disk from Git.
 
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources may
-remain as orphaned live resources after this PR is merged. Verify the target VM
-after sync and delete any remaining live resources explicitly.
+remain as orphaned live resources after this PR is merged. The
+\`Cleanup deleted VM live resources\` workflow runs after merged
+\`Delete VM ...\` pull requests when \`HOME_CLUSTER_KUBECONFIG_B64\` is
+configured. If that secret is not configured, run the cleanup script locally.
 
 ## Verify After Merge
 
@@ -64,6 +68,18 @@ KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl get vmdisk,vminstance,
 
 The command should return no VM-related resources after Argo CD finishes syncing
 and any required explicit cleanup.
+
+Automated or local cleanup uses:
+
+\`\`\`bash
+NAME=${NAME} NAMESPACE=${NAMESPACE} DRY_RUN=true \\
+  KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \\
+  bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
+
+NAME=${NAME} NAMESPACE=${NAMESPACE} DRY_RUN=false \\
+  KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \\
+  bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
+\`\`\`
 
 ## Review Checklist
 

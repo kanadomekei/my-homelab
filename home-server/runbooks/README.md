@@ -13,8 +13,8 @@ otherwise.
 - `dashboard.md`: Cozystack dashboard access.
 - `storage.md`: LINSTOR pool and StorageClass checks.
 - `velero-r2.md`: Backup status and manual backup.
-- `garage.md`: Garage object storage for Kairos images and the internal-only
-  import direction.
+- `garage.md`: Garage object storage for Kairos images, internal-only import,
+  image promotion/pruning, and the K8s build PoC direction.
 - `secrets.md`: SOPS + age usage.
 - `knative.md`: Knative status and smoke test.
 - `lgtm-stack.md`: LGTM stack access and notes.
@@ -22,6 +22,8 @@ otherwise.
 - `kite.md`: Kite dashboard status and access.
 - `crossplane.md`: Crossplane status and providers.
 - `kairos-kubevirt-vm.md`: Kairos immutable VM PoC, direct KubeVirt template,
-  first-boot `recovery_boot` note, and image import network policy.
+  first-boot normalization, image promotion/pruning, and image import network
+  policy.
 - `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.
-- `home-resource-generation.md`: Generate VM manifests through GitHub Actions and pull requests.
+- `home-resource-generation.md`: Generate and delete VM manifests through
+  GitHub Actions and pull requests, including post-delete live resource cleanup.

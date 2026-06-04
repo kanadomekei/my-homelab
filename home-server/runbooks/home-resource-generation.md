@@ -369,10 +369,12 @@ primary cleanup path is now an in-cluster Argo CD hook Job:
 cleanup-<name> Job
   -> ServiceAccount: home-vm-cleanup
   -> Role: delete VMInstance / VMDisk / DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in tenant-root
+  -> Pod label: policy.cozystack.io/allow-to-apiserver=true
 ```
 
 This avoids relying on GitHub-hosted runners reaching the private Kubernetes API
-server.
+server. The API egress label is required because `tenant-root` uses Cozystack
+Cilium policy isolation; without it, hook pods cannot reach the Kubernetes API.
 
 The secondary external cleanup workflow remains available for manual checks or
 future self-hosted runner use:

@@ -277,6 +277,15 @@ Because pruning is currently disabled on the VM Argo CD app, deleting the
 manifest from Git does not automatically delete every live resource. After merge
 and sync, verify and remove old live resources if they remain.
 
+For Kairos direct KubeVirt VMs, remove remaining live resources in this order:
+
+```bash
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n tenant-root delete vm vm-instance-<name> --ignore-not-found
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n tenant-root delete svc <name>-tailscale --ignore-not-found
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n tenant-root delete datavolume vm-disk-<name>-root --ignore-not-found
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n tenant-root delete secret vm-instance-<name>-cloud-init vm-instance-<name>-ssh-keys --ignore-not-found
+```
+
 ## UI Integration Later
 
 Backstage, Port, or a custom portal should call this workflow instead of applying

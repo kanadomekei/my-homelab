@@ -16,6 +16,7 @@ DISK_SIZE_MB="${DISK_SIZE_MB:-}"
 DISK_STATE_SIZE_MB="${DISK_STATE_SIZE_MB:-}"
 GARAGE_BUCKET="${GARAGE_BUCKET:-kairos-images}"
 GARAGE_ENDPOINT_URL="${GARAGE_ENDPOINT_URL:-https://garage.kanadome.com}"
+GARAGE_INTERNAL_IMPORT_ENDPOINT_URL="${GARAGE_INTERNAL_IMPORT_ENDPOINT_URL:-http://garage.garage.svc.cozy.local:3900}"
 IMAGE_CHANNEL="${IMAGE_CHANNEL:-candidate}"
 RETENTION_DAYS="${RETENTION_DAYS:-180}"
 SOURCE_REVISION="${SOURCE_REVISION:-unknown}"
@@ -35,6 +36,7 @@ kairos_validate_image_version "$IMAGE_VERSION"
 [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] || kairos_fail "retention_days must be numeric"
 
 delete_after="$(kairos_retention_delete_after "$RETENTION_DAYS")"
+internal_import_url="$(kairos_internal_import_url "$OBJECT_KEY" "$GARAGE_INTERNAL_IMPORT_ENDPOINT_URL" "$GARAGE_BUCKET")"
 catalog_file="$(kairos_catalog_file "$IMAGE_NAME" "$IMAGE_VERSION")"
 mkdir -p "$(dirname "$catalog_file")"
 
@@ -56,6 +58,7 @@ spec:
   bucket: ${GARAGE_BUCKET}
   objectKey: ${OBJECT_KEY}
   url: ${OBJECT_URL}
+  internalImportURL: ${internal_import_url}
   sha256: ${SHA256}
   sizeBytes: ${SIZE_BYTES}
   diskSizeMB: ${DISK_SIZE_MB}

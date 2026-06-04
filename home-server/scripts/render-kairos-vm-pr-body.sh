@@ -14,6 +14,7 @@ IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
 IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-}"
 IMAGE_URL="${IMAGE_URL:-}"
+IMAGE_INTERNAL_IMPORT_URL="${IMAGE_INTERNAL_IMPORT_URL:-}"
 IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
@@ -26,11 +27,13 @@ catalog_file="$(kairos_catalog_file "$IMAGE_NAME" "$IMAGE_VERSION")"
 if [[ -f "$catalog_file" ]]; then
   IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_catalog_value "$catalog_file" objectKey)}"
   IMAGE_URL="${IMAGE_URL:-$(kairos_catalog_value "$catalog_file" url)}"
+  IMAGE_INTERNAL_IMPORT_URL="${IMAGE_INTERNAL_IMPORT_URL:-$(kairos_catalog_value "$catalog_file" internalImportURL)}"
   IMAGE_SHA256="${IMAGE_SHA256:-$(kairos_catalog_value "$catalog_file" sha256)}"
 fi
 
 IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_object_key "$IMAGE_NAME" "$IMAGE_VERSION")}"
 IMAGE_URL="${IMAGE_URL:-$(kairos_object_url "https://garage.kanadome.com" "kairos-images" "$IMAGE_OBJECT_KEY")}"
+IMAGE_INTERNAL_IMPORT_URL="${IMAGE_INTERNAL_IMPORT_URL:-$(kairos_internal_import_url "$IMAGE_OBJECT_KEY")}"
 IMAGE_SHA256="${IMAGE_SHA256:-unknown}"
 TAILSCALE_FQDN="${TAILSCALE_HOSTNAME}.taild5011b.ts.net"
 
@@ -85,7 +88,8 @@ ssh-keygen -f ~/.ssh/known_hosts -R ${TAILSCALE_FQDN}
 | Image name | \`${IMAGE_NAME}\` |
 | Image version | \`${IMAGE_VERSION}\` |
 | Image object key | \`${IMAGE_OBJECT_KEY}\` |
-| Image URL | \`${IMAGE_URL}\` |
+| Public image URL | \`${IMAGE_URL}\` |
+| DataVolume import URL | \`${IMAGE_INTERNAL_IMPORT_URL}\` |
 | Image SHA256 | \`${IMAGE_SHA256}\` |
 | Image catalog | \`${catalog_file}\` |
 | Tailscale hostname | \`${TAILSCALE_FQDN}\` |
@@ -99,6 +103,9 @@ DataVolume: vm-disk-${NAME}-root
 VirtualMachine: vm-instance-${NAME}
 Service: ${NAME}-tailscale
 \`\`\`
+
+The DataVolume imports from the internal Garage Service URL. The public Garage
+URL remains in the catalog for human inspection and off-cluster checks.
 
 ## Verify After Merge And Sync
 

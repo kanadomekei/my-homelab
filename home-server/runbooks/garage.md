@@ -26,8 +26,8 @@ S3 API:     http://garage.garage.svc.cozy.local:3900
 S3 website: http://garage.garage.svc.cozy.local:3902
 ```
 
-For CDI imports from tenant namespaces, Garage is also exposed through Traefik
-and the existing Cloudflare wildcard tunnel:
+Garage is still exposed through Traefik and the existing Cloudflare wildcard
+tunnel for human/off-cluster inspection:
 
 ```text
 https://garage.kanadome.com
@@ -37,7 +37,8 @@ https://garage.kanadome.com
 ```
 
 This route exposes the S3 API hostname, but the bucket still requires S3
-credentials. Do not enable anonymous bucket access for VM images.
+credentials. Do not enable anonymous bucket access for VM images. Do not use
+this route as the default path for internal CDI imports.
 
 Design note:
 
@@ -46,11 +47,9 @@ Cloudflare Tunnel is not the desired long-term transport for internal image
 imports.
 ```
 
-The `garage.kanadome.com` path is a temporary compatibility path for CDI because
-`tenant-root` cannot directly reach the Garage Service today. The preferred
-future design is an internal-only import path from tenant namespaces to Garage.
-Do not remove the current route until that internal path is implemented and
-validated.
+The `garage.kanadome.com` path is kept for compatibility and inspection. The
+default CDI import path should use the internal Garage Service URL once the
+tenant egress policy is applied.
 
 ## Current Cluster State
 
@@ -214,8 +213,26 @@ http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
 
 ## KubeVirt Import Path
 
-KubeVirt CDI S3 import works with Garage when the DataVolume uses the public
-Traefik endpoint:
+KubeVirt CDI S3 import should use the internal Garage Service URL:
+
+```text
+DataVolume in tenant-root
+  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> Garage S3
+```
+
+Important details:
+
+- `tenant-root` needs the GitOps-managed Cilium egress policy
+  `home-server/gitops/garage/tenant-root-egress-policy.yaml`.
+- The DataVolume needs
+  `cdi.kubevirt.io/storage.bind.immediate.requested: "true"` with the
+  `replicated` StorageClass; otherwise it can stay in `PendingPopulation`
+  waiting for a first consumer.
+- The CDI Secret must be in the same namespace as the DataVolume and must use
+  the keys `accessKeyId` and `secretKey`.
+
+Compatibility path:
 
 ```text
 DataVolume in tenant-root
@@ -225,31 +242,8 @@ DataVolume in tenant-root
   -> Garage S3
 ```
 
-Important details:
-
-- `tenant-root` cannot directly reach `garage.garage.svc.cozy.local:3900`
-  because of tenant network separation.
-- The DataVolume needs
-  `cdi.kubevirt.io/storage.bind.immediate.requested: "true"` with the
-  `replicated` StorageClass; otherwise it can stay in `PendingPopulation`
-  waiting for a first consumer.
-- CDI derives the S3 signing region from the endpoint's first DNS label.
-  Use `garage.kanadome.com`, not `garage-images.kanadome.com`, because the
-  Garage region is `garage`.
-- The CDI Secret must be in the same namespace as the DataVolume and must use
-  the keys `accessKeyId` and `secretKey`.
-
-Long-term target:
-
-```text
-DataVolume in tenant-root
-  -> internal-only Garage endpoint
-  -> Garage S3
-```
-
-The intent is to avoid using Cloudflare Tunnel for private artifact movement.
-This keeps VM image import independent from public ingress and Cloudflare
-Tunnel availability.
+This should remain available while useful, but it is no longer the preferred
+path for private artifact movement.
 
 ## Internal-Only Import Validation
 
@@ -278,14 +272,10 @@ The successful CDI test used:
 http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
 ```
 
-Required permanent policy shape:
+GitOps policy:
 
 ```text
-namespace: tenant-root
-allow egress to:
-  namespace: garage
-  pods: app.kubernetes.io/name=garage
-  port: 3900/TCP
+home-server/gitops/garage/tenant-root-egress-policy.yaml
 ```
 
 Do not add a restrictive Garage namespace ingress policy unless it also allows
@@ -307,21 +297,21 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: https://garage.kanadome.com/kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated
     resources:
       requests:
-        storage: 10Gi
+        storage: 20Gi
 ```
 
 Validated object:
 
 ```text
-s3://kairos-images/kairos/hadron/v4.1.0/kairos-poc-ssh.qcow2
-size:   378339328 bytes
-sha256: b6d84befc4bf32561f3f52d48be8f39cab0c5bdc7d8a8a30b4d2c41ed8eb6a07
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+size:   1518075904 bytes
+sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
 ```
 
 ## Operational Notes

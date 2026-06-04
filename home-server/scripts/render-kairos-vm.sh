@@ -20,6 +20,7 @@ IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
 IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-}"
 IMAGE_URL="${IMAGE_URL:-}"
+IMAGE_INTERNAL_IMPORT_URL="${IMAGE_INTERNAL_IMPORT_URL:-}"
 IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
@@ -52,6 +53,7 @@ catalog_file="$(kairos_catalog_file "$IMAGE_NAME" "$IMAGE_VERSION")"
 if [[ -f "$catalog_file" ]]; then
   IMAGE_OBJECT_KEY="${IMAGE_OBJECT_KEY:-$(kairos_catalog_value "$catalog_file" objectKey)}"
   IMAGE_URL="${IMAGE_URL:-$(kairos_catalog_value "$catalog_file" url)}"
+  IMAGE_INTERNAL_IMPORT_URL="${IMAGE_INTERNAL_IMPORT_URL:-$(kairos_catalog_value "$catalog_file" internalImportURL)}"
   IMAGE_SHA256="${IMAGE_SHA256:-$(kairos_catalog_value "$catalog_file" sha256)}"
 elif [[ -z "$IMAGE_OBJECT_KEY" && -z "$IMAGE_URL" ]]; then
   fail "image catalog not found: $catalog_file. Build and merge the image catalog PR first, or provide image_object_key/image_url overrides."
@@ -63,7 +65,12 @@ if [[ -z "$IMAGE_URL" ]]; then
   IMAGE_URL="$(kairos_object_url "https://garage.kanadome.com" "kairos-images" "$IMAGE_OBJECT_KEY")"
 fi
 
+if [[ -z "$IMAGE_INTERNAL_IMPORT_URL" ]]; then
+  IMAGE_INTERNAL_IMPORT_URL="$(kairos_internal_import_url "$IMAGE_OBJECT_KEY")"
+fi
+
 [[ "$IMAGE_URL" =~ ^https://garage\.kanadome\.com/kairos-images/.+\.qcow2$ ]] || fail "image_url must be a Garage qcow2 URL"
+[[ "$IMAGE_INTERNAL_IMPORT_URL" =~ ^http://garage\.garage\.svc\.cozy\.local:3900/kairos-images/.+\.qcow2$ ]] || fail "image_internal_import_url must be the internal Garage qcow2 URL"
 if [[ -n "$IMAGE_SHA256" ]]; then
   [[ "$IMAGE_SHA256" =~ ^[a-f0-9]{64}$ ]] || fail "catalog sha256 must be a hex sha256"
 fi
@@ -84,6 +91,7 @@ labels="    kanadome.com/managed-by: home-platform
 
 annotations="    kanadome.com/image-object-key: \"${IMAGE_OBJECT_KEY}\"
     kanadome.com/image-url: \"${IMAGE_URL}\"
+    kanadome.com/image-internal-import-url: \"${IMAGE_INTERNAL_IMPORT_URL}\"
     kanadome.com/image-sha256: \"${IMAGE_SHA256:-unknown}\"
     kanadome.com/image-catalog: \"${catalog_file}\""
 
@@ -157,7 +165,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: ${IMAGE_URL}
+      url: ${IMAGE_INTERNAL_IMPORT_URL}
       secretRef: ${CDI_SECRET_NAME}
   storage:
     storageClassName: replicated

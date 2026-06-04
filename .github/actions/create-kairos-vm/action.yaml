@@ -40,6 +40,10 @@ inputs:
     description: Optional Garage URL override.
     required: false
     default: ""
+  image_internal_import_url:
+    description: Optional internal Garage import URL override for the DataVolume.
+    required: false
+    default: ""
   cpu_cores:
     description: VM CPU core count.
     required: true
@@ -84,6 +88,7 @@ runs:
         IMAGE_VERSION: ${{ inputs.image_version }}
         IMAGE_OBJECT_KEY: ${{ inputs.image_object_key }}
         IMAGE_URL: ${{ inputs.image_url }}
+        IMAGE_INTERNAL_IMPORT_URL: ${{ inputs.image_internal_import_url }}
         CPU_CORES: ${{ inputs.cpu_cores }}
         MEMORY: ${{ inputs.memory }}
         DISK_SIZE: ${{ inputs.disk_size }}
@@ -111,6 +116,7 @@ runs:
         IMAGE_VERSION: ${{ inputs.image_version }}
         IMAGE_OBJECT_KEY: ${{ inputs.image_object_key }}
         IMAGE_URL: ${{ inputs.image_url }}
+        IMAGE_INTERNAL_IMPORT_URL: ${{ inputs.image_internal_import_url }}
         CPU_CORES: ${{ inputs.cpu_cores }}
         MEMORY: ${{ inputs.memory }}
         DISK_SIZE: ${{ inputs.disk_size }}

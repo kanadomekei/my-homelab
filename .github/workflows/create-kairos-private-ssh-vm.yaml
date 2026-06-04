@@ -48,6 +48,10 @@ on:
         description: Optional Garage URL override
         required: false
         type: string
+      image_internal_import_url:
+        description: Optional internal Garage import URL override for DataVolume
+        required: false
+        type: string
       cpu_cores:
         description: CPU cores
         required: true
@@ -122,6 +126,7 @@ jobs:
           image_version: ${{ inputs.image_version }}
           image_object_key: ${{ inputs.image_object_key }}
           image_url: ${{ inputs.image_url }}
+          image_internal_import_url: ${{ inputs.image_internal_import_url }}
           cpu_cores: ${{ inputs.cpu_cores }}
           memory: ${{ inputs.memory }}
           disk_size: ${{ inputs.disk_size }}

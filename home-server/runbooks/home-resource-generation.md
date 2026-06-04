@@ -157,7 +157,8 @@ Inputs:
 | `image_name` | `ubuntu` | Garage image family. |
 | `image_version` | `24.04-v3.7.2-home.1` | Version under the image family. Must exist in the catalog. |
 | `image_object_key` | `kairos/ubuntu/...` | Optional override. Leave blank for catalog resolution. |
-| `image_url` | `https://garage...qcow2` | Optional override. Leave blank for catalog resolution. |
+| `image_url` | `https://garage...qcow2` | Optional public Garage URL override. Leave blank for catalog resolution. |
+| `image_internal_import_url` | `http://garage...qcow2` | Optional DataVolume import URL override. Leave blank for catalog resolution. |
 | `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
 | `memory` | `2Gi` | Explicit memory request. |
 | `disk_size` | `20Gi` | DataVolume/PVC size. Must fit the image and leave writable space for updates. |
@@ -175,9 +176,10 @@ VirtualMachine: KubeVirt direct VM
 Service: Tailscale LoadBalancer for SSH
 ```
 
-The generated PR includes the resolved Garage URL and SHA256 checksum. The
-generated manifest also records the image object key, URL, SHA256, and catalog
-path as annotations on the VM resources.
+The generated PR includes the resolved public Garage URL, internal DataVolume
+import URL, and SHA256 checksum. The generated manifest also records the image
+object key, both URLs, SHA256, and catalog path as annotations on the VM
+resources.
 
 ## Generated Paths
 

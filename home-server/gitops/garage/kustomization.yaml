@@ -6,6 +6,7 @@ resources:
   - gitrepository.yaml
   - helmrelease.yaml
   - public-ingressroute.yaml
+  - tenant-root-egress-policy.yaml
 
 configMapGenerator:
   - name: garage-values

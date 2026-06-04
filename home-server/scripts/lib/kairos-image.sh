@@ -40,6 +40,13 @@ kairos_object_url() {
   printf '%s/%s/%s' "${endpoint_url%/}" "$bucket" "$object_key"
 }
 
+kairos_internal_import_url() {
+  local object_key="$1"
+  local endpoint_url="${2:-http://garage.garage.svc.cozy.local:3900}"
+  local bucket="${3:-kairos-images}"
+  kairos_object_url "$endpoint_url" "$bucket" "$object_key"
+}
+
 kairos_catalog_file() {
   local image_name="$1"
   local image_version="$2"

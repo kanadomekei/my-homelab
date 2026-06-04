@@ -55,7 +55,7 @@ Kairos cloud-config. At minimum, the image should:
 - use `disk.efi=true`;
 - enable and start `sshd`;
 - be uploaded to the `kairos-images` Garage bucket and imported by CDI through
-  `https://garage.kanadome.com/kairos-images/...`.
+  `http://garage.garage.svc.cozy.local:3900/kairos-images/...`.
 
 Do not bake personal SSH public keys into the shared image. Inject them per VM
 through the generated manifest.
@@ -66,5 +66,6 @@ For Garage-backed CDI imports, keep these details:
   with the `replicated` StorageClass;
 - the CDI Secret must exist in the VM namespace as
   `garage-kairos-cdi-s3-credentials`;
-- use `garage.kanadome.com` as the endpoint host because CDI derives the S3
-  signing region from the first DNS label and Garage's region is `garage`.
+- `tenant-root` must be allowed to egress to Garage pods on `3900/TCP`;
+- keep `https://garage.kanadome.com` as the catalog/public inspection URL, but
+  use the internal Garage Service URL for the DataVolume import.

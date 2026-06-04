@@ -126,6 +126,7 @@ jobs:
           DISK_STATE_SIZE_MB: ${{ inputs.disk_state_size_mb }}
           GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
           GARAGE_BUCKET: ${{ inputs.garage_bucket }}
+          GARAGE_INTERNAL_IMPORT_ENDPOINT_URL: http://garage.garage.svc.cozy.local:3900
           IMAGE_CHANNEL: ${{ inputs.image_channel }}
           RETENTION_DAYS: ${{ inputs.retention_days }}
           SOURCE_REVISION: ${{ github.sha }}
@@ -148,6 +149,7 @@ jobs:
           CONTAINER_IMAGE: ${{ inputs.container_image }}
           OBJECT_KEY: ${{ steps.upload.outputs.KAIROS_OBJECT_KEY }}
           OBJECT_URL: ${{ steps.upload.outputs.KAIROS_OBJECT_URL }}
+          INTERNAL_IMPORT_URL: http://garage.garage.svc.cozy.local:3900/${{ inputs.garage_bucket }}/${{ steps.upload.outputs.KAIROS_OBJECT_KEY }}
           SHA256: ${{ steps.upload.outputs.KAIROS_SHA256 }}
           SIZE_BYTES: ${{ steps.upload.outputs.KAIROS_SIZE_BYTES }}
           IMAGE_CHANNEL: ${{ inputs.image_channel }}
@@ -176,6 +178,7 @@ jobs:
           | Base container image | \`${CONTAINER_IMAGE}\` |
           | Garage object key | \`${OBJECT_KEY}\` |
           | Garage URL | \`${OBJECT_URL}\` |
+          | Internal import URL | \`${INTERNAL_IMPORT_URL}\` |
           | SHA256 | \`${SHA256}\` |
           | Size bytes | \`${SIZE_BYTES}\` |
           | Channel | \`${IMAGE_CHANNEL}\` |

@@ -263,7 +263,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
 ```
 
@@ -350,7 +350,7 @@ Current production-oriented path:
 ```text
 Garage bucket: kairos-images
   -> versioned Kairos qcow2/raw objects
-  -> https://garage.kanadome.com/kairos-images/<object>
+  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
   -> CDI DataVolume S3 import
   -> GitOps DataVolume source URL points at the selected versioned object
 ```
@@ -368,10 +368,8 @@ Garage tradeoffs:
 
 - Garage adds another stateful service that needs backup and monitoring;
 - initial cluster layout and bucket/key creation are manual operational steps;
-- tenant namespaces cannot directly reach the `garage` namespace service, so
-  CDI import uses the Traefik/Cloudflare path;
-- CDI derives the S3 signing region from the endpoint's first DNS label, so the
-  endpoint must stay `garage.kanadome.com` while Garage's region is `garage`;
+- tenant namespaces need explicit Cilium egress policy to reach the `garage`
+  namespace service;
 - storage capacity must be planned because qcow2/raw artifacts can be large.
 
 Suggested object naming:
@@ -391,7 +389,7 @@ Validated object:
 
 ```text
 image:  ubuntu 24.04-v3.7.2-home.1
-url:    https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+url:    http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
 size:   1518075904 bytes
 sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
 ```
@@ -418,7 +416,7 @@ Reasoning:
 - Internal-only import avoids coupling VM lifecycle to Cloudflare Tunnel
   availability.
 
-Current state:
+Previous compatibility path:
 
 ```text
 tenant-root DataVolume
@@ -428,27 +426,25 @@ tenant-root DataVolume
   -> Garage S3
 ```
 
-This path is accepted as a temporary compatibility path because `tenant-root`
-cannot directly reach `garage.garage.svc.cozy.local:3900` today.
+This path was accepted as a temporary compatibility path before the internal
+egress policy was validated.
 
-Preferred future direction:
+Current target path:
 
 ```text
 tenant-root DataVolume
-  -> internal-only Garage endpoint
+  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
   -> Garage S3
 ```
 
-Candidate implementations:
+This requires the GitOps-managed Cilium policy:
 
-- expose a dedicated internal Garage import Service reachable from tenant
-  namespaces;
-- add a controlled network path from `tenant-root` to `garage`;
-- run an in-cluster image importer in a namespace that can reach Garage and
-  populate PVC/DataVolume targets without Cloudflare.
+```text
+home-server/gitops/garage/tenant-root-egress-policy.yaml
+```
 
-Do not remove the working `garage.kanadome.com` path until one internal-only
-import path has been tested with CDI and documented.
+Keep `https://garage.kanadome.com` in the catalog as the public inspection URL
+for humans and off-cluster checks. Use `internalImportURL` for the DataVolume.
 
 ## Internal Import Validation
 
@@ -469,13 +465,13 @@ tenant-root pod -> http://garage.garage.svc.cozy.local:3900
 result: timeout
 ```
 
-Temporary policy used for validation:
+GitOps policy used for tenant-root egress:
 
 ```yaml
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: allow-garage-import-egress
+  name: allow-garage-kairos-image-import
   namespace: tenant-root
 spec:
   endpointSelector: {}
@@ -512,13 +508,11 @@ unrestricted.
 
 Implementation note:
 
-- current VM catalog entries still use `https://garage.kanadome.com`;
-- the VM generator currently validates that image URLs use
-  `https://garage.kanadome.com/kairos-images/...`;
-- moving production VMs to internal-only import should introduce a separate
-  `internalImportURL` or change the DataVolume URL generation to use
-  `http://garage.garage.svc.cozy.local:3900/...` after the egress policy is
-  committed through GitOps.
+- catalog entries keep `url` for the public Garage URL;
+- catalog entries also provide `internalImportURL`;
+- the generated DataVolume uses `internalImportURL`;
+- the generated PR shows both URLs so reviewers can tell whether Cloudflare is
+  involved in the actual import path.
 
 ## Upgrade Flow
 

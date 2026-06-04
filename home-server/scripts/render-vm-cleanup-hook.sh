@@ -37,12 +37,13 @@ spec:
         kanadome.com/managed-by: home-platform
         kanadome.com/component: vm-cleanup
         kanadome.com/cleanup-target: ${NAME}
+        policy.cozystack.io/allow-to-apiserver: "true"
     spec:
       restartPolicy: Never
       serviceAccountName: home-vm-cleanup
       containers:
         - name: cleanup
-          image: bitnami/kubectl:1.34
+          image: docker.io/alpine/k8s:1.34.0
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
@@ -50,6 +51,8 @@ spec:
               drop:
                 - ALL
             runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
             seccompProfile:
               type: RuntimeDefault
           env:
@@ -63,28 +66,37 @@ spec:
             - |
               echo "Cleaning residual VM resources for \${NAMESPACE}/\${NAME}"
 
-              delete() {
-                kind="\$1"
-                name="\$2"
-                kubectl -n "\${NAMESPACE}" delete "\${kind}" "\${name}" --ignore-not-found=true --wait=false
+              APISERVER="https://\${KUBERNETES_SERVICE_HOST}:\${KUBERNETES_SERVICE_PORT_HTTPS:-443}"
+              TOKEN="\$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)"
+              CACERT="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+
+              k() {
+                kubectl --server="\${APISERVER}" --certificate-authority="\${CACERT}" --token="\${TOKEN}" "\$@"
               }
 
-              delete vminstance "\${NAME}"
-              delete vmdisk "\${NAME}-root"
-              delete virtualmachine "vm-instance-\${NAME}"
-              delete virtualmachineinstance "vm-instance-\${NAME}"
-              delete datavolume "vm-disk-\${NAME}-root"
-              delete service "\${NAME}-tailscale"
-              delete service "\${NAME}-http"
-              delete secret "vm-instance-\${NAME}-ssh-keys"
-              delete secret "vm-instance-\${NAME}-cloud-init"
-              delete ingressroute "\${NAME}"
-              delete ingressroute "\${NAME}-private-http"
-              delete ingressroute "\${NAME}-public-http"
-              delete ingress "\${NAME}"
+              delete() {
+                resource="\$1"
+                name="\$2"
+                k -n "\${NAMESPACE}" delete "\${resource}" "\${name}" --ignore-not-found=true --wait=false --request-timeout=10s \
+                  || echo "warning: failed to delete \${resource}/\${name}; continuing cleanup"
+              }
+
+              delete vminstances.apps.cozystack.io "\${NAME}"
+              delete vmdisks.apps.cozystack.io "\${NAME}-root"
+              delete virtualmachines.kubevirt.io "vm-instance-\${NAME}"
+              delete virtualmachineinstances.kubevirt.io "vm-instance-\${NAME}"
+              delete datavolumes.cdi.kubevirt.io "vm-disk-\${NAME}-root"
+              delete services "\${NAME}-tailscale"
+              delete services "\${NAME}-http"
+              delete secrets "vm-instance-\${NAME}-ssh-keys"
+              delete secrets "vm-instance-\${NAME}-cloud-init"
+              delete ingressroutes.traefik.io "\${NAME}"
+              delete ingressroutes.traefik.io "\${NAME}-private-http"
+              delete ingressroutes.traefik.io "\${NAME}-public-http"
+              delete ingresses.networking.k8s.io "\${NAME}"
 
               echo "Remaining matching resources:"
-              kubectl -n "\${NAMESPACE}" get vmdisk,vminstance,datavolume,virtualmachine,virtualmachineinstance,service,secret,ingressroute,ingress --ignore-not-found 2>/dev/null \
+              k -n "\${NAMESPACE}" get vmdisks.apps.cozystack.io,vminstances.apps.cozystack.io,datavolumes.cdi.kubevirt.io,virtualmachines.kubevirt.io,virtualmachineinstances.kubevirt.io,services,secrets,ingressroutes.traefik.io,ingresses.networking.k8s.io --ignore-not-found --request-timeout=10s 2>/dev/null \
                 | grep -E "(^|[[:space:]/])(vm-instance-|vm-disk-)?\${NAME}($|[-[:space:]])" \
                 || echo "No matching tenant-root resources remain."
 EOF

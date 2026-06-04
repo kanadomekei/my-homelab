@@ -2,4 +2,5 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
+  - generated/kairos-auto-normalize-01.yaml
   - generated/test-ubuntu-kairos-01.yaml

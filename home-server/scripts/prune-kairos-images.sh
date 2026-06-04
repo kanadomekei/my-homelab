@@ -9,8 +9,10 @@ CATALOG_DIR="${CATALOG_DIR:-home-server/images/kairos/catalog}"
 TODAY="${TODAY:-$(date -u +%F)}"
 DRY_RUN="${DRY_RUN:-true}"
 GARAGE_REGION="${GARAGE_REGION:-garage}"
+PRUNE_CATALOG_FILES="${PRUNE_CATALOG_FILES:-false}"
 
 [[ "$DRY_RUN" == "true" || "$DRY_RUN" == "false" ]] || kairos_fail "DRY_RUN must be true or false"
+[[ "$PRUNE_CATALOG_FILES" == "true" || "$PRUNE_CATALOG_FILES" == "false" ]] || kairos_fail "PRUNE_CATALOG_FILES must be true or false"
 [[ -d "$CATALOG_DIR" ]] || kairos_fail "catalog directory not found: $CATALOG_DIR"
 
 if [[ "$DRY_RUN" == "false" ]]; then
@@ -51,6 +53,10 @@ EOF
   if [[ "$DRY_RUN" == "false" ]]; then
     aws --endpoint-url "$endpoint_url" --region "$GARAGE_REGION" s3 rm "s3://${bucket}/${object_key}"
     aws --endpoint-url "$endpoint_url" --region "$GARAGE_REGION" s3 rm "s3://${bucket}/${object_prefix}/SHA256SUMS"
+    if [[ "$PRUNE_CATALOG_FILES" == "true" ]]; then
+      rm -f "$file"
+      echo "  catalog_removed: ${file}"
+    fi
   fi
 done < <(find "$CATALOG_DIR" -maxdepth 1 -type f -name '*.yaml' -print0 | sort -z)
 

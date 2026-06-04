@@ -176,8 +176,9 @@ Image artifact rules:
 - every image version gets a qcow2 object and a sibling `SHA256SUMS`;
 - do not point VM manifests at `latest.qcow2`;
 - use immutable `image_version` values such as `24.04-v3.7.2-home.1`;
-- run `Prune Kairos images` with `dry_run=true` before deleting expired
-  Garage objects.
+- the scheduled `Prune Kairos images` workflow deletes expired Garage objects
+  and opens a PR removing the matching catalog entries;
+- run `Prune Kairos images` with `dry_run=true` before manual deletion.
 
 Use `Promote Kairos image` after a candidate image has been validated. It opens
 a catalog PR that changes only lifecycle metadata:
@@ -241,7 +242,9 @@ VM status:             Running / Ready
 SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
 ```
 
-If first boot reports `boot: recovery_boot`, normalize it with:
+Generated Kairos VM cloud-init now attempts to detect `boot: recovery_boot`
+once, select the normal `cos` boot entry, and reboot. If first boot still
+reports `boot: recovery_boot`, normalize it manually with:
 
 ```bash
 HOST=<name>.taild5011b.ts.net \

@@ -1,6 +1,9 @@
 name: Prune Kairos images
 
 on:
+  schedule:
+    # Delete expired non-stable Kairos image objects weekly.
+    - cron: "17 18 * * 0"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -22,7 +25,8 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -34,8 +38,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install AWS CLI when needed
-        if: ${{ inputs.dry_run == 'false' }}
+      - name: Install AWS CLI
         run: |
           set -euo pipefail
           if ! command -v aws >/dev/null; then
@@ -43,21 +46,63 @@ jobs:
             sudo apt-get install -y unzip
             curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
             unzip -q /tmp/awscliv2.zip -d /tmp
-            sudo /tmp/aws/install
+            sudo /tmp/aws/install --update || sudo /tmp/aws/install
           fi
           aws --version
 
       - name: Prune expired Kairos images
         env:
-          DRY_RUN: ${{ inputs.dry_run }}
-          TODAY: ${{ inputs.today }}
-          GARAGE_REGION: ${{ inputs.garage_region }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_TODAY: ${{ inputs.today }}
+          INPUT_GARAGE_REGION: ${{ inputs.garage_region }}
           AWS_ACCESS_KEY_ID: ${{ secrets.GARAGE_KAIROS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.GARAGE_KAIROS_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
+          if [[ "${EVENT_NAME}" == "schedule" ]]; then
+            export DRY_RUN=false
+            export PRUNE_CATALOG_FILES=true
+          else
+            export DRY_RUN="${INPUT_DRY_RUN:-true}"
+            if [[ "${DRY_RUN}" == "false" ]]; then
+              export PRUNE_CATALOG_FILES=true
+            else
+              export PRUNE_CATALOG_FILES=false
+            fi
+          fi
+
+          export TODAY="${INPUT_TODAY:-}"
+          export GARAGE_REGION="${INPUT_GARAGE_REGION:-garage}"
+
           if [[ -n "${TODAY}" && ! "${TODAY}" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]]; then
             echo "::error::today must be YYYY-MM-DD"
             exit 1
           fi
+          echo "DRY_RUN=${DRY_RUN}"
+          echo "PRUNE_CATALOG_FILES=${PRUNE_CATALOG_FILES}"
           bash home-server/scripts/prune-kairos-images.sh
+
+      - name: Open catalog cleanup pull request
+        if: ${{ github.event_name == 'schedule' || inputs.dry_run == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- home-server/images/kairos/catalog; then
+            echo "No catalog entries were removed."
+            exit 0
+          fi
+
+          branch="home-resource/prune-kairos-images-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add home-server/images/kairos/catalog
+          git commit -m "Prune expired Kairos image catalog entries"
+          git push origin "$branch"
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "Prune expired Kairos image catalog entries" \
+            --body "Expired Kairos image objects were removed from Garage. This PR removes the matching catalog entries from Git."

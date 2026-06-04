@@ -39,6 +39,19 @@ https://garage.kanadome.com
 This route exposes the S3 API hostname, but the bucket still requires S3
 credentials. Do not enable anonymous bucket access for VM images.
 
+Design note:
+
+```text
+Cloudflare Tunnel is not the desired long-term transport for internal image
+imports.
+```
+
+The `garage.kanadome.com` path is a temporary compatibility path for CDI because
+`tenant-root` cannot directly reach the Garage Service today. The preferred
+future design is an internal-only import path from tenant namespaces to Garage.
+Do not remove the current route until that internal path is implemented and
+validated.
+
 ## Current Cluster State
 
 Garage has been deployed in the `garage` namespace:
@@ -225,6 +238,18 @@ Important details:
   Garage region is `garage`.
 - The CDI Secret must be in the same namespace as the DataVolume and must use
   the keys `accessKeyId` and `secretKey`.
+
+Long-term target:
+
+```text
+DataVolume in tenant-root
+  -> internal-only Garage endpoint
+  -> Garage S3
+```
+
+The intent is to avoid using Cloudflare Tunnel for private artifact movement.
+This keeps VM image import independent from public ingress and Cloudflare
+Tunnel availability.
 
 Example:
 

@@ -136,6 +136,53 @@ For a newly generated VM, replace the hostname:
 ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
 ```
 
+## Initial Boot Entry Note
+
+Some Kairos qcow2 images can boot into the recovery entry on the first VM start.
+This is an image/bootloader behavior, not a KubeVirt or Tailscale failure.
+
+Symptoms inside the VM:
+
+```text
+boot: recovery_boot
+hostname: cos-recovery
+/home: overlay
+COS_PERSISTENT: not mounted
+```
+
+Current policy:
+
+```text
+Do not auto-fix this in cloud-init for now.
+Treat it as a first-boot normalization step.
+```
+
+Manual normalization:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 kairos@<name>.taild5011b.ts.net \
+  'sudo kairos-agent bootentry --select cos && sudo reboot'
+
+ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
+```
+
+After reconnecting, verify:
+
+```bash
+ssh -i ~/.ssh/id_ed25519 kairos@<name>.taild5011b.ts.net \
+  'sudo kairos-agent state | sed -n "/^boot:/p;/kairos:/,/^[^ ]/p"'
+```
+
+Expected:
+
+```text
+boot: active_boot
+```
+
+Do not reintroduce automatic `bootentry --select cos && reboot` unless image
+build testing shows it is deterministic and does not make first SSH access
+flaky.
+
 ## Earlier PoC Result
 
 The first successful PoC used `kairos-poc-ssh`. It validated:
@@ -354,6 +401,54 @@ VMs because it makes rebuilds non-reproducible.
 
 Cloudflare R2 remains a good off-cluster copy or disaster-recovery target, but
 it is no longer the primary artifact location in this design.
+
+## Image Import Network Policy
+
+Long-term policy:
+
+```text
+Do not depend on Cloudflare Tunnel for internal Kairos image import.
+```
+
+Reasoning:
+
+- Kairos qcow2 images are internal platform artifacts, not public web apps.
+- Importing from `tenant-root` to Garage should not leave the cluster and return
+  through Cloudflare when an internal path is available.
+- Internal-only import avoids coupling VM lifecycle to Cloudflare Tunnel
+  availability.
+
+Current state:
+
+```text
+tenant-root DataVolume
+  -> https://garage.kanadome.com/kairos-images/<object>
+  -> Cloudflare Tunnel
+  -> Traefik
+  -> Garage S3
+```
+
+This path is accepted as a temporary compatibility path because `tenant-root`
+cannot directly reach `garage.garage.svc.cozy.local:3900` today.
+
+Preferred future direction:
+
+```text
+tenant-root DataVolume
+  -> internal-only Garage endpoint
+  -> Garage S3
+```
+
+Candidate implementations:
+
+- expose a dedicated internal Garage import Service reachable from tenant
+  namespaces;
+- add a controlled network path from `tenant-root` to `garage`;
+- run an in-cluster image importer in a namespace that can reach Garage and
+  populate PVC/DataVolume targets without Cloudflare.
+
+Do not remove the working `garage.kanadome.com` path until one internal-only
+import path has been tested with CDI and documented.
 
 ## Upgrade Flow
 

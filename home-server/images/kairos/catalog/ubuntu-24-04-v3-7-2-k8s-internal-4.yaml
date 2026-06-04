@@ -1,0 +1,28 @@
+apiVersion: kanadome.com/v1alpha1
+kind: KairosImageArtifact
+metadata:
+  name: ubuntu-24-04-v3-7-2-k8s-internal-4
+  labels:
+    kanadome.com/image-name: ubuntu
+    kanadome.com/channel: candidate
+    kanadome.com/retention-days: "180"
+spec:
+  imageName: ubuntu
+  imageVersion: 24.04-v3.7.2-k8s-internal.4
+  channel: candidate
+  containerImage: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
+  garageEndpointURL: https://garage.kanadome.com
+  bucket: kairos-images
+  objectKey: kairos/ubuntu/24.04-v3.7.2-k8s-internal.4/ubuntu-24.04-v3.7.2-k8s-internal.4.qcow2
+  url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.4/ubuntu-24.04-v3.7.2-k8s-internal.4.qcow2
+  internalImportURL: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.4/ubuntu-24.04-v3.7.2-k8s-internal.4.qcow2
+  sha256: 3194789899b86352024c99e8bf576cfbd77a411d7a81d427c07e483c893baae5
+  sizeBytes: 1538785280
+  diskSizeMB: 8192
+  diskStateSizeMB: 6000
+  builtAt: 2026-06-04T22:13:16Z
+  sourceRevision: 18d29b1bd3b6df0f249e70e7112d34619e991a70
+  githubRunID: "26982595194"
+  retention:
+    days: 180
+    deleteAfter: 2026-12-01

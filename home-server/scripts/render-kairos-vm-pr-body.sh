@@ -118,26 +118,7 @@ ssh -i ~/.ssh/id_ed25519 kairos@${TAILSCALE_FQDN} \\
   'id && kairos-agent --version && sudo kairos-agent state | sed -n "/^boot:/p;/kairos:/,/^[^ ]/p"'
 \`\`\`
 
-The generated VM includes a one-time boot normalization stage. If the imported
-disk starts in \`recovery_boot\`, the guest should automatically select the
-\`cos\` entry and reboot into \`active_boot\`.
-
-If you connect during the recovery-to-active transition and SSH reports a host
-key mismatch, clear the old key and reconnect:
-
-\`\`\`bash
-ssh-keygen -f ~/.ssh/known_hosts -R ${TAILSCALE_FQDN}
-ssh -i ~/.ssh/id_ed25519 kairos@${TAILSCALE_FQDN}
-\`\`\`
-
-If the VM remains in \`recovery_boot\`, run the normalization manually:
-
-\`\`\`bash
-ssh -i ~/.ssh/id_ed25519 kairos@${TAILSCALE_FQDN} \\
-  'sudo kairos-agent bootentry --select cos && sudo reboot'
-\`\`\`
-
-Expected baseline after selecting \`cos\`:
+Expected baseline for the current standard Ubuntu Kairos image:
 
 \`\`\`text
 user: kairos

@@ -136,43 +136,6 @@ For a newly generated VM, replace the hostname:
 ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
 ```
 
-Newly imported Kairos VM disks may first boot into `recovery_boot`. Generated
-Kairos VM manifests include a one-time boot normalization stage:
-
-```yaml
-stages:
-  boot:
-    - name: Normalize Kairos boot entry
-      commands:
-        - if recovery_boot and marker is absent, select cos and reboot
-```
-
-The marker is stored in `/oem/kanadome-cos-boot-normalized`, which survives the
-reboot and prevents a loop.
-
-If the VM remains in `recovery_boot`, run the same normalization manually:
-
-```bash
-ssh -i ~/.ssh/id_ed25519 kairos@<name>.taild5011b.ts.net \
-  'sudo kairos-agent bootentry --select cos && sudo reboot'
-
-ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
-
-ssh -i ~/.ssh/id_ed25519 kairos@<name>.taild5011b.ts.net \
-  'sudo kairos-agent state | sed -n "/^boot:/p;/kairos:/,/^[^ ]/p"'
-```
-
-The host key can change across the recovery-to-active transition if the user
-connects before the automatic reboot finishes, so clearing the old key is
-expected in that case.
-
-Expected standard state after selecting `cos`:
-
-```text
-boot: active_boot
-kairos.version: v3.7.2
-```
-
 ## Earlier PoC Result
 
 The first successful PoC used `kairos-poc-ssh`. It validated:

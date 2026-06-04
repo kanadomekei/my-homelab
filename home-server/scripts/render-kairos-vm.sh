@@ -115,9 +115,6 @@ stringData:
             - 'printf "%s\n" "${SSH_PUBLIC_KEY}" > /home/kairos/.ssh/authorized_keys'
             - "chown kairos:kairos /home/kairos/.ssh/authorized_keys"
             - "chmod 600 /home/kairos/.ssh/authorized_keys"
-        - name: Normalize Kairos boot entry
-          commands:
-            - 'sh -c "if kairos-agent state | grep -q \"^boot: recovery_boot\" && [ ! -e /oem/kanadome-cos-boot-normalized ]; then touch /oem/kanadome-cos-boot-normalized; kairos-agent bootentry --select cos; reboot; fi"'
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume

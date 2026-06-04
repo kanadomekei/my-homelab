@@ -56,15 +56,6 @@ Argo CD currently has pruning disabled for this app. After this PR is merged,
 delete any old live resources once the app has reconciled to the new Git
 revision.
 
-Manual cleanup command for Kairos direct KubeVirt VMs:
-
-\`\`\`bash
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n ${NAMESPACE} delete vm vm-instance-${NAME} --ignore-not-found
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n ${NAMESPACE} delete svc ${NAME}-tailscale --ignore-not-found
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n ${NAMESPACE} delete datavolume vm-disk-${NAME}-root --ignore-not-found
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl -n ${NAMESPACE} delete secret vm-instance-${NAME}-cloud-init vm-instance-${NAME}-ssh-keys --ignore-not-found
-\`\`\`
-
 ## Verify After Merge
 
 \`\`\`bash

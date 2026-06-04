@@ -200,7 +200,6 @@ jobs:
         with:
           name: kairos-${{ inputs.image_name }}-${{ inputs.image_version }}
           path: |
-            ${{ steps.build.outputs.KAIROS_QCOW2_PATH }}
             ${{ steps.build.outputs.KAIROS_OUTPUT_DIR }}/SHA256SUMS
 
       - name: Create catalog pull request

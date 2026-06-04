@@ -115,6 +115,9 @@ AuroraBoot
   -> open PR with image catalog entry, channel, and retention metadata
 ```
 
+The qcow2 object is stored in Garage only. The GitHub workflow artifact keeps
+`SHA256SUMS` for quick inspection, but does not upload the qcow2 again.
+
 Default build location:
 
 ```text

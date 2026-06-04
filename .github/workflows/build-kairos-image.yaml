@@ -274,8 +274,34 @@ jobs:
           git add home-server/images/kairos/catalog
           git commit -m "Add Kairos image ${IMAGE_NAME} ${IMAGE_VERSION}"
           git push origin "$BRANCH"
-          gh pr create \
-            --title "Add Kairos image ${IMAGE_NAME} ${IMAGE_VERSION}" \
-            --body-file "$PR_BODY" \
-            --base "${GITHUB_REF_NAME}" \
-            --head "$BRANCH"
+          BRANCH="$BRANCH" PR_BODY="$PR_BODY" python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          branch = os.environ["BRANCH"]
+          title = f"Add Kairos image {os.environ['IMAGE_NAME']} {os.environ['IMAGE_VERSION']}"
+          with open(os.environ["PR_BODY"], encoding="utf-8") as body_file:
+              body = body_file.read()
+
+          payload = json.dumps({
+              "title": title,
+              "head": branch,
+              "base": os.environ["GITHUB_REF_NAME"],
+              "body": body,
+          }).encode()
+          request = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/pulls",
+              data=payload,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          with urllib.request.urlopen(request) as response:
+              result = json.load(response)
+          print(result["html_url"])
+          PY

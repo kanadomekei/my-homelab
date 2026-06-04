@@ -3,4 +3,3 @@ kind: Kustomization
 
 resources:
   - generated/kairos-internal-01.yaml
-  - generated/test-ubuntu-kairos-01.yaml

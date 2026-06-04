@@ -17,3 +17,5 @@ resources:
   - gitops/knative
   - gitops/garage
   - secrets/garage
+  - gitops/actions-runner
+  - secrets/actions-runner

@@ -317,8 +317,8 @@ kairos:
 ```
 
 Docker archive upgrade is also supported, but the VM needs enough writable
-space for the archive. The current 10Gi PoC disk only has about 1.1Gi writable
-persistent space, so a 1.4Gi Docker archive cannot be copied into `/home`.
+space for the archive. The earlier 10Gi PoC disk only had about 1.1Gi writable
+persistent space, so a 1.4Gi Docker archive could not be copied into `/home`.
 
 ```bash
 docker build -t kairos-upgrade-poc:docker-archive .

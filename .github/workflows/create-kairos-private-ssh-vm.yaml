@@ -70,7 +70,7 @@ on:
       disk_size:
         description: Root disk size
         required: true
-        default: 10Gi
+        default: 20Gi
         type: string
       tailscale_hostname:
         description: Tailscale hostname. Defaults to VM name.

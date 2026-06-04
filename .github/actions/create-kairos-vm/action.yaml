@@ -51,7 +51,7 @@ inputs:
   disk_size:
     description: VM root disk size.
     required: true
-    default: 10Gi
+    default: 20Gi
   tailscale_hostname:
     description: Tailscale hostname.
     required: false

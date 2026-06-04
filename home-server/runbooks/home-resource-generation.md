@@ -151,7 +151,7 @@ Inputs:
 | `image_url` | `https://garage...qcow2` | Optional override. Usually leave blank. |
 | `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
 | `memory` | `2Gi` | Explicit memory request. |
-| `disk_size` | `10Gi` | DataVolume/PVC size. Must fit the image. |
+| `disk_size` | `20Gi` | DataVolume/PVC size. Must fit the image and leave writable space for updates. |
 | `tailscale_hostname` | `kairos-dev-01` | Defaults to `name`. |
 | `backup_enabled` | `false` | Lifecycle label only for now. |
 | `run_strategy` | `Always` | KubeVirt run strategy. |

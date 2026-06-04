@@ -25,7 +25,7 @@ spec:
     storageClassName: replicated
     resources:
       requests:
-        storage: 10Gi
+        storage: 20Gi
 ---
 apiVersion: kubevirt.io/v1
 kind: VirtualMachine

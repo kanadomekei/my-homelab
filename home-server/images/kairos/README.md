@@ -60,3 +60,15 @@ experimental  keep PoC images briefly; suggested retention_days=30
 
 Use the `Prune Kairos images` workflow to find expired catalog entries. It runs
 in dry-run mode by default.
+
+Use the `Promote Kairos image` workflow after validating a candidate image. It
+opens a pull request that updates only catalog lifecycle metadata:
+
+```text
+channel
+retention.days
+retention.deleteAfter
+```
+
+The current in-cluster build PoC is documented in `k8s-build/`. It is not
+GitOps-applied and should be run only as an explicit operator experiment.

@@ -1,0 +1,96 @@
+name: Promote Kairos image
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_name:
+        description: Kairos image name
+        required: true
+        default: ubuntu
+        type: string
+      image_version:
+        description: Kairos image version from the catalog
+        required: true
+        type: string
+      image_channel:
+        description: Target lifecycle channel
+        required: true
+        default: stable
+        type: choice
+        options:
+          - stable
+          - candidate
+          - experimental
+      retention_days:
+        description: Optional retention days. Empty uses channel default; 0 means never delete.
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Promote catalog entry
+        env:
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          IMAGE_CHANNEL: ${{ inputs.image_channel }}
+          RETENTION_DAYS: ${{ inputs.retention_days }}
+        run: bash home-server/scripts/promote-kairos-image.sh
+
+      - name: Create pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          IMAGE_CHANNEL: ${{ inputs.image_channel }}
+          RETENTION_DAYS: ${{ inputs.retention_days }}
+        run: |
+          set -euo pipefail
+          safe_version="$(printf '%s' "${IMAGE_VERSION}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')"
+          branch="home-resource/promote-kairos-image-${IMAGE_NAME}-${safe_version}-${GITHUB_RUN_ID}"
+          pr_body="$(mktemp)"
+
+          cat >"$pr_body" <<EOF
+          ## Summary
+
+          Promote Kairos image \`${IMAGE_NAME} ${IMAGE_VERSION}\`.
+
+          ## New Lifecycle Settings
+
+          | Field | Value |
+          | --- | --- |
+          | Image name | \`${IMAGE_NAME}\` |
+          | Image version | \`${IMAGE_VERSION}\` |
+          | Channel | \`${IMAGE_CHANNEL}\` |
+          | Retention days | \`${RETENTION_DAYS:-channel default}\` |
+
+          ## Review Checklist
+
+          - [ ] The image has booted successfully in a validation VM.
+          - [ ] The catalog SHA256 matches the uploaded \`SHA256SUMS\`.
+          - [ ] No VM manifest uses a mutable \`latest\` object.
+          - [ ] Retention is appropriate for this lifecycle channel.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add home-server/images/kairos/catalog
+          git commit -m "Promote Kairos image ${IMAGE_NAME} ${IMAGE_VERSION} to ${IMAGE_CHANNEL}"
+          git push origin "$branch"
+          gh pr create \
+            --title "Promote Kairos image ${IMAGE_NAME} ${IMAGE_VERSION} to ${IMAGE_CHANNEL}" \
+            --body-file "$pr_body" \
+            --base "${GITHUB_REF_NAME}" \
+            --head "$branch"

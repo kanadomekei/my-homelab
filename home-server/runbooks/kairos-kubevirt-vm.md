@@ -158,13 +158,12 @@ Do not auto-fix this in cloud-init for now.
 Treat it as a first-boot normalization step.
 ```
 
-Manual normalization:
+Standard normalization:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519 kairos@<name>.taild5011b.ts.net \
-  'sudo kairos-agent bootentry --select cos && sudo reboot'
-
-ssh-keygen -f ~/.ssh/known_hosts -R <name>.taild5011b.ts.net
+HOST=<name>.taild5011b.ts.net \
+  SSH_KEY=~/.ssh/id_ed25519 \
+  bash home-server/scripts/normalize-kairos-first-boot.sh
 ```
 
 After reconnecting, verify:
@@ -242,6 +241,7 @@ The production-oriented build workflow is:
 home-server/scripts/build-kairos-image.sh
 home-server/scripts/upload-kairos-image.sh
 home-server/scripts/render-kairos-image-catalog.sh
+home-server/scripts/promote-kairos-image.sh
 home-server/scripts/prune-kairos-images.sh
 ```
 
@@ -278,6 +278,30 @@ Build execution options:
 | GitHub Actions self-hosted runner in K8s | Same workflow UI, but build/upload run in-cluster. | Recommended next step. |
 | Kubernetes Job | Direct K8s-native build job. | Good if GitHub Actions UI becomes less important. |
 | Argo Workflows / Tekton | Full K8s-native pipeline system. | Better later, once build requirements stabilize. |
+
+The non-applied Kubernetes Job PoC lives in:
+
+```text
+home-server/images/kairos/k8s-build/
+```
+
+Use it only as an operator-run experiment. It requires a privileged pod and
+uploads to:
+
+```text
+http://garage.garage.svc.cozy.local:3900
+```
+
+Promotion and pruning:
+
+```text
+Build Kairos image
+  -> catalog PR as candidate/experimental/stable
+  -> validation VM
+  -> Promote Kairos image PR
+  -> optional Prune Kairos images dry-run
+  -> explicit prune when expired objects are safe to delete
+```
 
 Security note: AuroraBoot disk builds usually need strong privileges such as
 `privileged` containers, Docker access, loop/qemu tooling, and enough temporary

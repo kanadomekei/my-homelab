@@ -45,6 +45,10 @@ Paths:
   home-server/apps/databases
   home-server/apps/storage
   home-server/apps/networking
-Prune: false
+Prune:
+  cozystack-apps-vm: true
+  cozystack-apps-databases: false
+  cozystack-apps-storage: false
+  cozystack-apps-networking: false
 Self-heal: true
 ```

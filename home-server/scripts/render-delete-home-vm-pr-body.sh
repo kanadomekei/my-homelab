@@ -52,9 +52,8 @@ delete_disk: ${DELETE_DISK}
 Current implementation stores VM and disk resources in the same generated
 manifest, so deleting this manifest removes the VM and its root disk from Git.
 
-Argo CD currently has pruning disabled for this app. After this PR is merged,
-delete any old live resources once the app has reconciled to the new Git
-revision.
+The VM Argo CD app has pruning enabled. After this PR is merged, Argo CD should
+delete the live resources that were managed by this generated manifest.
 
 ## Verify After Merge
 
@@ -62,7 +61,8 @@ revision.
 KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl get vmdisk,vminstance,vm,vmi,svc -n ${NAMESPACE} | grep ${NAME}
 \`\`\`
 
-The command should return no VM-related resources after Argo CD finishes syncing.
+The command should return no VM-related resources after Argo CD finishes syncing
+and pruning.
 
 ## Review Checklist
 

@@ -329,9 +329,9 @@ Delete VM workflow
   -> Argo CD reconciles the app
 ```
 
-Because pruning is currently disabled on the VM Argo CD app, deleting the
-manifest from Git does not automatically delete every live resource. After merge
-and sync, verify and remove old live resources if they remain.
+The VM Argo CD app has pruning enabled. After this PR is merged, Argo CD should
+remove the live VM, root disk, and related resources that were managed by the
+deleted manifest. Verify the resources are gone after sync finishes.
 
 ## UI Integration Later
 

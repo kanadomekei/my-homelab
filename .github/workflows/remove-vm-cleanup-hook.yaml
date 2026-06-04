@@ -1,0 +1,110 @@
+name: Remove VM cleanup hook
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: VM name whose cleanup hook should be removed
+        required: true
+        type: string
+  pull_request:
+    types:
+      - closed
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  remove-hook:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+       startsWith(github.event.pull_request.title, 'Delete VM '))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Resolve cleanup target
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_NAME: ${{ inputs.name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            name="${INPUT_NAME}"
+          else
+            marker="$(printf '%s\n' "${PR_BODY}" | grep -Eo 'home-resource-delete: name=[a-z0-9]([-a-z0-9]*[a-z0-9])? namespace=[a-z0-9]([-a-z0-9]*[a-z0-9])?' || true)"
+            if [[ -n "${marker}" ]]; then
+              name="$(printf '%s' "${marker}" | sed -E 's/.* name=([^ ]+) namespace=.*/\1/')"
+            else
+              name="${PR_TITLE#Delete VM }"
+            fi
+          fi
+
+          if [[ ! "${name}" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]]; then
+            echo "::error::VM name is not a Kubernetes-safe DNS label: ${name}"
+            exit 1
+          fi
+
+          echo "name=${name}" >>"$GITHUB_OUTPUT"
+
+      - name: Remove generated cleanup hook
+        id: remove
+        env:
+          NAME: ${{ steps.target.outputs.name }}
+        run: bash home-server/scripts/remove-vm-cleanup-hook-resource.sh
+
+      - name: Validate generated YAML
+        if: steps.remove.outputs.changed == 'true'
+        run: kubectl kustomize home-server/apps/vm >/tmp/vm.yaml
+
+      - name: Create cleanup hook removal pull request
+        if: steps.remove.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ steps.target.outputs.name }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          BRANCH="home-resource/remove-cleanup-hook-${NAME}-${GITHUB_RUN_ID}"
+          BODY="$(mktemp)"
+          cat >"$BODY" <<EOF
+          ## Summary
+
+          Remove the completed Argo CD cleanup hook manifest for \`${NAME}\`.
+
+          The hook is intentionally committed with a Delete VM pull request so
+          Argo CD can clean residual live resources after the VM manifest is
+          removed. After that hook has had a chance to run, this pull request
+          removes the hook manifest from Git.
+
+          ## Review
+
+          Before merging, confirm the Delete VM pull request has synced in Argo
+          CD and no matching live VM resources remain.
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add home-server/apps/vm
+          git commit -m "Remove cleanup hook ${NAME}"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "Remove cleanup hook ${NAME}" \
+            --body-file "$BODY" \
+            --base "${BASE_BRANCH}" \
+            --head "$BRANCH"

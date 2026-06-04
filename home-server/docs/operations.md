@@ -25,7 +25,7 @@ Use these URL and resource conventions:
 
 | Scope | URL pattern | Resource |
 | --- | --- | --- |
-| Public app | `xxx.kanadome.com` | Kubernetes `Ingress` |
+| Public app | `xxx.kanadome.com` | Traefik `IngressRoute` on `web` |
 | Private app | `xxx.internal.kanadome.com` | Traefik `IngressRoute` |
 | Knative app | `<service>-<namespace>.kanadome.com` | Knative `Service` |
 

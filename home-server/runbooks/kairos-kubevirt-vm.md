@@ -279,6 +279,12 @@ Build execution options:
 | Kubernetes Job | Direct K8s-native build job. | Good if GitHub Actions UI becomes less important. |
 | Argo Workflows / Tekton | Full K8s-native pipeline system. | Better later, once build requirements stabilize. |
 
+As of 2026-06-05, the `Build Kairos image` workflow can be pointed at a
+Kubernetes self-hosted runner by setting `run_location=k8s-self-hosted`,
+`runner_label=<in-cluster-runner-label>`, and `garage_endpoint_url=auto`. In
+that mode, upload uses the internal Garage Service URL while the catalog still
+records `https://garage.kanadome.com` as the public inspection URL.
+
 The non-applied Kubernetes Job PoC lives in:
 
 ```text

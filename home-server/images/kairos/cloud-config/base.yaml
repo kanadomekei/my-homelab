@@ -8,6 +8,9 @@ users:
 
 stages:
   boot:
+    - name: Fix local hostname resolution
+      commands:
+        - 'grep -qE "127\\.0\\.1\\.1[[:space:]]+kairos($|[[:space:]])" /etc/hosts || printf "%s\n" "127.0.1.1 kairos" >> /etc/hosts'
     - name: Enable SSH server
       commands:
         - systemctl enable --now sshd || systemctl enable --now ssh || true

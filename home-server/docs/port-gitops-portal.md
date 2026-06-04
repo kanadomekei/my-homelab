@@ -132,7 +132,7 @@ Generated resources:
 - `VMDisk`
 - `VMInstance`
 - Kubernetes `Service`
-- Kubernetes `Ingress`
+- Traefik `IngressRoute`
 
 Result:
 

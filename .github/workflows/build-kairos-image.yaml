@@ -34,9 +34,27 @@ on:
         default: "6000"
         type: string
       garage_endpoint_url:
-        description: Garage S3 endpoint URL
+        description: Garage upload endpoint URL. Use auto to select public or internal based on run_location.
+        required: true
+        default: auto
+        type: string
+      garage_public_endpoint_url:
+        description: Public Garage URL recorded in the catalog.
         required: true
         default: https://garage.kanadome.com
+        type: string
+      run_location:
+        description: Where the build runner is located.
+        required: true
+        default: github-hosted
+        type: choice
+        options:
+          - github-hosted
+          - k8s-self-hosted
+      runner_label:
+        description: GitHub Actions runner label. Use a K8s self-hosted runner label for k8s-self-hosted.
+        required: true
+        default: ubuntu-latest
         type: string
       garage_bucket:
         description: Garage bucket
@@ -72,10 +90,28 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner_label }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Resolve Garage endpoints
+        id: garage
+        env:
+          INPUT_ENDPOINT: ${{ inputs.garage_endpoint_url }}
+          RUN_LOCATION: ${{ inputs.run_location }}
+        run: |
+          set -euo pipefail
+          if [[ "${INPUT_ENDPOINT}" == "auto" ]]; then
+            if [[ "${RUN_LOCATION}" == "k8s-self-hosted" ]]; then
+              upload_endpoint="http://garage.garage.svc.cozy.local:3900"
+            else
+              upload_endpoint="https://garage.kanadome.com"
+            fi
+          else
+            upload_endpoint="${INPUT_ENDPOINT}"
+          fi
+          echo "upload_endpoint=${upload_endpoint}" >>"$GITHUB_OUTPUT"
 
       - name: Install build tools
         run: |
@@ -106,7 +142,8 @@ jobs:
           IMAGE_NAME: ${{ inputs.image_name }}
           IMAGE_VERSION: ${{ inputs.image_version }}
           OUTPUT_DIR: ${{ steps.build.outputs.KAIROS_OUTPUT_DIR }}
-          GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
+          GARAGE_ENDPOINT_URL: ${{ steps.garage.outputs.upload_endpoint }}
+          GARAGE_PUBLIC_ENDPOINT_URL: ${{ inputs.garage_public_endpoint_url }}
           GARAGE_BUCKET: ${{ inputs.garage_bucket }}
           GARAGE_REGION: ${{ inputs.garage_region }}
           AWS_ACCESS_KEY_ID: ${{ secrets.GARAGE_KAIROS_ACCESS_KEY_ID }}
@@ -124,7 +161,7 @@ jobs:
           SIZE_BYTES: ${{ steps.upload.outputs.KAIROS_SIZE_BYTES }}
           DISK_SIZE_MB: ${{ inputs.disk_size_mb }}
           DISK_STATE_SIZE_MB: ${{ inputs.disk_state_size_mb }}
-          GARAGE_ENDPOINT_URL: ${{ inputs.garage_endpoint_url }}
+          GARAGE_ENDPOINT_URL: ${{ inputs.garage_public_endpoint_url }}
           GARAGE_BUCKET: ${{ inputs.garage_bucket }}
           GARAGE_INTERNAL_IMPORT_ENDPOINT_URL: http://garage.garage.svc.cozy.local:3900
           IMAGE_CHANNEL: ${{ inputs.image_channel }}
@@ -155,6 +192,9 @@ jobs:
           IMAGE_CHANNEL: ${{ inputs.image_channel }}
           RETENTION_DAYS: ${{ inputs.retention_days }}
           GARAGE_BUCKET: ${{ inputs.garage_bucket }}
+          GARAGE_UPLOAD_ENDPOINT_URL: ${{ steps.garage.outputs.upload_endpoint }}
+          RUN_LOCATION: ${{ inputs.run_location }}
+          RUNNER_LABEL: ${{ inputs.runner_label }}
         run: |
           set -euo pipefail
           if [[ "${RETENTION_DAYS}" == "0" ]]; then
@@ -179,6 +219,9 @@ jobs:
           | Garage object key | \`${OBJECT_KEY}\` |
           | Garage URL | \`${OBJECT_URL}\` |
           | Internal import URL | \`${INTERNAL_IMPORT_URL}\` |
+          | Upload endpoint | \`${GARAGE_UPLOAD_ENDPOINT_URL}\` |
+          | Run location | \`${RUN_LOCATION}\` |
+          | Runner label | \`${RUNNER_LABEL}\` |
           | SHA256 | \`${SHA256}\` |
           | Size bytes | \`${SIZE_BYTES}\` |
           | Channel | \`${IMAGE_CHANNEL}\` |

@@ -3,5 +3,5 @@ kind: Kustomization
 
 resources:
   - cleanup-rbac.yaml
+  - generated/cleanup-kairos-sudo-check-01.yaml
   - generated/kairos-internal-01.yaml
-  - generated/kairos-sudo-check-01.yaml

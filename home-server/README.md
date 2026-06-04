@@ -20,10 +20,10 @@ Flux owns cluster infrastructure and shared platform services from this
 directory. Argo CD owns tenant/application resources under `apps/`.
 
 Do not manage the same Kubernetes object from both Flux and Argo CD. The VM app
-uses Argo CD pruning intentionally so the `Delete VM` workflows can remove VM
-and root disk resources after review and merge. Other persistent resource apps,
-such as databases and buckets, should keep `prune: false` unless deletion has
-been explicitly planned.
+uses Argo CD pruning, but Cozystack VM custom resources may still require
+explicit cleanup after a reviewed `Delete VM` pull request is merged. Other
+persistent resource apps, such as databases and buckets, should keep
+`prune: false` unless deletion has been explicitly planned.
 
 ## Layout
 

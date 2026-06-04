@@ -8,6 +8,7 @@ Argo CD.
 - `storage/`: Bucket and storage application resources.
 - `networking/`: Tenant networking resources and smoke tests.
 
-The VM app uses pruning intentionally so reviewed `Delete VM` pull requests
-remove generated VM and root disk resources. Keep destructive pruning disabled
-for other persistent resources unless deletion is intentional and documented.
+The VM app uses pruning, but Cozystack VM custom resources may still require
+explicit cleanup after reviewed `Delete VM` pull requests. Keep destructive
+pruning disabled for other persistent resources unless deletion is intentional
+and documented.

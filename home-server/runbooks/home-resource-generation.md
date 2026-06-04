@@ -329,9 +329,23 @@ Delete VM workflow
   -> Argo CD reconciles the app
 ```
 
-The VM Argo CD app has pruning enabled. After this PR is merged, Argo CD should
-remove the live VM, root disk, and related resources that were managed by the
-deleted manifest. Verify the resources are gone after sync finishes.
+The VM Argo CD app has pruning enabled, but Cozystack VM custom resources can
+remain as orphaned live resources after a manifest is removed from Git. Verify
+after sync and explicitly delete any remaining resources:
+
+```bash
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  kubectl delete vminstance <name> -n tenant-root --ignore-not-found
+
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  kubectl delete vmdisk <name>-root -n tenant-root --ignore-not-found
+
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  kubectl delete vm vm-instance-<name> -n tenant-root --ignore-not-found
+
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
+  kubectl delete svc vm-instance-<name> -n tenant-root --ignore-not-found
+```
 
 ## UI Integration Later
 

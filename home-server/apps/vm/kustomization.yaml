@@ -3,3 +3,4 @@ kind: Kustomization
 
 resources:
   - generated/kairos-internal-01.yaml
+  - generated/workflow-smoke-20260604140323.yaml

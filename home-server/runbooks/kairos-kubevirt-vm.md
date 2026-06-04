@@ -450,6 +450,76 @@ Candidate implementations:
 Do not remove the working `garage.kanadome.com` path until one internal-only
 import path has been tested with CDI and documented.
 
+## Internal Import Validation
+
+Validated on 2026-06-04:
+
+```text
+tenant-root DataVolume
+  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> Garage S3
+  -> CDI import
+  -> Succeeded 100%
+```
+
+Baseline without an additional egress policy:
+
+```text
+tenant-root pod -> http://garage.garage.svc.cozy.local:3900
+result: timeout
+```
+
+Temporary policy used for validation:
+
+```yaml
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-garage-import-egress
+  namespace: tenant-root
+spec:
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: garage
+            app.kubernetes.io/name: garage
+      toPorts:
+        - ports:
+            - port: "3900"
+              protocol: TCP
+```
+
+After this egress allow was present, a test DataVolume imported the current
+Ubuntu Kairos qcow2 successfully from:
+
+```text
+http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+```
+
+Important validation finding:
+
+```text
+Do not add a restrictive Garage-side ingress policy unless it also allows
+Garage-to-Garage traffic.
+```
+
+A temporary Garage namespace ingress policy that allowed only
+`tenant-root -> garage:3900` caused Garage to lose quorum because Garage pods
+also need to communicate with each other. The minimal successful validation path
+was tenant-root egress allow only, while leaving Garage namespace ingress
+unrestricted.
+
+Implementation note:
+
+- current VM catalog entries still use `https://garage.kanadome.com`;
+- the VM generator currently validates that image URLs use
+  `https://garage.kanadome.com/kairos-images/...`;
+- moving production VMs to internal-only import should introduce a separate
+  `internalImportURL` or change the DataVolume URL generation to use
+  `http://garage.garage.svc.cozy.local:3900/...` after the egress policy is
+  committed through GitOps.
+
 ## Upgrade Flow
 
 Preferred production-style flow is to upgrade from a reachable OCI image:

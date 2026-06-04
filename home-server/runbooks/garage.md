@@ -251,6 +251,48 @@ The intent is to avoid using Cloudflare Tunnel for private artifact movement.
 This keeps VM image import independent from public ingress and Cloudflare
 Tunnel availability.
 
+## Internal-Only Import Validation
+
+Validated on 2026-06-04:
+
+```text
+tenant-root pod -> garage.garage.svc.cozy.local:3900
+```
+
+Result before policy:
+
+```text
+timeout
+```
+
+Result after allowing `tenant-root` egress to Garage pods on TCP 3900:
+
+```text
+HTTP 403 from Garage without credentials
+CDI DataVolume import: Succeeded 100%
+```
+
+The successful CDI test used:
+
+```text
+http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+```
+
+Required permanent policy shape:
+
+```text
+namespace: tenant-root
+allow egress to:
+  namespace: garage
+  pods: app.kubernetes.io/name=garage
+  port: 3900/TCP
+```
+
+Do not add a restrictive Garage namespace ingress policy unless it also allows
+Garage pod-to-pod communication. A test policy that allowed only
+`tenant-root -> garage:3900` broke Garage quorum because Garage nodes also need
+to communicate with each other.
+
 Example:
 
 ```yaml

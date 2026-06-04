@@ -6,6 +6,8 @@ otherwise.
 - `status-check.md`: Quick cluster health checks.
 - `dev-shell.md`: Nix development shell and required CLI tools.
 - `access.md`: Current service URLs and credential retrieval commands.
+- `branch-pr-workflow.md`: Branch naming, PR review, merge, and generated
+  resource workflow rules.
 - `gitops.md`: Flux sync and ownership.
 - `argocd.md`: Argo CD access and app boundary.
 - `dashboard.md`: Cozystack dashboard access.

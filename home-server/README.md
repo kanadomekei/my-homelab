@@ -11,6 +11,7 @@ Cozystack cluster.
 - Daily operations: `docs/operations.md`
 - Recovery/reinstall notes: `docs/recovery.md`
 - Runbook index: `runbooks/README.md`
+- Branch and PR workflow: `runbooks/branch-pr-workflow.md`
 - Secret handling: `runbooks/secrets.md`
 - Development shell: `runbooks/dev-shell.md`
 

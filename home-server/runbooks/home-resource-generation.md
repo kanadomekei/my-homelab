@@ -122,6 +122,37 @@ AuroraBoot
   -> open PR with image catalog entry, channel, and retention metadata
 ```
 
+Current build location:
+
+```text
+GitHub-hosted runner
+```
+
+This is convenient, but it means image upload uses the public Garage URL:
+
+```text
+https://garage.kanadome.com
+```
+
+Target build location:
+
+```text
+Kubernetes self-hosted GitHub Actions runner
+```
+
+With a K8s-hosted runner, the same `Build Kairos image` button can stay in
+GitHub Actions, but the build pod can upload directly to Garage through the
+internal Service URL:
+
+```text
+http://garage.garage.svc.cozy.local:3900
+```
+
+This keeps the current review flow while removing Cloudflare from the image
+build/upload path. Do not move this to general-purpose cluster nodes without
+isolation; AuroraBoot builds should run in a dedicated builder namespace and,
+ideally, on dedicated nodes.
+
 Default output URL shape:
 
 ```text

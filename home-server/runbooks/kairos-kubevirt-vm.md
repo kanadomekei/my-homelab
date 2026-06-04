@@ -245,6 +245,46 @@ home-server/scripts/render-kairos-image-catalog.sh
 home-server/scripts/prune-kairos-images.sh
 ```
 
+Current execution location:
+
+```text
+GitHub-hosted Actions runner
+  -> AuroraBoot
+  -> qcow2 build
+  -> upload through https://garage.kanadome.com
+  -> catalog PR
+```
+
+Preferred future direction:
+
+```text
+Kubernetes-hosted builder
+  -> AuroraBoot
+  -> qcow2 build
+  -> upload through http://garage.garage.svc.cozy.local:3900
+  -> catalog PR
+```
+
+The recommended migration path is to first run the existing GitHub Actions
+workflow on a self-hosted runner inside Kubernetes. This keeps the current
+GitHub Actions button UI and PR creation flow while moving the heavy build and
+Garage upload into the cluster.
+
+Build execution options:
+
+| Option | Summary | Fit |
+| --- | --- | --- |
+| GitHub-hosted runner | Current setup. Simple, but upload reaches Garage through the public URL. | Good for early validation. |
+| GitHub Actions self-hosted runner in K8s | Same workflow UI, but build/upload run in-cluster. | Recommended next step. |
+| Kubernetes Job | Direct K8s-native build job. | Good if GitHub Actions UI becomes less important. |
+| Argo Workflows / Tekton | Full K8s-native pipeline system. | Better later, once build requirements stabilize. |
+
+Security note: AuroraBoot disk builds usually need strong privileges such as
+`privileged` containers, Docker access, loop/qemu tooling, and enough temporary
+disk space. Treat the builder as a high-trust workload. Prefer a dedicated
+namespace, dedicated ServiceAccount, and eventually dedicated/tainted nodes for
+builder pods.
+
 The base cloud-config is:
 
 ```text

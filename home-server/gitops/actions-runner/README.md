@@ -29,6 +29,9 @@ running AuroraBoot. This avoids ARC `containerMode: dind`, which generated a
 sidecar-style init container that was rejected by this cluster's Kubernetes API
 during validation.
 
+Keep the runner container command as `/home/runner/run.sh`; without it the
+custom runner container exits before accepting a GitHub Actions job.
+
 Keep `maxRunners: 1` unless there is a dedicated builder node pool.
 
 Authentication comes from the SOPS-managed Secret:

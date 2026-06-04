@@ -1,0 +1,225 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vm-instance-kairos-lifecycle-01-ssh-keys
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: lifecycle-test
+    kanadome.com/expires-at: "2026-06-07"
+    kanadome.com/exposure: private-ssh
+    kanadome.com/vm-runtime: kubevirt-direct
+    kanadome.com/os-family: kairos
+    kanadome.com/image-name: ubuntu
+    kanadome.com/image-version: "24.04-v3.7.2-home.1"
+    kanadome.com/backup: "false"
+  annotations:
+    kanadome.com/image-object-key: "kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-url: "https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-internal-import-url: "http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-sha256: "f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14"
+    kanadome.com/image-catalog: "home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml"
+type: Opaque
+stringData:
+  key0: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vm-instance-kairos-lifecycle-01-cloud-init
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: lifecycle-test
+    kanadome.com/expires-at: "2026-06-07"
+    kanadome.com/exposure: private-ssh
+    kanadome.com/vm-runtime: kubevirt-direct
+    kanadome.com/os-family: kairos
+    kanadome.com/image-name: ubuntu
+    kanadome.com/image-version: "24.04-v3.7.2-home.1"
+    kanadome.com/backup: "false"
+  annotations:
+    kanadome.com/image-object-key: "kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-url: "https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-internal-import-url: "http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-sha256: "f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14"
+    kanadome.com/image-catalog: "home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml"
+type: Opaque
+stringData:
+  userdata: |
+    #cloud-config
+    ssh_authorized_keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com"
+    users:
+      - name: kairos
+        groups:
+          - admin
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        ssh_authorized_keys:
+          - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com"
+    stages:
+      boot:
+        - name: Install kairos SSH authorized key
+          commands:
+            - "install -d -m 700 -o kairos -g kairos /home/kairos/.ssh"
+            - 'printf "%s\n" "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com" > /home/kairos/.ssh/authorized_keys'
+            - "chown kairos:kairos /home/kairos/.ssh/authorized_keys"
+            - "chmod 600 /home/kairos/.ssh/authorized_keys"
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: vm-disk-kairos-lifecycle-01-root
+  namespace: tenant-root
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    kanadome.com/image-object-key: "kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-url: "https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-internal-import-url: "http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-sha256: "f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14"
+    kanadome.com/image-catalog: "home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml"
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: lifecycle-test
+    kanadome.com/expires-at: "2026-06-07"
+    kanadome.com/exposure: private-ssh
+    kanadome.com/vm-runtime: kubevirt-direct
+    kanadome.com/os-family: kairos
+    kanadome.com/image-name: ubuntu
+    kanadome.com/image-version: "24.04-v3.7.2-home.1"
+    kanadome.com/backup: "false"
+spec:
+  contentType: kubevirt
+  source:
+    s3:
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+      secretRef: garage-kairos-cdi-s3-credentials
+  storage:
+    storageClassName: replicated
+    resources:
+      requests:
+        storage: 20Gi
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: vm-instance-kairos-lifecycle-01
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: lifecycle-test
+    kanadome.com/expires-at: "2026-06-07"
+    kanadome.com/exposure: private-ssh
+    kanadome.com/vm-runtime: kubevirt-direct
+    kanadome.com/os-family: kairos
+    kanadome.com/image-name: ubuntu
+    kanadome.com/image-version: "24.04-v3.7.2-home.1"
+    kanadome.com/backup: "false"
+  annotations:
+    kanadome.com/image-object-key: "kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-url: "https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-internal-import-url: "http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-sha256: "f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14"
+    kanadome.com/image-catalog: "home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml"
+spec:
+  runStrategy: Always
+  template:
+    metadata:
+      annotations:
+        kubevirt.io/allow-pod-bridge-network-live-migration: "true"
+      labels:
+        app.kubernetes.io/instance: vm-instance-kairos-lifecycle-01
+        app.kubernetes.io/name: vm-instance
+        kanadome.com/managed-by: home-platform
+        kanadome.com/owner: keita
+        kanadome.com/purpose: lifecycle-test
+        kanadome.com/expires-at: "2026-06-07"
+        kanadome.com/exposure: private-ssh
+        kanadome.com/vm-runtime: kubevirt-direct
+        kanadome.com/os-family: kairos
+        kanadome.com/image-name: ubuntu
+        kanadome.com/image-version: "24.04-v3.7.2-home.1"
+        kanadome.com/backup: "false"
+    spec:
+      architecture: amd64
+      accessCredentials:
+        - sshPublicKey:
+            propagationMethod:
+              noCloud: {}
+            source:
+              secret:
+                secretName: vm-instance-kairos-lifecycle-01-ssh-keys
+      domain:
+        machine:
+          type: q35
+        firmware:
+          bootloader:
+            efi:
+              secureBoot: false
+        cpu:
+          cores: 2
+        resources:
+          requests:
+            memory: 2Gi
+        devices:
+          disks:
+            - bootOrder: 1
+              disk:
+                bus: virtio
+              name: disk-kairos-lifecycle-01-root
+            - disk: {}
+              name: cloudinitdisk
+          interfaces:
+            - bridge: {}
+              name: default
+      networks:
+        - name: default
+          pod: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: disk-kairos-lifecycle-01-root
+          dataVolume:
+            name: vm-disk-kairos-lifecycle-01-root
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: vm-instance-kairos-lifecycle-01-cloud-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kairos-lifecycle-01-tailscale
+  namespace: tenant-root
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/owner: keita
+    kanadome.com/purpose: lifecycle-test
+    kanadome.com/expires-at: "2026-06-07"
+    kanadome.com/exposure: private-ssh
+    kanadome.com/vm-runtime: kubevirt-direct
+    kanadome.com/os-family: kairos
+    kanadome.com/image-name: ubuntu
+    kanadome.com/image-version: "24.04-v3.7.2-home.1"
+    kanadome.com/backup: "false"
+  annotations:
+    kanadome.com/image-object-key: "kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-url: "https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-internal-import-url: "http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2"
+    kanadome.com/image-sha256: "f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14"
+    kanadome.com/image-catalog: "home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml"
+    tailscale.com/hostname: kairos-lifecycle-01
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector:
+    app.kubernetes.io/instance: vm-instance-kairos-lifecycle-01
+    app.kubernetes.io/name: vm-instance
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22
+      protocol: TCP

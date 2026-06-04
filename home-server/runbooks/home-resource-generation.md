@@ -377,8 +377,23 @@ HOME_CLUSTER_KUBECONFIG_B64
 ```
 
 The value should be a base64-encoded kubeconfig that can reach the home cluster.
-If the secret is not configured, the workflow skips cluster cleanup and emits a
-warning. In that case, run locally:
+The current kubeconfig points at the private API server:
+
+```text
+https://192.168.11.10:6443
+```
+
+That address is not reachable from a normal GitHub-hosted runner. For automatic
+cleanup, configure a GitHub Actions self-hosted runner inside the home network
+and set this repository variable:
+
+```text
+HOME_CLUSTER_RUNNER_LABEL=<self-hosted runner label>
+```
+
+If the secret is not configured, or the selected runner cannot reach the API
+server, the workflow skips cluster cleanup and emits a warning. In that case,
+run locally:
 
 ```bash
 NAME=<vm-name> NAMESPACE=tenant-root DRY_RUN=true \

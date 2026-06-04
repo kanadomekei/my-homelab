@@ -59,6 +59,10 @@ remain as orphaned live resources after this PR is merged. The
 \`Cleanup deleted VM live resources\` workflow runs after merged
 \`Delete VM ...\` pull requests when \`HOME_CLUSTER_KUBECONFIG_B64\` is
 configured. If that secret is not configured, run the cleanup script locally.
+The default kubeconfig points at the private API server
+\`https://192.168.11.10:6443\`, so GitHub-hosted runners cannot reach it. For
+automatic cleanup from GitHub Actions, set repository variable
+\`HOME_CLUSTER_RUNNER_LABEL\` to a self-hosted runner inside the home network.
 
 ## Verify After Merge
 

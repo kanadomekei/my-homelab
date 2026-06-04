@@ -36,13 +36,13 @@ spec:
     controllerServiceAccount:
       namespace: actions-runner-system
       name: arc-gha-rs-controller
-    containerMode:
-      type: dind
     template:
       spec:
         containers:
           - name: runner
             image: ghcr.io/actions/actions-runner:latest
+            securityContext:
+              privileged: true
             resources:
               requests:
                 cpu: "2"
@@ -52,3 +52,17 @@ spec:
                 cpu: "8"
                 memory: 10Gi
                 ephemeral-storage: 80Gi
+            volumeMounts:
+              - name: runner-work
+                mountPath: /home/runner/_work
+              - name: docker-graph
+                mountPath: /var/lib/docker
+              - name: docker-run
+                mountPath: /var/run
+        volumes:
+          - name: runner-work
+            emptyDir: {}
+          - name: docker-graph
+            emptyDir: {}
+          - name: docker-run
+            emptyDir: {}

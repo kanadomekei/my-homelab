@@ -24,9 +24,12 @@ Garage through:
 http://garage.garage.svc.cozy.local:3900
 ```
 
-The runner uses ARC `dind` container mode because AuroraBoot requires Docker and
-privileged image-build behavior. Keep `maxRunners: 1` unless there is a
-dedicated builder node pool.
+The runner pod is privileged and starts `dockerd` from the workflow before
+running AuroraBoot. This avoids ARC `containerMode: dind`, which generated a
+sidecar-style init container that was rejected by this cluster's Kubernetes API
+during validation.
+
+Keep `maxRunners: 1` unless there is a dedicated builder node pool.
 
 Authentication comes from the SOPS-managed Secret:
 

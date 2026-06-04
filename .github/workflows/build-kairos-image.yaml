@@ -118,12 +118,37 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y qemu-utils unzip
+          if ! command -v docker >/dev/null; then
+            sudo apt-get install -y docker.io
+          fi
           if ! command -v aws >/dev/null; then
             curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
             unzip -q /tmp/awscliv2.zip -d /tmp
             sudo /tmp/aws/install
           fi
           aws --version
+
+      - name: Start Docker daemon
+        env:
+          RUN_LOCATION: ${{ inputs.run_location }}
+        run: |
+          set -euo pipefail
+          if docker info >/dev/null 2>&1; then
+            exit 0
+          fi
+          if [[ "${RUN_LOCATION}" != "k8s-self-hosted" ]]; then
+            echo "Docker is not available on a non-K8s runner" >&2
+            exit 1
+          fi
+          sudo dockerd --host=unix:///var/run/docker.sock >/tmp/dockerd.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if docker info >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/dockerd.log >&2
+          exit 1
 
       - name: Build qcow2 with AuroraBoot
         id: build

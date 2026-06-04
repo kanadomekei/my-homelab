@@ -160,6 +160,11 @@ namespace:    actions-runner
 controller:   actions-runner-system
 ```
 
+The `kairos-k8s` runner pod is privileged and the workflow starts `dockerd`
+inside the runner before AuroraBoot runs. ARC `containerMode: dind` is avoided
+because it creates a sidecar-style init container that was rejected by this
+cluster's Kubernetes API during validation.
+
 Default output URL shape:
 
 ```text

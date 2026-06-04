@@ -285,27 +285,14 @@ it is no longer the primary artifact location in this design.
 
 ## Upgrade Flow
 
-Build a Kairos-derived image and export it as a Docker archive:
-
-```bash
-docker build -t kairos-upgrade-poc:docker-archive .
-docker save kairos-upgrade-poc:docker-archive -o kairos-upgrade-poc.docker.tar
-```
-
-Copy the archive to the VM:
-
-```bash
-scp kairos-upgrade-poc.docker.tar kairos@<vm>.taild5011b.ts.net:/home/kairos/
-```
-
-Upgrade from the archive:
+Preferred production-style flow is to upgrade from a reachable OCI image:
 
 ```bash
 ssh kairos@<vm>.taild5011b.ts.net \
-  'sudo kairos-agent upgrade --source ocifile:/home/kairos/kairos-upgrade-poc.docker.tar'
+  'sudo kairos-agent upgrade --source oci:quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2'
 ```
 
-Select the active boot entry for the next boot:
+Then select the active boot entry for the next boot:
 
 ```bash
 ssh kairos@<vm>.taild5011b.ts.net \
@@ -316,14 +303,54 @@ Reboot and verify:
 
 ```bash
 ssh kairos@<vm>.taild5011b.ts.net 'sudo reboot'
-ssh kairos@<vm>.taild5011b.ts.net 'sudo kairos-agent state | sed -n "/^boot:/p"'
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent state | sed -n "/^boot:/p;/kairos:/,/^[^ ]/p"'
 ```
 
 Expected:
 
 ```text
 boot: active_boot
+kairos:
+    flavor: ubuntu
+    version: <target-version>
 ```
+
+Docker archive upgrade is also supported, but the VM needs enough writable
+space for the archive. The current 10Gi PoC disk only has about 1.1Gi writable
+persistent space, so a 1.4Gi Docker archive cannot be copied into `/home`.
+
+```bash
+docker build -t kairos-upgrade-poc:docker-archive .
+docker save kairos-upgrade-poc:docker-archive -o kairos-upgrade-poc.docker.tar
+scp kairos-upgrade-poc.docker.tar kairos@<vm>.taild5011b.ts.net:/home/kairos/
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent upgrade --source ocifile:/home/kairos/kairos-upgrade-poc.docker.tar'
+```
+
+For archive-based testing, either increase the VM disk size or provide the
+archive through a reachable OCI registry/object store path instead of copying it
+into `/home`.
+
+## Verified Upgrade / Rollback Result
+
+Verified on `test-ubuntu-kairos-01`:
+
+```text
+initial:
+  boot: active_boot
+  kairos.version: v3.7.2
+
+upgrade command:
+  sudo kairos-agent upgrade --source oci:quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.1
+
+after reboot:
+  boot: active_boot
+  kairos.version: v3.7.1
+```
+
+The upgrade process moved the previous active image to `passive.img` and placed
+the new image at `active.img`.
 
 ## Rollback Flow
 
@@ -347,8 +374,31 @@ Expected:
 boot: passive_boot
 ```
 
-After verifying rollback, select `cos` again if the VM should return to the
-upgraded active image.
+Verified rollback result:
+
+```text
+after fallback reboot:
+  boot: passive_boot
+  kairos.version: v3.7.2
+```
+
+After verifying rollback, restore the desired active image before leaving the VM
+in service:
+
+```bash
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent upgrade --source oci:quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2'
+ssh kairos@<vm>.taild5011b.ts.net \
+  'sudo kairos-agent bootentry --select cos && sudo reboot'
+```
+
+Final verified state for `test-ubuntu-kairos-01`:
+
+```text
+boot: active_boot
+kairos.version: v3.7.2
+next_entry:
+```
 
 ## Option Comparison
 
@@ -400,5 +450,3 @@ can be added later.
 
 - Decide whether Kairos VMs should use only private SSH or also private/public
   HTTP templates.
-- Validate a production-style `kairos-agent upgrade` and rollback flow on the
-  Ubuntu standard VM.

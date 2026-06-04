@@ -47,8 +47,8 @@ The Cloudflare Tunnel has a wildcard public hostname route:
 ```
 
 Because of this wildcard route, adding a new public application normally does
-not require changing Cloudflare. Add a Kubernetes `Ingress` with
-`ingressClassName: traefik` and a `*.kanadome.com` host instead.
+not require changing Cloudflare. Add a Traefik `IngressRoute` on the `web`
+entryPoint with a `*.kanadome.com` host instead.
 
 ## Application Exposure Rules
 
@@ -56,7 +56,7 @@ Use these rules for new application endpoints:
 
 | Application type | URL pattern | Kubernetes resource |
 | --- | --- | --- |
-| Public normal app | `xxx.kanadome.com` | `networking.k8s.io/Ingress` |
+| Public normal app | `xxx.kanadome.com` | Traefik `IngressRoute` on `web` |
 | Private normal app | `xxx.internal.kanadome.com` | Traefik `IngressRoute` |
 | Public Knative app | `<service>-<namespace>.kanadome.com` | Knative `Service` |
 
@@ -163,19 +163,33 @@ Wildcard route check:
 
 ```bash
 HOST="auto-check-$(date +%s).kanadome.com"
-kubectl create ingress public-auto-check -n tenant-root \
-  --class=traefik \
-  --rule="$HOST/*=home-lab-status:80"
+cat <<EOF | kubectl apply -f -
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: public-auto-check
+  namespace: tenant-root
+spec:
+  ingressClassName: traefik
+  entryPoints:
+    - web
+  routes:
+    - match: Host(\`${HOST}\`)
+      kind: Rule
+      services:
+        - name: home-lab-status
+          port: 80
+EOF
 curl -I "https://$HOST"
-kubectl delete ingress -n tenant-root public-auto-check
+kubectl delete ingressroute -n tenant-root public-auto-check
 ```
 
 Expected result:
 
 ```text
-Before creating the Ingress: 404
-After creating the Ingress: 200
-After deleting the Ingress: 404
+Before creating the IngressRoute: 404
+After creating the IngressRoute: 200
+After deleting the IngressRoute: 404
 ```
 
 ## Adding Applications

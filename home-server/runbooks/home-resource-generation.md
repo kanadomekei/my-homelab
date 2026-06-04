@@ -81,7 +81,7 @@ Supported resource kinds:
 | --- | --- |
 | `vm-private-ssh` | `VMDisk`, `VMInstance`, Tailscale `Service` |
 | `vm-private-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
-| `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Kubernetes `Ingress` |
+| `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
 | `kairos-private-ssh` | `Secret`, `DataVolume`, `VirtualMachine`, Tailscale `Service` |
 
 Kairos immutable VMs use a separate workflow and direct KubeVirt manifests
@@ -115,7 +115,7 @@ AuroraBoot
   -> open PR with image catalog entry, channel, and retention metadata
 ```
 
-Current build location:
+Default build location:
 
 ```text
 GitHub-hosted runner
@@ -127,7 +127,7 @@ This is convenient, but it means image upload uses the public Garage URL:
 https://garage.kanadome.com
 ```
 
-Target build location:
+Production target build location:
 
 ```text
 Kubernetes self-hosted GitHub Actions runner
@@ -145,6 +145,18 @@ This keeps the current review flow while removing Cloudflare from the image
 build/upload path. Do not move this to general-purpose cluster nodes without
 isolation; AuroraBoot builds should run in a dedicated builder namespace and,
 ideally, on dedicated nodes.
+
+The workflow supports both locations:
+
+| Input | GitHub-hosted value | K8s self-hosted value |
+| --- | --- | --- |
+| `run_location` | `github-hosted` | `k8s-self-hosted` |
+| `runner_label` | `ubuntu-latest` | label for the in-cluster self-hosted runner |
+| `garage_endpoint_url` | `auto` or `https://garage.kanadome.com` | `auto` or `http://garage.garage.svc.cozy.local:3900` |
+
+When `run_location=k8s-self-hosted` and `garage_endpoint_url=auto`, the workflow
+uploads to Garage through the internal Service URL. The catalog still records
+the public Garage URL separately for operator inspection.
 
 Default output URL shape:
 
@@ -363,6 +375,8 @@ Delete VM workflow
   -> review and merge
   -> Argo CD reconciles the app
   -> Argo CD PostSync cleanup Job runs inside tenant-root
+  -> Remove VM cleanup hook workflow opens a follow-up PR
+  -> merge the follow-up PR after confirming no live VM resources remain
 ```
 
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources can
@@ -379,6 +393,11 @@ cleanup-<name> Job
 This avoids relying on GitHub-hosted runners reaching the private Kubernetes API
 server. The API egress label is required because `tenant-root` uses Cozystack
 Cilium policy isolation; without it, hook pods cannot reach the Kubernetes API.
+
+The `Remove VM cleanup hook` workflow removes the generated cleanup hook file
+from Git after a delete PR is merged. It opens a follow-up PR instead of
+modifying `main` directly. Review that PR only after Argo CD has synced the
+delete PR and the cleanup Job has removed residual live resources.
 
 The secondary external cleanup workflow remains available for manual checks or
 future self-hosted runner use:

@@ -171,8 +171,8 @@ fi
 if [[ "$RESOURCE_KIND" == "vm-public-http" ]]; then
   cat >>"$FILE" <<EOF
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
 metadata:
   name: ${NAME}-public
   namespace: ${NAMESPACE}
@@ -180,17 +180,14 @@ metadata:
 ${labels}
 spec:
   ingressClassName: traefik
-  rules:
-    - host: ${HOST}
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: ${NAME}-http
-                port:
-                  number: 80
+  entryPoints:
+    - web
+  routes:
+    - match: Host(\`${HOST}\`)
+      kind: Rule
+      services:
+        - name: ${NAME}-http
+          port: 80
 EOF
 fi
 
@@ -201,9 +198,11 @@ if [[ "$RESOURCE_KIND" == vm-* ]]; then
     echo
     mapfile -t resources < <(find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort)
     if [[ "${#resources[@]}" -eq 0 ]]; then
-      echo "resources: []"
+      echo "resources:"
+      echo "  - cleanup-rbac.yaml"
     else
       echo "resources:"
+      echo "  - cleanup-rbac.yaml"
       printf '%s\n' "${resources[@]}"
     fi
   } > home-server/apps/vm/kustomization.yaml

@@ -23,9 +23,9 @@ Cloudflare already has a wildcard Tunnel route:
 
 After creating the Ingress, no Cloudflare change is normally required.
 
-Use Kubernetes `Ingress` for normal public apps. Use Knative `Service` for
-Knative apps. Do not create per-app Cloudflare Tunnel routes unless the wildcard
-route is intentionally being bypassed.
+Use Traefik `IngressRoute` on the `web` entryPoint for normal public apps. Use
+Knative `Service` for Knative apps. Do not create per-app Cloudflare Tunnel
+routes unless the wildcard route is intentionally being bypassed.
 
 ## Private Application
 

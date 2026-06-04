@@ -144,6 +144,9 @@ stringData:
           - "${SSH_PUBLIC_KEY}"
     stages:
       boot:
+        - name: Fix local hostname resolution
+          commands:
+            - 'grep -qE "127\\.0\\.1\\.1[[:space:]]+kairos($|[[:space:]])" /etc/hosts || printf "%s\n" "127.0.1.1 kairos" >> /etc/hosts'
         - name: Install kairos SSH authorized key
           commands:
             - "install -d -m 700 -o kairos -g kairos /home/kairos/.ssh"
@@ -265,10 +268,9 @@ EOF
   echo "kind: Kustomization"
   echo
   mapfile -t resources < <(find home-server/apps/vm/generated -maxdepth 1 -name '*.yaml' -printf '  - generated/%f\n' | sort)
-  if [[ "${#resources[@]}" -eq 0 ]]; then
-    echo "resources: []"
-  else
-    echo "resources:"
+  echo "resources:"
+  echo "  - cleanup-rbac.yaml"
+  if [[ "${#resources[@]}" -gt 0 ]]; then
     printf '%s\n' "${resources[@]}"
   fi
 } > home-server/apps/vm/kustomization.yaml

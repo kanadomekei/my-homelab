@@ -9,6 +9,7 @@ IMAGE_NAME="${IMAGE_NAME:-ubuntu}"
 IMAGE_VERSION="${IMAGE_VERSION:-}"
 OUTPUT_DIR="${OUTPUT_DIR:-build/kairos/${IMAGE_NAME}/${IMAGE_VERSION}}"
 GARAGE_ENDPOINT_URL="${GARAGE_ENDPOINT_URL:-https://garage.kanadome.com}"
+GARAGE_PUBLIC_ENDPOINT_URL="${GARAGE_PUBLIC_ENDPOINT_URL:-$GARAGE_ENDPOINT_URL}"
 GARAGE_REGION="${GARAGE_REGION:-garage}"
 GARAGE_BUCKET="${GARAGE_BUCKET:-kairos-images}"
 OBJECT_PREFIX="${OBJECT_PREFIX:-$(kairos_object_prefix "$IMAGE_NAME" "$IMAGE_VERSION")}"
@@ -32,7 +33,7 @@ aws "${aws_args[@]}" s3 cp "$qcow2_path" "s3://${GARAGE_BUCKET}/${OBJECT_PREFIX}
 aws "${aws_args[@]}" s3 cp "$sha_path" "s3://${GARAGE_BUCKET}/${OBJECT_PREFIX}/SHA256SUMS"
 
 object_key="${OBJECT_PREFIX}/${qcow2_name}"
-object_url="$(kairos_object_url "$GARAGE_ENDPOINT_URL" "$GARAGE_BUCKET" "$object_key")"
+object_url="$(kairos_object_url "$GARAGE_PUBLIC_ENDPOINT_URL" "$GARAGE_BUCKET" "$object_key")"
 sha256="$(cut -d' ' -f1 "$sha_path")"
 size_bytes="$(stat -c '%s' "$qcow2_path")"
 

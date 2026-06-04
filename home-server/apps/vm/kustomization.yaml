@@ -2,5 +2,6 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - generated/cleanup-e2e-01.yaml
+  - cleanup-rbac.yaml
+  - generated/cleanup-cleanup-e2e-01.yaml
   - generated/kairos-internal-01.yaml

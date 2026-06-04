@@ -150,6 +150,27 @@ stringData:
             - 'printf "%s\n" "${SSH_PUBLIC_KEY}" > /home/kairos/.ssh/authorized_keys'
             - "chown kairos:kairos /home/kairos/.ssh/authorized_keys"
             - "chmod 600 /home/kairos/.ssh/authorized_keys"
+        - name: Prefer normal Kairos boot entry on first recovery boot
+          commands:
+            - |
+              if ! command -v kairos-agent >/dev/null 2>&1; then
+                exit 0
+              fi
+
+              if ! kairos-agent state 2>/dev/null | grep -q 'boot: recovery_boot'; then
+                exit 0
+              fi
+
+              marker="/oem/kanadome-active-boot-selected"
+              if [ -f "\${marker}" ]; then
+                exit 0
+              fi
+
+              mkdir -p /oem || true
+              if kairos-agent bootentry --select cos; then
+                touch "\${marker}" || true
+                reboot
+              fi
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume

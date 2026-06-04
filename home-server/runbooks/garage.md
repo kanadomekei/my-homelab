@@ -139,9 +139,15 @@ candidate     keep for 180 days by default
 experimental  keep for 30 days by default
 ```
 
-Run the `Prune Kairos images` GitHub Actions workflow in dry-run mode before
-deleting expired objects. The workflow deletes only objects whose catalog entry
-has a `retention.deleteAfter` date on or before the selected date.
+The `Prune Kairos images` GitHub Actions workflow has two paths:
+
+- manual `dry_run=true`: list expired catalog entries and Garage objects;
+- scheduled or manual `dry_run=false`: delete expired Garage objects and open a
+  PR removing the matching catalog files.
+
+The workflow deletes only objects whose catalog entry has a
+`retention.deleteAfter` date on or before the selected date. Entries with
+`deleteAfter: never` are never pruned automatically.
 
 Use the `Promote Kairos image` workflow to move a validated image between
 channels. Promotion updates only the Git catalog metadata and opens a pull
@@ -160,9 +166,8 @@ Old image deletion procedure:
 1. Confirm no VM manifest references the catalog entry or object key.
 2. Run `Prune Kairos images` with `dry_run=true`.
 3. Review the listed qcow2 object and matching `SHA256SUMS`.
-4. Run `Prune Kairos images` with `dry_run=false`.
-5. Remove the expired catalog entry in a separate PR only after object deletion
-   is intentional and recorded.
+4. Run `Prune Kairos images` with `dry_run=false`, or wait for the scheduled run.
+5. Review and merge the catalog cleanup PR opened by the workflow.
 
 Keep at least one known-good Ubuntu Kairos stable image available before
 deleting candidates or experimental images.
@@ -262,9 +267,22 @@ home-server/images/kairos/k8s-build/
 ```
 
 It is intentionally not included in GitOps. The PoC runs a privileged Job in the
-`garage` namespace, builds a qcow2 image, and uploads it to the internal Garage
-Service URL. This is the direction to validate before removing the external
-`garage.kanadome.com` upload path.
+dedicated `kairos-build` namespace, builds a qcow2 image, and uploads it to the
+internal Garage Service URL. This is the direction to validate before removing
+the external `garage.kanadome.com` upload path.
+
+Validated on 2026-06-04:
+
+```text
+Kubernetes Job: kairos-build/kairos-image-build-poc
+Image:          ubuntu 24.04-v3.7.2-k8s-poc.2
+Upload URL:     http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-poc.2/ubuntu-24.04-v3.7.2-k8s-poc.2.qcow2
+SHA256:         95bc793d58a2d40c4162a8e8c3d9676fef6c5b9ec2adfa9e954fe3f06f1d944b
+Size:           1520893952 bytes
+```
+
+The live PoC namespace was deleted after validation so the temporary GitHub
+token Secret and copied Garage credentials did not remain in the cluster.
 
 ## KubeVirt Import Path
 

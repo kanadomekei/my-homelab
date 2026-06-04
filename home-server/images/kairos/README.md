@@ -58,8 +58,9 @@ candidate     keep images under validation; suggested retention_days=180
 experimental  keep PoC images briefly; suggested retention_days=30
 ```
 
-Use the `Prune Kairos images` workflow to find expired catalog entries. It runs
-in dry-run mode by default.
+Use the `Prune Kairos images` workflow to find expired catalog entries. Manual
+runs default to dry-run mode. The scheduled run deletes expired Garage objects
+and opens a PR that removes the matching catalog entries from Git.
 
 Use the `Promote Kairos image` workflow after validating a candidate image. It
 opens a pull request that updates only catalog lifecycle metadata:

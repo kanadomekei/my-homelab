@@ -12,3 +12,24 @@ stages:
       commands:
         - systemctl enable --now sshd || systemctl enable --now ssh || true
         - systemctl status sshd --no-pager || systemctl status ssh --no-pager || true
+    - name: Prefer normal Kairos boot entry on first recovery boot
+      commands:
+        - |
+          if ! command -v kairos-agent >/dev/null 2>&1; then
+            exit 0
+          fi
+
+          if ! kairos-agent state 2>/dev/null | grep -q 'boot: recovery_boot'; then
+            exit 0
+          fi
+
+          marker="/oem/kanadome-active-boot-selected"
+          if [ -f "${marker}" ]; then
+            exit 0
+          fi
+
+          mkdir -p /oem || true
+          if kairos-agent bootentry --select cos; then
+            touch "${marker}" || true
+            reboot
+          fi

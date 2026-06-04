@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: kairos-image-build-poc
-  namespace: garage
+  namespace: kairos-build
   labels:
     app.kubernetes.io/name: kairos-image-build-poc
     kanadome.com/managed-by: manual-poc
@@ -25,7 +25,7 @@ spec:
             - name: IMAGE_NAME
               value: ubuntu
             - name: IMAGE_VERSION
-              value: 24.04-v3.7.2-k8s-poc.1
+              value: 24.04-v3.7.2-k8s-poc.2
             - name: CONTAINER_IMAGE
               value: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
             - name: CLOUD_CONFIG_PATH
@@ -56,6 +56,11 @@ spec:
                 secretKeyRef:
                   name: kairos-images-s3-credentials
                   key: AWS_SECRET_ACCESS_KEY
+            - name: GITHUB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: github-read-token
+                  key: token
           volumeMounts:
             - name: docker-graph
               mountPath: /var/lib/docker
@@ -82,7 +87,7 @@ spec:
               done
               docker info >/dev/null
 
-              git clone --depth=1 https://github.com/kanadomekei/my-cozystack.git /workspace/repo
+              git clone --depth=1 "https://x-access-token:${GITHUB_TOKEN}@github.com/kanadomekei/my-cozystack.git" /workspace/repo
               cd /workspace/repo
 
               OUTPUT_DIR=/workspace/build/kairos/${IMAGE_NAME}/${IMAGE_VERSION} \

@@ -99,14 +99,15 @@ Current PVCs are all on `replicated`.
 | `tenant-root` | `vmstorage-db-vmstorage-shortterm-1` | 10Gi | Filesystem | Cozystack monitoring |
 | `traefik` | `traefik` | 128Mi | Filesystem | ACME state; back up before moving |
 | `velero-restore-test` | `restore-data` | 1Gi | Filesystem | Test data only |
+| `vm` | `vm-disk-kairos-vm-01-root` | 20Gi | Block | Direct KubeVirt Kairos VM disk |
 
 ## Repository Dependencies To Reduce
 
 | Pattern | Current use | Target |
 | --- | --- | --- |
-| `apps.cozystack.io/v1alpha1` | VM templates and Cozystack monitoring | KubeVirt direct manifests, ordinary app Helm charts |
-| `tenant-root` | Cozystack monitoring, legacy validation VM, tenant secrets, legacy Garage CDI import | Dedicated namespaces |
-| `*.svc.cozy.local` | Legacy generated VM, Traefik service URL, LGTM/Beyla endpoint | Short service DNS or `*.svc.cluster.local` in future cluster |
+| `apps.cozystack.io/v1alpha1` | Cozystack monitoring | Ordinary Helm/Kubernetes manifests |
+| `tenant-root` | Cozystack monitoring, tenant secrets, dashboard/Grafana private routes | Dedicated namespaces |
+| `*.svc.cozy.local` | Traefik service URL, LGTM/Beyla endpoint | Short service DNS or `*.svc.cluster.local` in future cluster |
 | `platform-apps-*` | Argo CD app names; legacy `cozystack-apps-*` names retired | Keep neutral names while workload directories move away from Cozystack |
 | `policy.cozystack.io/allow-to-apiserver` | VM cleanup hook | Replace with normal NetworkPolicy/RBAC on vanilla cluster |
 | `linstor.csi.linbit.com` | StorageClasses and PVCs | Rook/Ceph CSI |

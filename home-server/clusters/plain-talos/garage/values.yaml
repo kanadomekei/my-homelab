@@ -1,0 +1,57 @@
+commonLabels:
+  kanadome.com/part-of: home-platform
+  kanadome.com/purpose: kairos-image-store
+
+garage:
+  replicationFactor: "3"
+  consistencyMode: consistent
+  compressionLevel: "1"
+  s3:
+    api:
+      region: garage
+      rootDomain: ".s3.garage.internal"
+    web:
+      rootDomain: ".web.garage.internal"
+      index: index.html
+
+deployment:
+  kind: StatefulSet
+  replicaCount: 3
+  podManagementPolicy: OrderedReady
+
+persistence:
+  enabled: true
+  meta:
+    storageClass: ceph-block
+    size: 1Gi
+  data:
+    storageClass: ceph-block
+    size: 10Gi
+
+service:
+  type: ClusterIP
+  s3:
+    api:
+      port: 3900
+    web:
+      port: 3902
+
+ingress:
+  s3:
+    api:
+      enabled: false
+    web:
+      enabled: false
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+monitoring:
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: false

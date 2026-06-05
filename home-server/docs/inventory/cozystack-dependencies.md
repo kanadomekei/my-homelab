@@ -96,6 +96,11 @@ The validator rejects both `storageClassName: replicated` and chart value style
 `storageClass: replicated` so current-cluster LINSTOR values cannot silently
 enter the future plain overlay.
 
+Garage has a future overlay at `home-server/clusters/plain-talos/garage/` that
+replaces the current `replicated` values with `ceph-block`. It is not part of
+the top-level future overlay yet because secrets and exposure policy still need
+review.
+
 The equivalent GitHub Actions entry point is:
 
 ```text

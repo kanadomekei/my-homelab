@@ -72,9 +72,9 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 
 - New app, ingress, VM, Garage, and observability work should use ordinary
   Kubernetes manifests instead of Cozystack app APIs.
-- The Cozystack Monitoring CR has been removed from GitOps. After this change is
-  synced with pruning, the generated `tenant-root` Grafana, Alerta, and
-  VictoriaMetrics/VictoriaLogs stack is expected to be deleted.
+- The Cozystack Monitoring CR has been removed from GitOps. The generated
+  `tenant-root` Grafana, Alerta, VictoriaMetrics/VictoriaLogs Helm releases,
+  workloads, and retained PVCs have also been removed from the live cluster.
 - The Cozystack dashboard is still reachable at
   `https://dashboard.internal.kanadome.com/` and remains a separate retirement
   item.

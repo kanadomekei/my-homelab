@@ -18,6 +18,7 @@ INSTANCE_PROFILE="${INSTANCE_PROFILE:-ubuntu}"
 INSTANCE_TYPE="${INSTANCE_TYPE:-u1.medium}"
 DISK_SIZE="${DISK_SIZE:-30Gi}"
 HTTP_PORT="${HTTP_PORT:-8080}"
+ALLOW_LEGACY_COZYSTACK_VM="${ALLOW_LEGACY_COZYSTACK_VM:-false}"
 
 [[ "$NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "name must be a Kubernetes-safe DNS label"
 [[ "$NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "namespace must be a Kubernetes-safe DNS label"
@@ -26,6 +27,10 @@ HTTP_PORT="${HTTP_PORT:-8080}"
 [[ "$EXPIRES_AT" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || fail "expires_at must be YYYY-MM-DD, for example 2026-06-10"
 [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || fail "http_port must be numeric"
 [[ "$DISK_SIZE" =~ ^[0-9]+Gi$ ]] || fail "disk_size must look like 30Gi"
+
+if [[ "$ALLOW_LEGACY_COZYSTACK_VM" != "true" ]]; then
+  fail "legacy Cozystack VM generation is disabled. Use the KubeVirt direct Kairos VM workflow, or set ALLOW_LEGACY_COZYSTACK_VM=true only for an intentional legacy migration."
+fi
 
 case "$RESOURCE_KIND" in
   vm-private-ssh)

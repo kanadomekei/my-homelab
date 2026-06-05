@@ -43,6 +43,15 @@ Already portable or mostly portable:
 - Velero with Cloudflare R2;
 - GitHub Actions resource-generation workflows.
 
+Short-term enforcement:
+
+- the GitHub Actions buttons that generated Cozystack `VMDisk` / `VMInstance`
+  resources have been removed;
+- the legacy Cozystack VM generator now requires
+  `ALLOW_LEGACY_COZYSTACK_VM=true`;
+- new VM work should go through the direct KubeVirt Kairos workflow or a future
+  direct KubeVirt template.
+
 ## Target Architecture
 
 The target platform should be ordinary Kubernetes on Talos:

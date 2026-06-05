@@ -175,12 +175,18 @@ Candidate layout:
 ```text
 home-server/apps/vm/
   templates/
-    vm-private-ssh.yaml
-    vm-private-http.yaml
-    vm-public-http.yaml
+    kairos-kubevirt-private-ssh.yaml
+    legacy-cozystack/
+      vm-private-ssh.yaml
+      vm-private-http.yaml
+      vm-public-http.yaml
   generated/
     dev-ubuntu-01.yaml
 ```
+
+New VM templates should be direct KubeVirt resources. The Cozystack templates
+are retained only as legacy references while the current cluster is still being
+migrated.
 
 The generated directory should be included by Kustomize only after the workflow
 and review process are ready.

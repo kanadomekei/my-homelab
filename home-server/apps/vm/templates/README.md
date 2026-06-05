@@ -6,6 +6,9 @@ They are intentionally not referenced from `../kustomization.yaml`. Copy them or
 generate concrete manifests into `../generated/`, then include those generated
 files from `../kustomization.yaml` through a pull request.
 
+New VM work should use direct KubeVirt manifests. Cozystack `VMDisk` and
+`VMInstance` templates are legacy only and should not be used for new VMs.
+
 ## Common Rules
 
 All generated resources should include these labels:
@@ -30,10 +33,10 @@ Public exposure should always be reviewed before merge.
 
 | Template | Purpose |
 | --- | --- |
-| `vm-private-ssh.yaml` | Create a VM and expose SSH through a Tailscale LoadBalancer Service. |
-| `vm-private-http.yaml` | Create a VM and expose HTTP privately through Traefik websecure. |
-| `vm-public-http.yaml` | Create a VM and expose HTTP publicly through Cloudflare Tunnel and Traefik. |
 | `kairos-kubevirt-private-ssh.yaml` | Create an immutable Kairos VM directly with KubeVirt `DataVolume` and `VirtualMachine`, bypassing Cozystack `VMInstance`. |
+| `legacy-cozystack/vm-private-ssh.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
+| `legacy-cozystack/vm-private-http.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
+| `legacy-cozystack/vm-public-http.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
 
 ## Kairos Direct KubeVirt Template
 

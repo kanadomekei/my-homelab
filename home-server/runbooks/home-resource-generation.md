@@ -33,32 +33,29 @@ Then choose one of these workflow buttons:
 
 | Workflow | Purpose |
 | --- | --- |
-| `Create private SSH VM` | Create a VM with private SSH through Tailscale. |
-| `Create private HTTP VM` | Create a VM with private HTTPS through Tailscale and Traefik. |
-| `Create public HTTP VM` | Create a VM with public HTTPS through Cloudflare Tunnel and Traefik. |
 | `Create Kairos private SSH VM` | Create an immutable Kairos VM with direct KubeVirt resources and Tailscale SSH. |
 | `Build Kairos image` | Build a Kairos qcow2 image and upload it to Garage. |
 | `Promote Kairos image` | Change a Kairos catalog entry channel and retention through a pull request. |
 | `Prune Kairos images` | Dry-run or delete expired Garage image objects from catalog metadata. |
-| `Delete VM` | Delete a generated VM manifest through a pull request. |
 | `Delete Kairos VM` | Delete a generated Kairos VM manifest through a pull request. |
 | `Cleanup deleted VM live resources` | Verify or remove live VM resources that remain after a delete PR is merged. |
 
 Each workflow shows only the fields needed for that resource type.
+
+The old Cozystack `Create private SSH VM`, `Create private HTTP VM`, and
+`Create public HTTP VM` workflow buttons have been removed. They generated
+Cozystack `VMDisk` / `VMInstance` resources and are not aligned with the
+current migration policy. New VM work should use direct KubeVirt manifests.
 
 ## Workflows
 
 Specific UI workflows:
 
 ```text
-.github/workflows/create-vm-private-ssh.yaml
-.github/workflows/create-vm-private-http.yaml
-.github/workflows/create-vm-public-http.yaml
 .github/workflows/create-kairos-private-ssh-vm.yaml
 .github/workflows/build-kairos-image.yaml
 .github/workflows/promote-kairos-image.yaml
 .github/workflows/prune-kairos-images.yaml
-.github/workflows/delete-vm.yaml
 .github/workflows/delete-kairos-vm.yaml
 .github/workflows/cleanup-deleted-vm.yaml
 ```
@@ -79,14 +76,14 @@ Supported resource kinds:
 
 | Kind | Output |
 | --- | --- |
-| `vm-private-ssh` | `VMDisk`, `VMInstance`, Tailscale `Service` |
-| `vm-private-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
-| `vm-public-http` | `VMDisk`, `VMInstance`, `Service`, Traefik `IngressRoute` |
 | `kairos-private-ssh` | `Secret`, `DataVolume`, `VirtualMachine`, Tailscale `Service` |
 
-Kairos immutable VMs use a separate workflow and direct KubeVirt manifests
-instead of Cozystack `VMInstance` because they need explicit UEFI and Secure
-Boot settings. See:
+Legacy Cozystack resource kinds still exist in scripts for migration cleanup
+and historical reproducibility, but `render-home-resource.sh` refuses to
+generate them unless `ALLOW_LEGACY_COZYSTACK_VM=true` is set explicitly.
+
+Kairos immutable VMs use direct KubeVirt manifests instead of Cozystack
+`VMInstance` because they need explicit UEFI and Secure Boot settings. See:
 
 ```text
 home-server/runbooks/kairos-kubevirt-vm.md

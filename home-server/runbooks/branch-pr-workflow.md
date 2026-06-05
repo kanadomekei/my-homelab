@@ -102,16 +102,14 @@ Before merging, check:
 For VM and Kairos VM lifecycle work, prefer the repository Actions UI instead
 of manually editing generated files:
 
-- `Create private SSH VM`
-- `Create private HTTP VM`
-- `Create public HTTP VM`
 - `Create Kairos private SSH VM`
-- `Delete VM`
 - `Delete Kairos VM`
+- `Cleanup deleted VM live resources`
 
-These workflows create a branch and pull request. Review the generated PR body
-for connection commands, import URLs, expiration labels, and cleanup notes
-before merging.
+The old Cozystack VM creation workflows were removed because they generated
+`VMDisk` / `VMInstance` resources. New VM work should use direct KubeVirt
+manifests. Review the generated PR body for connection commands, import URLs,
+expiration labels, and cleanup notes before merging.
 
 ## Merge Flow
 
@@ -146,4 +144,3 @@ Then check the specific namespace or resource that the PR changed.
   private keys, or local token files.
 - Do not bypass the generated-resource workflows for routine VM creation or
   deletion unless the workflow is broken and the reason is documented.
-

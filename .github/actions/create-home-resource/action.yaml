@@ -1,5 +1,5 @@
-name: Create home resource
-description: Generate a home-server manifest and open a GitOps pull request.
+name: Create legacy Cozystack home resource
+description: Legacy generator for Cozystack VMInstance/VMDisk manifests. Do not use for new resources.
 
 inputs:
   github_token:
@@ -59,6 +59,7 @@ runs:
     - name: Generate manifest
       shell: bash
       env:
+        ALLOW_LEGACY_COZYSTACK_VM: "true"
         RESOURCE_KIND: ${{ inputs.resource_kind }}
         NAME: ${{ inputs.name }}
         NAMESPACE: ${{ inputs.namespace }}

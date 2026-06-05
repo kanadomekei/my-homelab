@@ -1,0 +1,88 @@
+name: Validate platform migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_cluster_gate:
+        description: Run the live Ceph/Cozystack cutover gate when HOME_CLUSTER_KUBECONFIG_B64 is configured.
+        required: true
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  pull_request:
+    paths:
+      - ".github/workflows/validate-platform-migration.yaml"
+      - "home-server/clusters/**"
+      - "home-server/gitops/storage/rook-ceph-target/**"
+      - "home-server/gitops/virtualization/kubevirt-cdi-self-managed/**"
+      - "home-server/scripts/validate-plain-cluster-bootstrap.sh"
+      - "home-server/scripts/ceph-cutover-gate.sh"
+      - "home-server/docs/cozystack-to-vanilla-k8s.md"
+      - "home-server/docs/inventory/cozystack-dependencies.md"
+      - "home-server/bootstrap/plain-talos/**"
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  render-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Validate future plain cluster overlay
+        run: home-server/scripts/validate-plain-cluster-bootstrap.sh
+
+      - name: Render current cluster root
+        run: kubectl kustomize home-server >/tmp/home-server-render.yaml
+
+      - name: Check current root does not include future overlay markers
+        run: |
+          set -euo pipefail
+          if grep -En 'rook-ceph-target|clusters/plain-talos' /tmp/home-server-render.yaml; then
+            echo "::error::Future plain-cluster overlay leaked into the current cluster root."
+            exit 1
+          fi
+
+  live-cutover-gate:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.include_cluster_gate == 'true' }}
+    runs-on: ${{ vars.HOME_CLUSTER_RUNNER_LABEL || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configure kubeconfig
+        id: kubeconfig
+        env:
+          KUBECONFIG_B64: ${{ secrets.HOME_CLUSTER_KUBECONFIG_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${KUBECONFIG_B64}" ]]; then
+            echo "::warning::HOME_CLUSTER_KUBECONFIG_B64 is not configured; skipping live cutover gate."
+            echo "configured=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/kube"
+          printf '%s' "${KUBECONFIG_B64}" | base64 -d >"$RUNNER_TEMP/kube/config"
+          chmod 600 "$RUNNER_TEMP/kube/config"
+          echo "configured=true" >>"$GITHUB_OUTPUT"
+          echo "path=$RUNNER_TEMP/kube/config" >>"$GITHUB_OUTPUT"
+
+      - name: Run read-only cutover gate
+        if: steps.kubeconfig.outputs.configured == 'true'
+        env:
+          KUBECONFIG: ${{ steps.kubeconfig.outputs.path }}
+          STRICT: "false"
+        run: home-server/scripts/ceph-cutover-gate.sh

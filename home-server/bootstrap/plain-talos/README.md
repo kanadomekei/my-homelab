@@ -87,3 +87,9 @@ home-server/scripts/validate-plain-cluster-bootstrap.sh
 
 The scan fails if rendered manifests contain legacy assumptions such as
 `tenant-root`, Cozystack app APIs, `svc.cozy.local`, or LINSTOR StorageClasses.
+
+For repository-side validation in GitHub, run:
+
+```text
+Actions -> Validate platform migration
+```

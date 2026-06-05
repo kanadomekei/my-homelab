@@ -334,6 +334,8 @@ if repo_hits == 0:
     emit("PASS", "active-repo-assumptions", "no checked active manifest/workflow references found")
 elif repo_hits > 0:
     emit("FAIL", "active-repo-assumptions", f"{repo_hits} checked references remain in active manifest/workflow paths")
+    for hit in filtered_hits:
+        print(f"       {hit}")
 else:
     emit("WARN", "active-repo-assumptions", "rg is not installed")
 

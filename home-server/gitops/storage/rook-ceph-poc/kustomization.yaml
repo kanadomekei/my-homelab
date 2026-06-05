@@ -7,6 +7,7 @@ resources:
   - operator-helmrelease.yaml
   - cluster-helmrelease.yaml
   - csi-rbd-driver.yaml
+  - csi-rbd-rbac.yaml
 
 configMapGenerator:
   - name: rook-ceph-operator-values

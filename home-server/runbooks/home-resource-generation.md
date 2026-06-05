@@ -264,9 +264,9 @@ Persistent state:      COS_PERSISTENT mounted
 SSH:                   kairos@kairos-vm-01.taild5011b.ts.net
 ```
 
-New Kairos VM workflows default to the dedicated `vm` namespace. The
-`kairos-internal-01` validation VM remains in `tenant-root` only because it was
-created before the namespace split and is now a legacy cleanup candidate.
+New Kairos VM workflows default to the dedicated `vm` namespace. The old
+`tenant-root/kairos-internal-01` validation VM was replaced by
+`vm/kairos-vm-01` and should not be used for new validation.
 
 As of 2026-06-04, do not auto-reboot from generated cloud-init to normalize
 `recovery_boot`. A real lifecycle test showed that rebooting during the first

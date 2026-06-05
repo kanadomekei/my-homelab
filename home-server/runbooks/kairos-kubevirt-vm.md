@@ -44,7 +44,7 @@ home-server/scripts/render-kairos-vm.sh
 Current standard validation VM manifest:
 
 ```text
-home-server/apps/vm/generated/kairos-internal-01.yaml
+home-server/apps/vm/generated/kairos-vm-01.yaml
 ```
 
 Do not use Cozystack `VMInstance` for the initial Kairos production template.
@@ -85,7 +85,7 @@ Current standard values:
 
 ```text
 image_name: ubuntu
-image_version: 24.04-v3.7.2-k8s-internal.6
+image_version: 24.04-v3.7.2-home.1
 container_image: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
 user: kairos
 access: Tailscale SSH
@@ -94,7 +94,7 @@ access: Tailscale SSH
 Current validation VM:
 
 ```text
-host: kairos-internal-01.taild5011b.ts.net
+host: kairos-vm-01.taild5011b.ts.net
 user: kairos
 kairos-agent: v2.26.0
 import: internal Garage Service URL
@@ -114,13 +114,13 @@ the Tailscale hostname unless `tailscale_hostname` is overridden.
 Connection:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519 kairos@kairos-internal-01.taild5011b.ts.net
+ssh -i ~/.ssh/id_ed25519 kairos@kairos-vm-01.taild5011b.ts.net
 ```
 
 Verify:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519 kairos@kairos-internal-01.taild5011b.ts.net \
+ssh -i ~/.ssh/id_ed25519 kairos@kairos-vm-01.taild5011b.ts.net \
   'id && kairos-agent --version'
 ```
 
@@ -128,7 +128,7 @@ If the VM disk is deleted and recreated, the SSH host key changes. Remove the
 old local host key before reconnecting:
 
 ```bash
-ssh-keygen -f ~/.ssh/known_hosts -R kairos-internal-01.taild5011b.ts.net
+ssh-keygen -f ~/.ssh/known_hosts -R kairos-vm-01.taild5011b.ts.net
 ```
 
 For a newly generated VM, replace the hostname:
@@ -551,8 +551,8 @@ vm DataVolume
 ```
 
 The older `tenant-root/kairos-internal-01` VM also validated internal import,
-but it predates the namespace split. Treat it as a legacy cleanup candidate
-after replacement VMs in `vm` are confirmed.
+but it predates the namespace split. It has been replaced by `vm/kairos-vm-01`
+and should not be used as the current validation target.
 
 Baseline without an additional egress policy:
 

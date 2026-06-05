@@ -89,7 +89,6 @@ Current PVCs are all on `replicated`.
 | `tenant-root` | `grafana-db-2` | 10Gi | Filesystem | Cozystack monitoring |
 | `tenant-root` | `vlstorage-db-vlstorage-generic-0` | 10Gi | Filesystem | Cozystack monitoring |
 | `tenant-root` | `vlstorage-db-vlstorage-generic-1` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vm-disk-kairos-internal-01-root` | 20Gi | Block | KubeVirt VM disk |
 | `tenant-root` | `vmselect-cachedir-vmselect-longterm-0` | 2Gi | Filesystem | Cache |
 | `tenant-root` | `vmselect-cachedir-vmselect-longterm-1` | 2Gi | Filesystem | Cache |
 | `tenant-root` | `vmselect-cachedir-vmselect-shortterm-0` | 2Gi | Filesystem | Cache |
@@ -121,7 +120,5 @@ Current PVCs are all on `replicated`.
 4. Prefer short Service DNS names inside the same namespace.
 5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
    chosen.
-6. Treat `tenant-root/kairos-internal-01` as a legacy validation VM. The
-   replacement `vm/kairos-vm-01` has verified internal Garage import,
-   `active_boot`, and Tailscale SSH, so the old tenant-root copy can be removed
-   after any final manual checks.
+6. `tenant-root/kairos-internal-01` has been replaced by `vm/kairos-vm-01`.
+   New VM validation must use the `vm` namespace.

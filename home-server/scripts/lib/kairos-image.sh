@@ -42,7 +42,7 @@ kairos_object_url() {
 
 kairos_internal_import_url() {
   local object_key="$1"
-  local endpoint_url="${2:-http://garage.garage.svc.cozy.local:3900}"
+  local endpoint_url="${2:-http://garage.garage:3900}"
   local bucket="${3:-kairos-images}"
   kairos_object_url "$endpoint_url" "$bucket" "$object_key"
 }

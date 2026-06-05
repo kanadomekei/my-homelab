@@ -22,8 +22,8 @@ Garage is deployed by Flux from:
 The internal service endpoints are:
 
 ```text
-S3 API:     http://garage.garage.svc.cozy.local:3900
-S3 website: http://garage.garage.svc.cozy.local:3902
+S3 API:     http://garage.garage:3900
+S3 website: http://garage.garage:3902
 ```
 
 Garage is still exposed through Traefik and the existing Cloudflare wildcard
@@ -248,7 +248,7 @@ or an image build job. Do not commit plaintext credentials.
 For an internal Kubernetes Job or debug pod:
 
 ```text
-AWS_ENDPOINT_URL=http://garage.garage.svc.cozy.local:3900
+AWS_ENDPOINT_URL=http://garage.garage:3900
 AWS_REGION=garage
 AWS_ACCESS_KEY_ID=<from SOPS secret>
 AWS_SECRET_ACCESS_KEY=<from SOPS secret>
@@ -259,7 +259,7 @@ Use path-style S3 access if the client supports it. Garage supports path-style
 URLs such as:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+http://garage.garage:3900/kairos-images/<object>
 ```
 
 An operator-only Kubernetes build PoC is stored in:
@@ -278,7 +278,7 @@ Validated on 2026-06-04:
 ```text
 Kubernetes Job: kairos-build/kairos-image-build-poc
 Image:          ubuntu 24.04-v3.7.2-k8s-poc.2
-Upload URL:     http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-poc.2/ubuntu-24.04-v3.7.2-k8s-poc.2.qcow2
+Upload URL:     http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-poc.2/ubuntu-24.04-v3.7.2-k8s-poc.2.qcow2
 SHA256:         95bc793d58a2d40c4162a8e8c3d9676fef6c5b9ec2adfa9e954fe3f06f1d944b
 Size:           1520893952 bytes
 ```
@@ -292,7 +292,7 @@ KubeVirt CDI S3 import should use the internal Garage Service URL:
 
 ```text
 DataVolume in vm
-  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> http://garage.garage:3900/kairos-images/<object>
   -> Garage S3
 ```
 
@@ -327,7 +327,7 @@ path for private artifact movement.
 Validated on 2026-06-04:
 
 ```text
-target namespace pod -> garage.garage.svc.cozy.local:3900
+target namespace pod -> garage.garage:3900
 ```
 
 Result before policy:
@@ -346,7 +346,7 @@ CDI DataVolume import: Succeeded 100%
 The successful CDI test used:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
 ```
 
 GitOps policy:
@@ -375,7 +375,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+      url: http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated

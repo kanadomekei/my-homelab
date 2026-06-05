@@ -20,7 +20,7 @@ Cloudflare is not the default transport for these paths:
 private app:       xxx.internal.kanadome.com -> Tailscale -> Traefik
 Kairos image import:
   vm namespace DataVolume
-    -> http://garage.garage.svc.cozy.local:3900/kairos-images/...
+    -> http://garage.garage:3900/kairos-images/...
     -> Garage S3
 ```
 

@@ -131,7 +131,7 @@ GitHub Actions, while the build pod uploads directly to Garage through the
 internal Service URL:
 
 ```text
-http://garage.garage.svc.cozy.local:3900
+http://garage.garage:3900
 ```
 
 This keeps the current review flow while removing Cloudflare from the image
@@ -145,7 +145,7 @@ The workflow supports both locations:
 | --- | --- | --- |
 | `run_location` | `github-hosted` | `k8s-self-hosted` |
 | `runner_label` | `ubuntu-latest` | label for the in-cluster self-hosted runner |
-| `garage_endpoint_url` | `auto` or `https://garage.kanadome.com` | `auto` or `http://garage.garage.svc.cozy.local:3900` |
+| `garage_endpoint_url` | `auto` or `https://garage.kanadome.com` | `auto` or `http://garage.garage:3900` |
 
 When `run_location=k8s-self-hosted` and `garage_endpoint_url=auto`, the workflow
 uploads to Garage through the internal Service URL. The catalog still records
@@ -173,7 +173,7 @@ https://garage.kanadome.com/kairos-images/kairos/<image-name>/<image-version>/<i
 Default DataVolume import URL shape:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/<image-name>/<image-version>/<image-name>-<image-version>.qcow2
+http://garage.garage:3900/kairos-images/kairos/<image-name>/<image-version>/<image-name>-<image-version>.qcow2
 ```
 
 The catalog PR records the object key, public URL, internal import URL, SHA256,
@@ -255,7 +255,7 @@ As of 2026-06-04 this flow was validated with `kairos-internal-01`:
 
 ```text
 Namespace:            tenant-root (legacy validation VM)
-DataVolume import URL: http://garage.garage.svc.cozy.local:3900/...
+DataVolume import URL: http://garage.garage:3900/...
 DataVolume phase:      Succeeded 100%
 VM status:             Running / Ready
 SSH:                   kairos@kairos-internal-01.taild5011b.ts.net

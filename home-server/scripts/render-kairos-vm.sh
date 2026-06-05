@@ -70,7 +70,7 @@ if [[ -z "$IMAGE_INTERNAL_IMPORT_URL" ]]; then
 fi
 
 [[ "$IMAGE_URL" =~ ^https://garage\.kanadome\.com/kairos-images/.+\.qcow2$ ]] || fail "image_url must be a Garage qcow2 URL"
-[[ "$IMAGE_INTERNAL_IMPORT_URL" =~ ^http://garage\.garage\.svc\.cozy\.local:3900/kairos-images/.+\.qcow2$ ]] || fail "image_internal_import_url must be the internal Garage qcow2 URL"
+[[ "$IMAGE_INTERNAL_IMPORT_URL" =~ ^http://garage\.garage(\.svc(\.cozy\.local)?)?:3900/kairos-images/.+\.qcow2$ ]] || fail "image_internal_import_url must be the internal Garage Service qcow2 URL"
 if [[ -n "$IMAGE_SHA256" ]]; then
   [[ "$IMAGE_SHA256" =~ ^[a-f0-9]{64}$ ]] || fail "catalog sha256 must be a hex sha256"
 fi

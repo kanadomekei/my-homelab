@@ -15,7 +15,7 @@ spec:
   bucket: kairos-images
   objectKey: kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
   url: https://garage.kanadome.com/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
-  internalImportURL: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+  internalImportURL: http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
   sha256: d5ef1d0bec4718c6e9c77c37699c65d57f1f40894b1a8aa22d14f3ea3a7ff8af
   sizeBytes: 1542586368
   diskSizeMB: 8192

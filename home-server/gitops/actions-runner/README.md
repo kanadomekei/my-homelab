@@ -21,7 +21,7 @@ With those inputs the workflow runs inside Kubernetes and uploads directly to
 Garage through:
 
 ```text
-http://garage.garage.svc.cozy.local:3900
+http://garage.garage:3900
 ```
 
 The runner pod is privileged and starts `dockerd` from the workflow before

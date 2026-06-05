@@ -35,7 +35,7 @@ spec:
             - name: DISK_STATE_SIZE_MB
               value: "6000"
             - name: GARAGE_ENDPOINT_URL
-              value: http://garage.garage.svc.cozy.local:3900
+              value: http://garage.garage:3900
             - name: GARAGE_BUCKET
               valueFrom:
                 secretKeyRef:

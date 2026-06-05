@@ -17,7 +17,7 @@ The preferred future path is:
 Kubernetes Job or pipeline
   -> AuroraBoot
   -> qcow2 + SHA256SUMS
-  -> http://garage.garage.svc.cozy.local:3900
+  -> http://garage.garage:3900
   -> Garage
 ```
 
@@ -32,7 +32,7 @@ The PoC was verified on 2026-06-04 with `ubuntu`
 uploaded both the image and `SHA256SUMS` to Garage through the internal Service:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-poc.2/ubuntu-24.04-v3.7.2-k8s-poc.2.qcow2
+http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-poc.2/ubuntu-24.04-v3.7.2-k8s-poc.2.qcow2
 sha256: 95bc793d58a2d40c4162a8e8c3d9676fef6c5b9ec2adfa9e954fe3f06f1d944b
 size_bytes: 1520893952
 ```

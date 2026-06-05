@@ -261,7 +261,7 @@ Preferred future direction:
 Kubernetes-hosted builder
   -> AuroraBoot
   -> qcow2 build
-  -> upload through http://garage.garage.svc.cozy.local:3900
+  -> upload through http://garage.garage:3900
   -> catalog PR
 ```
 
@@ -295,7 +295,7 @@ Use it only as an operator-run experiment. It requires a privileged pod and
 uploads to:
 
 ```text
-http://garage.garage.svc.cozy.local:3900
+http://garage.garage:3900
 ```
 
 Promotion and pruning:
@@ -336,7 +336,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+      url: http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
 ```
 
@@ -425,7 +425,7 @@ Current production-oriented path:
 ```text
 Garage bucket: kairos-images
   -> versioned Kairos qcow2/raw objects
-  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> http://garage.garage:3900/kairos-images/<object>
   -> CDI DataVolume S3 import
   -> GitOps DataVolume source URL points at the selected versioned object
 ```
@@ -464,7 +464,7 @@ Validated object:
 
 ```text
 image:  ubuntu 24.04-v3.7.2-k8s-internal.6
-url:    http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+url:    http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
 size:   1542586368 bytes
 sha256: d5ef1d0bec4718c6e9c77c37699c65d57f1f40894b1a8aa22d14f3ea3a7ff8af
 ```
@@ -508,7 +508,7 @@ Current target path:
 
 ```text
 vm namespace DataVolume
-  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> http://garage.garage:3900/kairos-images/<object>
   -> Garage S3
 ```
 
@@ -543,7 +543,7 @@ Validated import path:
 
 ```text
 tenant-root DataVolume
-  -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
+  -> http://garage.garage:3900/kairos-images/<object>
   -> Garage S3
   -> CDI import
   -> Succeeded 100%
@@ -552,7 +552,7 @@ tenant-root DataVolume
 Baseline without an additional egress policy:
 
 ```text
-tenant-root pod -> http://garage.garage.svc.cozy.local:3900
+tenant-root pod -> http://garage.garage:3900
 result: timeout
 ```
 
@@ -569,6 +569,16 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: garage
             app.kubernetes.io/name: garage
       toPorts:
@@ -577,11 +587,11 @@ spec:
               protocol: TCP
 ```
 
-After this egress allow was present in the target namespace, generated
+After DNS and Garage egress allows were present in the target namespace, generated
 DataVolumes imported the current Ubuntu Kairos qcow2 successfully from:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
 ```
 
 Important validation finding:

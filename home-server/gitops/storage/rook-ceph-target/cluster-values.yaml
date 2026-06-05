@@ -1,0 +1,70 @@
+# Rook/Ceph target values for the future plain Talos cluster.
+#
+# This is not the current LINSTOR-backed PoC. It expects real OSD devices or
+# partitions and must be edited before unsuspending the cluster HelmRelease.
+
+operatorNamespace: rook-ceph
+
+cephImage:
+  repository: quay.io/ceph/ceph
+  tag: v19.2.3
+
+cephClusterSpec:
+  dataDirHostPath: /var/lib/rook
+  mon:
+    count: 3
+    allowMultiplePerNode: false
+  mgr:
+    count: 2
+    allowMultiplePerNode: false
+  dashboard:
+    enabled: false
+  crashCollector:
+    disable: false
+  storage:
+    useAllNodes: false
+    useAllDevices: false
+    nodes: []
+    # Fill this after the replacement cluster storage devices are approved.
+    #
+    # Example:
+    # nodes:
+    #   - name: talos-aaaaa
+    #     devices:
+    #       - name: /dev/disk/by-id/nvme-example-osd-1
+    #   - name: talos-bbbbb
+    #     devices:
+    #       - name: /dev/disk/by-id/nvme-example-osd-2
+    #   - name: talos-ccccc
+    #     devices:
+    #       - name: /dev/disk/by-id/nvme-example-osd-3
+
+cephBlockPools:
+  - name: ceph-blockpool
+    spec:
+      failureDomain: host
+      replicated:
+        size: 3
+    storageClass:
+      enabled: true
+      name: ceph-block
+      isDefault: true
+      reclaimPolicy: Delete
+      allowVolumeExpansion: true
+      volumeBindingMode: WaitForFirstConsumer
+      parameters:
+        imageFormat: "2"
+        imageFeatures: layering
+        csi.storage.k8s.io/provisioner-secret-name: rook-csi-rbd-provisioner
+        csi.storage.k8s.io/provisioner-secret-namespace: rook-ceph
+        csi.storage.k8s.io/controller-expand-secret-name: rook-csi-rbd-provisioner
+        csi.storage.k8s.io/controller-expand-secret-namespace: rook-ceph
+        csi.storage.k8s.io/controller-publish-secret-name: rook-csi-rbd-provisioner
+        csi.storage.k8s.io/controller-publish-secret-namespace: rook-ceph
+        csi.storage.k8s.io/node-stage-secret-name: rook-csi-rbd-node
+        csi.storage.k8s.io/node-stage-secret-namespace: rook-ceph
+        csi.storage.k8s.io/fstype: ext4
+
+cephFileSystems: []
+cephObjectStores: []
+cephNFS: []

@@ -63,3 +63,27 @@ The current Talos chart has substantial Cozystack-specific logic. Do not mutate
 that chart into the plain target in place. Create a separate bootstrap path and
 retire the Cozystack path only after the replacement cluster is verified.
 
+## GitOps Overlay
+
+The future cluster manifests live under:
+
+```text
+home-server/clusters/plain-talos/
+```
+
+This overlay is not included from the current cluster root and must not be
+applied to the existing Cozystack cluster. It is a replacement-cluster bootstrap
+checkpoint for:
+
+- Rook/Ceph as the target storage layer;
+- self-managed KubeVirt/CDI;
+- CDI scratch storage on `ceph-block`.
+
+Render and scan it with:
+
+```bash
+home-server/scripts/validate-plain-cluster-bootstrap.sh
+```
+
+The scan fails if rendered manifests contain legacy assumptions such as
+`tenant-root`, Cozystack app APIs, `svc.cozy.local`, or LINSTOR StorageClasses.

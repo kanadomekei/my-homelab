@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - helmrepository.yaml
+  - operator-helmrelease.yaml
+  - cluster-helmrelease.yaml
+
+configMapGenerator:
+  - name: rook-ceph-operator-values
+    namespace: rook-ceph
+    files:
+      - values.yaml=operator-values.yaml
+  - name: rook-ceph-cluster-values
+    namespace: rook-ceph
+    files:
+      - values.yaml=cluster-values.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true

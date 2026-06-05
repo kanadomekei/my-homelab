@@ -60,6 +60,41 @@ Short-term enforcement:
   control plane is still installed by Cozystack-owned HelmReleases. Treat this
   as a remaining platform dependency, not as a workload-level dependency.
 
+Current migration rule:
+
+- keep the current Cozystack cluster stable;
+- do not add new long-lived workloads through Cozystack-specific app APIs;
+- place new app, ingress, VM, and Garage work on ordinary Kubernetes manifests
+  where practical;
+- keep replacement-cluster manifests outside the current GitOps root until a
+  rebuild or parallel-cluster window exists.
+
+The current cluster root remains:
+
+```text
+home-server/kustomization.yaml
+```
+
+The future plain cluster overlay is separate:
+
+```text
+home-server/clusters/plain-talos/
+```
+
+That overlay currently includes only the replacement storage and virtualization
+control-plane baseline:
+
+```text
+Rook/Ceph target, suspended by default
+Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
+```
+
+Validate it without applying:
+
+```bash
+home-server/scripts/validate-plain-cluster-bootstrap.sh
+```
+
 ## Target Architecture
 
 The target platform should be ordinary Kubernetes on Talos:
@@ -228,6 +263,16 @@ cluster-scoped CDI object. The durable fix is either:
 The current PVC-backed PoC also does not validate real Ceph failure domains:
 the observed OSD Pods are scheduled on one node. A production or cutover PoC
 must use dedicated OSD devices or partitions spread across nodes.
+
+There are now two Rook/Ceph GitOps tracks:
+
+| Track | Path | Purpose | Current-cluster status |
+| --- | --- | --- | --- |
+| Disposable PoC | `home-server/gitops/storage/rook-ceph-poc/` | Validate Rook/Ceph API, CSI, DataVolume, and VM paths without wiping disks | Included in current GitOps and intentionally backed by small LINSTOR PVCs |
+| Target storage | `home-server/gitops/storage/rook-ceph-target/` | Future plain cluster storage baseline with real OSD devices | Not included in current GitOps; HelmReleases are suspended |
+
+Do not promote the target storage directory into the current root until OSD
+devices are approved and LINSTOR data migration or discard has been completed.
 
 ### Phase 3: Build the Vanilla Kubernetes Cluster
 

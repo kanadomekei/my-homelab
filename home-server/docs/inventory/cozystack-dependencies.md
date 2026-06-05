@@ -122,6 +122,11 @@ and `home-server/clusters/plain-talos/backup/`. Kite replaces the active
 encrypted Cloudflare R2 credentials until replacement-cluster backup credentials
 are rotated or separately scoped.
 
+Portable app routing has a future overlay at
+`home-server/clusters/plain-talos/apps-networking/`. It includes the
+`home-lab-status` public/private Traefik smoke app from
+`home-server/apps/networking`.
+
 The equivalent GitHub Actions entry point is:
 
 ```text

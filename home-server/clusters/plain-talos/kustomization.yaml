@@ -9,6 +9,7 @@ resources:
   - argocd
   - kite
   - backup
+  - apps-networking
   - ../../secrets/traefik
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization/kubevirt-cdi-self-managed

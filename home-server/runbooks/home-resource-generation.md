@@ -232,6 +232,7 @@ Inputs:
 | `cpu_cores` | `2` | Explicit KubeVirt CPU cores. |
 | `memory` | `2Gi` | Explicit memory request. |
 | `disk_size` | `20Gi` | DataVolume/PVC size. Must fit the image and leave writable space for updates. |
+| `storage_class` | `replicated` | DataVolume StorageClass. Use `ceph-block` only for Rook/Ceph PoC or after Ceph cutover approval. |
 | `tailscale_hostname` | `kairos-dev-01` | Defaults to `name`. |
 | `backup_enabled` | `false` | Lifecycle label only for now. |
 | `run_strategy` | `Always` | KubeVirt run strategy. |
@@ -263,6 +264,20 @@ Boot state:            active_boot
 Persistent state:      COS_PERSISTENT mounted
 SSH:                   kairos@kairos-vm-01.taild5011b.ts.net
 ```
+
+As of 2026-06-06 the same direct KubeVirt/DataVolume path was also smoke-tested
+against the Rook/Ceph PoC `ceph-block` StorageClass:
+
+```text
+DataVolume class:      ceph-block
+DataVolume phase:      Succeeded 100%
+Temporary VM status:   Running / Ready
+```
+
+This proves the KubeVirt direct + Ceph RBD path works, but the current
+Rook/Ceph cluster is still a PVC-backed PoC layered on LINSTOR. Keep
+`storage_class=replicated` for ordinary current-cluster VMs unless the test is
+explicitly part of the Rook/Ceph migration track.
 
 New Kairos VM workflows default to the dedicated `vm` namespace. The old
 `tenant-root/kairos-internal-01` validation VM was replaced by

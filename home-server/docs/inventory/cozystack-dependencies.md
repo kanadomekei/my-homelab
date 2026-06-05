@@ -1,6 +1,6 @@
 # Cozystack Dependency Inventory
 
-Generated from the current repository and cluster state on 2026-06-05.
+Generated from the current repository and cluster state on 2026-06-06.
 
 This inventory is used to move toward ordinary Kubernetes with Rook/Ceph while
 keeping the current Cozystack cluster stable.
@@ -29,18 +29,37 @@ Rook/Ceph PoC state, and the known Talos `r-linstor-data` partitions.
 
 ## Current StorageClasses
 
-All current persistent workloads use LINSTOR-backed StorageClasses:
+Current production persistent workloads still use LINSTOR-backed
+StorageClasses. A disposable Rook/Ceph PoC StorageClass also exists.
 
 | StorageClass | Provisioner | Notes |
 | --- | --- | --- |
 | `replicated` | `linstor.csi.linbit.com` | Current default |
 | `local` | `linstor.csi.linbit.com` | Local placement |
+| `ceph-block` | `rook-ceph.rbd.csi.ceph.com` | Rook/Ceph PVC-backed PoC only |
 
 Rook/Ceph PoC manifests are present under
-`home-server/gitops/storage/rook-ceph-poc/`. The operator HelmRelease is enabled
-for a non-destructive PoC and is running in `rook-ceph`. The
-`rook-ceph-cluster` HelmRelease is intentionally suspended, no CephCluster
-exists, no mon/mgr/osd Pods are running, and no Ceph StorageClass is present.
+`home-server/gitops/storage/rook-ceph-poc/`. The operator and cluster
+HelmReleases are enabled for a non-destructive PVC-backed PoC and are running in
+`rook-ceph`. The PoC intentionally uses LINSTOR-backed PVCs as OSD backing
+storage, so it validates the Rook/Ceph API and CSI path without replacing the
+current storage layer.
+
+Validated PoC state:
+
+```text
+CephCluster: Ready / HEALTH_OK
+CephBlockPool: Ready
+StorageClass: ceph-block
+PVC smoke: Bound, write/read OK
+CDI DataVolume on ceph-block: Succeeded 100%
+Temporary KubeVirt VM on ceph-block: Running / Ready
+Observed OSD Pod placement: all current PoC OSD Pods scheduled on talos-70c40
+```
+
+CDI scratch space still defaults to `replicated`; that must move to Ceph before
+LINSTOR retirement. The current PoC also does not validate host failure
+tolerance because the OSD Pods are not spread across all nodes.
 
 Live PVC summary checked on 2026-06-05:
 
@@ -120,7 +139,8 @@ Current PVCs are all on `replicated`.
 3. Put new apps in dedicated namespaces instead of `tenant-root`. The
    `home-lab-status` networking smoke app has already moved to `apps`.
 4. Prefer short Service DNS names inside the same namespace.
-5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
-   chosen.
+5. Keep the current Rook/Ceph PoC non-production. Do not make `ceph-block` the
+   default or migrate durable workloads until a dedicated Ceph OSD target and
+   restore-tested cutover plan exist.
 6. `tenant-root/kairos-internal-01` has been replaced by `vm/kairos-vm-01`.
    New VM validation must use the `vm` namespace.

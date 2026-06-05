@@ -56,6 +56,10 @@ inputs:
     description: VM root disk size.
     required: true
     default: 20Gi
+  storage_class:
+    description: DataVolume StorageClass.
+    required: true
+    default: replicated
   tailscale_hostname:
     description: Tailscale hostname.
     required: false
@@ -92,6 +96,7 @@ runs:
         CPU_CORES: ${{ inputs.cpu_cores }}
         MEMORY: ${{ inputs.memory }}
         DISK_SIZE: ${{ inputs.disk_size }}
+        STORAGE_CLASS: ${{ inputs.storage_class }}
         TAILSCALE_HOSTNAME: ${{ inputs.tailscale_hostname }}
         BACKUP_ENABLED: ${{ inputs.backup_enabled }}
         RUN_STRATEGY: ${{ inputs.run_strategy }}
@@ -120,6 +125,7 @@ runs:
         CPU_CORES: ${{ inputs.cpu_cores }}
         MEMORY: ${{ inputs.memory }}
         DISK_SIZE: ${{ inputs.disk_size }}
+        STORAGE_CLASS: ${{ inputs.storage_class }}
         TAILSCALE_HOSTNAME: ${{ inputs.tailscale_hostname }}
         BACKUP_ENABLED: ${{ inputs.backup_enabled }}
         RUN_STRATEGY: ${{ inputs.run_strategy }}

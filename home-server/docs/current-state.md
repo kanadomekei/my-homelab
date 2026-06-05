@@ -40,9 +40,13 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 
 - Default StorageClass: `replicated`
 - Local StorageClass: `local`
+- Rook/Ceph PoC StorageClass: `ceph-block`
 - LINSTOR pool: `data`
 - Backing device: `/dev/disk/by-partlabel/r-linstor-data`
 - Talos `EPHEMERAL` and LINSTOR backing partitions are separated.
+- Rook/Ceph is currently a non-production PVC-backed PoC layered on LINSTOR.
+  `ceph-block` passed PVC, CDI DataVolume, and KubeVirt VM smoke tests, but it
+  is not the default StorageClass and does not retire LINSTOR yet.
 
 ## GitOps
 

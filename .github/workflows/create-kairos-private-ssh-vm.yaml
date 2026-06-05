@@ -76,6 +76,14 @@ on:
         required: true
         default: 20Gi
         type: string
+      storage_class:
+        description: DataVolume StorageClass
+        required: true
+        default: replicated
+        type: choice
+        options:
+          - replicated
+          - ceph-block
       tailscale_hostname:
         description: Tailscale hostname. Defaults to VM name.
         required: false
@@ -130,6 +138,7 @@ jobs:
           cpu_cores: ${{ inputs.cpu_cores }}
           memory: ${{ inputs.memory }}
           disk_size: ${{ inputs.disk_size }}
+          storage_class: ${{ inputs.storage_class }}
           tailscale_hostname: ${{ inputs.tailscale_hostname }}
           backup_enabled: ${{ inputs.backup_enabled }}
           run_strategy: ${{ inputs.run_strategy }}

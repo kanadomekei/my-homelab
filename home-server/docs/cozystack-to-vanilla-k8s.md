@@ -195,6 +195,25 @@ PoC success criteria:
 - Garage can run on Ceph-backed PVCs;
 - Velero backup and restore test is documented.
 
+Validated on 2026-06-06 in the current PVC-backed disposable PoC:
+
+- Rook operator is Ready;
+- Ceph cluster is Ready / `HEALTH_OK`;
+- `ceph-block` can provision a disposable PVC;
+- a write/read smoke Pod on `ceph-block` printed `ceph-smoke-ok`;
+- CDI imported the current Kairos qcow2 from the internal Garage Service URL
+  into a 20Gi `ceph-block` block DataVolume;
+- a temporary direct KubeVirt VM started from that `ceph-block` DataVolume and
+  reached `Running / Ready=True`.
+
+Remaining caveat: CDI scratch space still resolves to the current
+`replicated` default StorageClass. Before LINSTOR retirement, CDI must be
+configured so scratch PVCs also use a Ceph-backed class.
+
+The current PVC-backed PoC also does not validate real Ceph failure domains:
+the observed OSD Pods are scheduled on one node. A production or cutover PoC
+must use dedicated OSD devices or partitions spread across nodes.
+
 ### Phase 3: Build the Vanilla Kubernetes Cluster
 
 Create the replacement cluster explicitly.
@@ -353,17 +372,16 @@ a disposable storage target is selected.
 
 Next concrete steps:
 
-1. Run a Velero restore test.
-2. Choose the Rook/Ceph PoC target:
-   - parallel test cluster;
-   - spare disk/partition;
-   - or a disposable single-node lab.
-3. Update `home-server/gitops/storage/rook-ceph-poc/cluster-values.yaml` with
-   explicit nodes/devices.
-4. Unsuspend only the operator HelmRelease.
-5. Confirm Rook operator health.
-6. Unsuspend the cluster HelmRelease.
-7. Validate `ceph-block` with disposable PVCs and a KubeVirt test DataVolume.
+1. Decide whether the next Rook/Ceph test target is a parallel cluster, spare
+   disk/partition, or disposable single-node lab.
+2. Configure CDI scratch space to use a Ceph-backed StorageClass in that target
+   environment.
+3. Validate Garage on Ceph-backed PVCs.
+4. Validate Velero restore into Ceph-backed PVCs.
+5. Build a plain Talos bootstrap plan with explicit CNI, Rook/Ceph,
+   KubeVirt/CDI, Traefik, Tailscale, Garage, and Argo CD/Flux boundaries.
+6. Only after restore tests pass, plan the LINSTOR data migration and
+   `r-linstor-data` wipe/reassignment.
 
 ## Decision
 

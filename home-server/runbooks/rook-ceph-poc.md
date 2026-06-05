@@ -107,7 +107,21 @@ RBD CSI controller: Available
 RBD CSI nodeplugin: 3/3 available
 ceph-block smoke PVC: Bound
 smoke pod output: ceph-smoke-ok
+CDI DataVolume on ceph-block: Succeeded 100%
+KubeVirt VM on ceph-block DataVolume: Running / Ready=True
+Observed OSD Pod placement: all current PoC OSD Pods scheduled on talos-70c40
 ```
+
+The KubeVirt smoke VM used a 20Gi block-mode `ceph-block` DataVolume imported
+from the internal Garage Service URL. A 1Gi guest could not schedule because
+the current cluster has high reserved memory. Re-running the smoke VM with a
+256Mi guest succeeded. This validates the storage and KubeVirt path, but it is
+not a sizing recommendation for real Kairos VMs.
+
+One remaining LINSTOR dependency was observed: CDI created its scratch PVC on
+the current `replicated` default StorageClass. The final imported disk was on
+`ceph-block`, but a complete LINSTOR retirement must also move CDI scratch space
+to a Ceph-backed StorageClass.
 
 ## Preflight Checklist
 
@@ -238,6 +252,40 @@ Minimum expected result:
 
 This matters because the target VM direction is direct KubeVirt with Ceph-backed
 disks, not Cozystack `VMInstance` / `VMDisk`.
+
+Validated on 2026-06-06:
+
+```text
+DataVolume: ceph-dv-smoke
+Source:     http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+PVC:        ceph-dv-smoke
+Class:      ceph-block
+Mode:       Block
+Size:       20Gi
+Result:     Succeeded / 100%
+```
+
+Then a temporary direct KubeVirt VM was started from that DataVolume:
+
+```text
+VM:      ceph-kubevirt-smoke
+VMI:     Running / Ready=True
+Node:    talos-e39bb
+Disk:    ceph-dv-smoke, ceph-block, block-mode PVC
+Memory:  256Mi guest, about 525Mi launcher Pod request
+```
+
+Cleanup used:
+
+```bash
+kubectl --kubeconfig kubeconfig -n vm delete vm ceph-kubevirt-smoke
+kubectl --kubeconfig kubeconfig -n vm delete dv ceph-dv-smoke
+```
+
+Do not treat this as production cutover approval. The current Ceph cluster is
+still backed by LINSTOR PVCs, and CDI scratch space still defaults to
+`replicated`. The current OSD Pod placement also does not validate host-level
+failure tolerance because the PoC OSD Pods are not spread across all nodes.
 
 ### 5. Garage On Ceph PVCs
 

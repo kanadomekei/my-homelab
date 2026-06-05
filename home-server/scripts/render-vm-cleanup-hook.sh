@@ -37,7 +37,6 @@ spec:
         kanadome.com/managed-by: home-platform
         kanadome.com/component: vm-cleanup
         kanadome.com/cleanup-target: ${NAME}
-        policy.cozystack.io/allow-to-apiserver: "true"
     spec:
       restartPolicy: Never
       serviceAccountName: home-vm-cleanup
@@ -81,8 +80,6 @@ spec:
                   || echo "warning: failed to delete \${resource}/\${name}; continuing cleanup"
               }
 
-              delete vminstances.apps.cozystack.io "\${NAME}"
-              delete vmdisks.apps.cozystack.io "\${NAME}-root"
               delete virtualmachines.kubevirt.io "vm-instance-\${NAME}"
               delete virtualmachineinstances.kubevirt.io "vm-instance-\${NAME}"
               delete datavolumes.cdi.kubevirt.io "vm-disk-\${NAME}-root"
@@ -96,7 +93,7 @@ spec:
               delete ingresses.networking.k8s.io "\${NAME}"
 
               echo "Remaining matching resources:"
-              k -n "\${NAMESPACE}" get vmdisks.apps.cozystack.io,vminstances.apps.cozystack.io,datavolumes.cdi.kubevirt.io,virtualmachines.kubevirt.io,virtualmachineinstances.kubevirt.io,services,secrets,ingressroutes.traefik.io,ingresses.networking.k8s.io --ignore-not-found --request-timeout=10s 2>/dev/null \
+              k -n "\${NAMESPACE}" get datavolumes.cdi.kubevirt.io,virtualmachines.kubevirt.io,virtualmachineinstances.kubevirt.io,services,secrets,ingressroutes.traefik.io,ingresses.networking.k8s.io --ignore-not-found --request-timeout=10s 2>/dev/null \
                 | grep -E "(^|[[:space:]/])(vm-instance-|vm-disk-)?\${NAME}($|[-[:space:]])" \
                 || echo "No matching resources remain in namespace \${NAMESPACE}."
 EOF

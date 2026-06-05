@@ -42,16 +42,6 @@ VirtualMachine: vm-instance-${NAME}
 Service: ${NAME}-tailscale
 \`\`\`
 
-Legacy Cozystack VM resources are also checked during cleanup when deleting an
-old generated VM:
-
-\`\`\`text
-VMDisk: ${NAME}-root
-VMInstance: ${NAME}
-Service: ${NAME}-tailscale or ${NAME}-http, depending on the VM mode
-IngressRoute/Ingress: only if the VM used HTTP exposure
-\`\`\`
-
 Disk deletion policy:
 
 \`\`\`text
@@ -61,10 +51,10 @@ delete_disk: ${DELETE_DISK}
 Current implementation stores VM and disk resources in the same generated
 manifest, so deleting this manifest removes the VM and its root disk from Git.
 
-The VM Argo CD app has pruning enabled, but Cozystack VM custom resources may
-remain as orphaned live resources after a manifest is removed from Git. This PR
-adds a PostSync hook Job that runs inside the cluster and deletes residual
-resources for this VM in namespace \`${NAMESPACE}\`.
+The VM Argo CD app has pruning enabled, but resources can still remain if a
+previous deletion was interrupted. This PR adds a PostSync hook Job that runs
+inside the cluster and deletes residual direct KubeVirt resources for this VM in
+namespace \`${NAMESPACE}\`.
 
 The external
 \`Cleanup deleted VM live resources\` workflow runs after merged
@@ -78,7 +68,7 @@ automatic cleanup from GitHub Actions, set repository variable
 ## Verify After Merge
 
 \`\`\`bash
-KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl get vmdisk,vminstance,vm,vmi,svc -n ${NAMESPACE} | grep ${NAME}
+KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig kubectl get datavolume,vm,vmi,svc,secret -n ${NAMESPACE} | grep ${NAME}
 \`\`\`
 
 The command should return no VM-related resources after Argo CD finishes syncing

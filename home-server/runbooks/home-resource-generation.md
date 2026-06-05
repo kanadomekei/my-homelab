@@ -399,14 +399,14 @@ cleanup path is now an in-cluster Argo CD hook Job:
 ```text
 cleanup-<name> Job
   -> ServiceAccount: home-vm-cleanup
-  -> Role: delete VMInstance / VMDisk / DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in the target namespace
-  -> Pod label: policy.cozystack.io/allow-to-apiserver=true
+  -> Role: delete DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in the target namespace
+  -> CiliumNetworkPolicy: allow cleanup pods to reach the Kubernetes API
 ```
 
 This avoids relying on GitHub-hosted runners reaching the private Kubernetes API
-server. The API egress label is retained for namespaces that still inherit
-Cozystack Cilium policy isolation; without it, hook pods may be unable to reach
-the Kubernetes API.
+server. The VM namespace has default egress-restricting Cilium policies, so the
+cleanup Job gets an explicit ordinary Kubernetes/Cilium API egress policy instead
+of a Cozystack-specific policy label.
 
 The `Remove VM cleanup hook` workflow removes the generated cleanup hook file
 from Git after a delete PR is merged. It opens a follow-up PR instead of
@@ -420,7 +420,7 @@ future self-hosted runner use:
 delete PR merge
   -> Argo CD sync
   -> Cleanup deleted VM live resources workflow
-  -> residual VMInstance / VMDisk / VM / VMI / Service cleanup
+  -> residual DataVolume / VM / VMI / Service / Secret cleanup
 ```
 
 The automatic cleanup workflow uses the repository secret:
@@ -458,18 +458,9 @@ NAME=<vm-name> NAMESPACE=vm DRY_RUN=false \
   bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
 ```
 
-The cleanup script covers both VM paths:
+The cleanup script covers the direct KubeVirt VM path:
 
 ```text
-Cozystack VMInstance:
-  VMInstance
-  VMDisk
-  VirtualMachine
-  VirtualMachineInstance
-  Service
-  IngressRoute / Ingress
-
-Direct Kairos KubeVirt VM:
   Secret
   DataVolume
   VirtualMachine

@@ -17,15 +17,6 @@ metadata:
     kanadome.com/component: vm-cleanup
 rules:
   - apiGroups:
-      - apps.cozystack.io
-    resources:
-      - vminstances
-      - vmdisks
-    verbs:
-      - get
-      - list
-      - delete
-  - apiGroups:
       - kubevirt.io
     resources:
       - virtualmachines
@@ -84,3 +75,19 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: home-vm-cleanup
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-vm-cleanup-to-apiserver
+  namespace: vm
+  labels:
+    kanadome.com/managed-by: home-platform
+    kanadome.com/component: vm-cleanup
+spec:
+  endpointSelector:
+    matchLabels:
+      kanadome.com/component: vm-cleanup
+  egress:
+    - toEntities:
+        - kube-apiserver

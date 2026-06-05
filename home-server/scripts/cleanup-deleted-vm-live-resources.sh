@@ -86,9 +86,7 @@ fi
 
 echo "Checking live VM resources for ${NAMESPACE}/${NAME}"
 
-# Cozystack VMInstance path.
-delete_resource "$NAMESPACE" vminstance "$NAME"
-delete_resource "$NAMESPACE" vmdisk "${NAME}-root"
+# Direct KubeVirt VM path.
 delete_resource "$NAMESPACE" virtualmachine "vm-instance-${NAME}"
 delete_resource "$NAMESPACE" virtualmachineinstance "vm-instance-${NAME}"
 delete_resource "$NAMESPACE" service "${NAME}-tailscale"
@@ -98,7 +96,6 @@ delete_resource "$NAMESPACE" ingressroute "${NAME}-private-http"
 delete_resource "$NAMESPACE" ingressroute "${NAME}-public-http"
 delete_resource "$NAMESPACE" ingress "$NAME"
 
-# Direct KubeVirt Kairos path.
 delete_resource "$NAMESPACE" datavolume "vm-disk-${NAME}-root"
 delete_resource "$NAMESPACE" secret "vm-instance-${NAME}-ssh-keys"
 delete_resource "$NAMESPACE" secret "vm-instance-${NAME}-cloud-init"
@@ -123,7 +120,7 @@ echo
 echo "Remaining matching resources:"
 remaining="$(
   {
-    k -n "$NAMESPACE" get vmdisk,vminstance,datavolume,virtualmachine,virtualmachineinstance,service,secret,ingressroute,ingress --ignore-not-found 2>/dev/null || true
+    k -n "$NAMESPACE" get datavolume,virtualmachine,virtualmachineinstance,service,secret,ingressroute,ingress --ignore-not-found 2>/dev/null || true
     if k get namespace "$TAILSCALE_NAMESPACE" >/dev/null 2>&1; then
       k -n "$TAILSCALE_NAMESPACE" get service --ignore-not-found 2>/dev/null || true
     fi

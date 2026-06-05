@@ -9,25 +9,37 @@ Operational runbook:
 home-server/runbooks/rook-ceph-poc.md
 ```
 
-The HelmReleases are intentionally suspended. Do not unsuspend them until a
-disposable storage target has been selected and backups have been verified.
+The operator HelmRelease is enabled. The cluster HelmRelease is enabled only for
+a disposable PVC-backed PoC and must not claim host devices.
 
 Current intent:
 
 ```text
 Cozystack/LINSTOR remains active
-Rook/Ceph PoC manifests exist in Git
-Rook/Ceph installation is suspended
-No OSD devices are claimed yet
+Rook/Ceph operator is installed
+Rook/Ceph cluster PoC uses small replicated PVCs as disposable OSDs
+No host OSD devices are claimed
 ```
 
-Live state checked on 2026-06-05:
+Live state checked on 2026-06-05 before the disposable cluster PoC was enabled:
 
 - `rook-ceph` namespace exists;
-- `rook-ceph` and `rook-ceph-cluster` HelmReleases are both suspended;
-- no Pods are running in `rook-ceph`;
-- Rook/Ceph CRDs are not installed;
+- `rook-ceph` operator HelmRelease is ready;
+- `rook-ceph-cluster` HelmRelease was still suspended;
+- Rook/Ceph CRDs are installed;
 - all current PVCs still use the LINSTOR-backed `replicated` StorageClass.
+
+Disposable cluster PoC:
+
+```text
+OSD backing: 3 x 10Gi PVCs
+PVC class:   replicated
+Host disks:  not used
+Purpose:     validate Rook/Ceph API, ceph-block StorageClass, and PVC binding
+```
+
+This intentionally layers Ceph on LINSTOR and is therefore not a production
+storage design.
 
 Current disk finding:
 
@@ -45,14 +57,13 @@ Current backup gate:
 - a real Rook/Ceph PoC still needs a disposable storage target or separate test
   cluster.
 
-Before enabling:
+Before enabling host-device OSDs:
 
 1. Select disposable devices, partitions, or a separate test cluster.
 2. Confirm those devices do not contain LINSTOR data or any required data.
 3. Update `cluster-values.yaml` with explicit OSD device selection.
-4. Set `spec.suspend: false` on the operator HelmRelease first.
-5. Install the cluster only after the operator is healthy.
-6. Keep the cluster HelmRelease suspended until the operator is healthy.
+4. Remove the disposable `storageClassDeviceSets` configuration.
+5. Confirm the operator and current cluster are healthy.
 
 Smoke test template after `ceph-block` exists:
 

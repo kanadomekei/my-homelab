@@ -1,10 +1,12 @@
 # Rook/Ceph cluster PoC values.
 #
 # Safety rules:
-# - Keep the HelmRelease suspended until a disposable storage target is selected.
 # - Do not set useAllDevices=true on the current Cozystack/LINSTOR cluster.
 # - Do not point this at /dev/disk/by-partlabel/r-linstor-data until LINSTOR data
 #   has been migrated and the partition has been intentionally wiped.
+# - This PoC uses small LINSTOR-backed PVCs as disposable Ceph OSDs. This is
+#   only for API/StorageClass validation and must not be treated as production
+#   storage architecture.
 
 operatorNamespace: rook-ceph
 
@@ -26,6 +28,22 @@ cephClusterSpec:
     useAllNodes: false
     useAllDevices: false
     nodes: []
+    storageClassDeviceSets:
+      - name: pvc-osd
+        count: 3
+        portable: true
+        encrypted: false
+        volumeClaimTemplates:
+          - metadata:
+              name: data
+            spec:
+              accessModes:
+                - ReadWriteOnce
+              volumeMode: Block
+              storageClassName: replicated
+              resources:
+                requests:
+                  storage: 10Gi
 
 cephBlockPools:
   - name: ceph-blockpool

@@ -4,7 +4,7 @@ metadata:
   name: rook-ceph-cluster
   namespace: rook-ceph
 spec:
-  suspend: true
+  suspend: false
   interval: 30m
   releaseName: rook-ceph-cluster
   targetNamespace: rook-ceph

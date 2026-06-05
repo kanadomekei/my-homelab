@@ -14,6 +14,8 @@ otherwise.
 - `storage.md`: LINSTOR pool and StorageClass checks.
 - `rook-ceph-poc.md`: Non-destructive Rook/Ceph disposable PoC plan, success
   gates, and cleanup rules.
+- `kubevirt-cdi-self-managed.md`: Future self-managed KubeVirt/CDI control
+  plane for the plain Kubernetes migration.
 - `velero-r2.md`: Backup status and manual backup.
 - `garage.md`: Garage object storage for Kairos images, internal-only import,
   image promotion/pruning, and the K8s build PoC direction.

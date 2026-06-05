@@ -379,8 +379,10 @@ Current migration preparation files:
 ```text
 home-server/docs/inventory/cozystack-dependencies.md
 home-server/gitops/storage/rook-ceph-poc/
+home-server/gitops/virtualization/kubevirt-cdi-self-managed/
 home-server/scripts/inventory-cozystack-dependencies.sh
 home-server/scripts/storage-migration-status.sh
+home-server/runbooks/kubevirt-cdi-self-managed.md
 ```
 
 The current Rook/Ceph PoC HelmReleases are enabled and running against

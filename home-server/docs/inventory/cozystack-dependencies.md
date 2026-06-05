@@ -108,7 +108,7 @@ Current PVCs are all on `replicated`.
 | --- | --- | --- |
 | `apps.cozystack.io/v1alpha1` | Cozystack monitoring | Ordinary Helm/Kubernetes manifests |
 | `tenant-root` | Cozystack monitoring, tenant secrets, dashboard/Grafana private routes | Dedicated namespaces |
-| `*.svc.cozy.local` | Traefik service URL, LGTM/Beyla endpoint | Short service DNS or `*.svc.cluster.local` in future cluster |
+| `*.svc.cozy.local` | Avoided in new manifests; current cluster still uses `cozy.local` as DNS domain | Short service DNS or `*.svc.cluster.local` in future cluster |
 | `platform-apps-*` | Argo CD app names; legacy `cozystack-apps-*` names retired | Keep neutral names while workload directories move away from Cozystack |
 | VM cleanup API egress | Ordinary CiliumNetworkPolicy in the `vm` namespace | Keep as normal Kubernetes/Cilium policy; Cozystack-specific policy label retired |
 | `linstor.csi.linbit.com` | StorageClasses and PVCs | Rook/Ceph CSI |

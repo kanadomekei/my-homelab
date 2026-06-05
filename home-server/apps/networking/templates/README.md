@@ -18,7 +18,7 @@ xxx.kanadome.com
 Cloudflare already has a wildcard Tunnel route:
 
 ```text
-*.kanadome.com -> http://traefik.traefik.svc.cozy.local
+*.kanadome.com -> http://traefik.traefik.svc
 ```
 
 After creating the `IngressRoute`, no Cloudflare change is normally required.

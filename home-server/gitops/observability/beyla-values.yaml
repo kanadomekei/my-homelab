@@ -39,7 +39,7 @@ config:
         - k8s_namespace: tenant-root
         - k8s_namespace: knative-*
     otel_traces_export:
-      endpoint: http://lgtm-tempo-distributor.observability.svc.cozy.local:4318
+      endpoint: http://lgtm-tempo-distributor:4318
       instrumentations:
         - http
         - grpc

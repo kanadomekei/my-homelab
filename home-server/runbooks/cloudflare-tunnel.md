@@ -35,7 +35,7 @@ on Cloudflare Tunnel availability.
   -> Cloudflare HTTPS
   -> Cloudflare Tunnel
   -> cloudflared Pods
-  -> http://traefik.traefik.svc.cozy.local
+  -> http://traefik.traefik.svc
   -> Traefik Ingress host rule
   -> Kubernetes Service
 ```
@@ -43,7 +43,7 @@ on Cloudflare Tunnel availability.
 The Cloudflare Tunnel has a wildcard public hostname route:
 
 ```text
-*.kanadome.com -> http://traefik.traefik.svc.cozy.local
+*.kanadome.com -> http://traefik.traefik.svc
 ```
 
 Because of this wildcard route, adding a new public application normally does
@@ -117,7 +117,7 @@ tunnel name: home-cloud-public
 public hostname: home-lab.kanadome.com
 public hostname: *.kanadome.com
 service type: HTTP
-service URL: traefik.traefik.svc.cozy.local
+service URL: traefik.traefik.svc
 ```
 
 Cloudflare should provide a tunnel token. This is the only required secret for

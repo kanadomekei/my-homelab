@@ -38,10 +38,11 @@ LoadBalancer; Traefik forwards Knative public hostnames to
 
 VMs have two management paths:
 
-- Standard Ubuntu-style VMs use Cozystack `VMDisk` and `VMInstance`.
-- Kairos immutable VM experiments use direct KubeVirt `DataVolume` and
-  `VirtualMachine` manifests so UEFI and Secure Boot settings remain explicit in
-  Git.
+- New VM work uses direct KubeVirt `DataVolume` and `VirtualMachine` manifests.
+  This keeps UEFI, Secure Boot, image import, and lifecycle settings explicit in
+  Git and avoids adding new Cozystack `VMInstance` dependencies.
+- Existing Cozystack `VMDisk` and `VMInstance` resources are legacy and should
+  be migrated or deleted as part of the longer plain Kubernetes transition.
 
 The intended future improvement is to move storage replication traffic to the 2.5Gbps private network `10.0.0.0/24`.
 

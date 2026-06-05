@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: argocd-apps-smoke-test
-  namespace: tenant-root
+  namespace: apps
 data:
   status: enabled
   managed-by: argocd

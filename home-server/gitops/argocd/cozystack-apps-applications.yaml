@@ -74,7 +74,7 @@ spec:
     path: home-server/apps/networking
   destination:
     server: https://kubernetes.default.svc
-    namespace: tenant-root
+    namespace: apps
   syncPolicy:
     automated:
       prune: true

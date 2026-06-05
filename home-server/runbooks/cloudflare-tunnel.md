@@ -19,7 +19,7 @@ Cloudflare is not the default transport for these paths:
 ```text
 private app:       xxx.internal.kanadome.com -> Tailscale -> Traefik
 Kairos image import:
-  tenant-root DataVolume
+  vm namespace DataVolume
     -> http://garage.garage.svc.cozy.local:3900/kairos-images/...
     -> Garage S3
 ```
@@ -89,7 +89,7 @@ home-lab.kanadome.com
   -> Cloudflare Tunnel
   -> cloudflared Pods
   -> Traefik
-  -> tenant-root/home-lab-status
+  -> apps/home-lab-status
 ```
 
 Tailscale private ingress remains separate and uses `*.internal.kanadome.com`.
@@ -153,7 +153,7 @@ rg 'REPLACE_WITH_TUNNEL_TOKEN|eyJ' home-server/secrets/cloudflared
 ```bash
 kubectl get helmrelease -n traefik traefik
 kubectl get pods -n traefik
-kubectl get ingress -n tenant-root home-lab-status
+kubectl get ingressroute -n apps home-lab-status
 kubectl get pods -n cloudflared
 ```
 
@@ -181,7 +181,7 @@ apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: public-auto-check
-  namespace: tenant-root
+  namespace: apps
 spec:
   ingressClassName: traefik
   entryPoints:
@@ -194,7 +194,7 @@ spec:
           port: 80
 EOF
 curl -I "https://$HOST"
-kubectl delete ingressroute -n tenant-root public-auto-check
+kubectl delete ingressroute -n apps public-auto-check
 ```
 
 Expected result:

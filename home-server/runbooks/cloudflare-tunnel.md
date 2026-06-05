@@ -60,6 +60,19 @@ Use these rules for new application endpoints:
 | Private normal app | `xxx.internal.kanadome.com` | Traefik `IngressRoute` |
 | Public Knative app | `<service>-<namespace>.kanadome.com` | Knative `Service` |
 
+Decision rules:
+
+- Use public ingress only when the service is intended for unauthenticated
+  internet reachability, external users, webhooks, or public demos.
+- Use private ingress for admin tools, dashboards, internal APIs, databases,
+  development apps, and anything that assumes tailnet membership.
+- Use Knative when the app should scale to zero, scale by request concurrency,
+  or be treated as a serverless workload.
+- Do not expose databases directly through Cloudflare Tunnel or Traefik HTTP.
+  Use private network access, Tailscale, or application-level gateways instead.
+- Do not use `*.internal.kanadome.com` for anything that must work without
+  Tailscale.
+
 Do not add Cloudflare Tunnel routes for every public app. Cloudflare has a
 wildcard route to Traefik, so the source of truth for new public apps is the
 Kubernetes object in GitOps.
@@ -216,6 +229,100 @@ home-server/apps/networking/templates/
 ```
 
 These files are examples only and are not included by Kustomize.
+
+Normal public app flow:
+
+1. Copy `home-server/apps/networking/templates/public-app-ingress.yaml`.
+2. Rename the copy to match the app, for example
+   `home-server/apps/networking/my-app-public-ingressroute.yaml`.
+3. Set `metadata.name`, `metadata.namespace`, `routes.match`, service name, and
+   service port.
+4. Add the new file to the target `kustomization.yaml`.
+5. Open a pull request and confirm the host is intentionally public.
+6. After merge and sync, check:
+
+```bash
+curl -I https://my-app.kanadome.com
+kubectl get ingressroute -A | rg 'my-app|kanadome.com'
+```
+
+Normal private app flow:
+
+1. Copy `home-server/apps/networking/templates/private-app-ingressroute.yaml`.
+2. Rename the copy to match the app, for example
+   `home-server/apps/networking/my-app-private-ingressroute.yaml`.
+3. Set `metadata.name`, `metadata.namespace`, `routes.match`, service name, and
+   service port.
+4. Add the new file to the target `kustomization.yaml`.
+5. Open a pull request and confirm the host ends in `.internal.kanadome.com`.
+6. After merge and sync, check from a Tailscale-connected device:
+
+```bash
+curl -I https://my-app.internal.kanadome.com
+kubectl get ingressroute -A | rg 'my-app|internal.kanadome.com'
+```
+
+Knative app flow:
+
+1. Copy `home-server/apps/networking/templates/knative-service.yaml` into the
+   app namespace or app GitOps directory.
+2. Set `metadata.name`, `metadata.namespace`, image, port, and autoscaling
+   annotations.
+3. Open a pull request and confirm the expected public URL:
+
+```text
+https://<service>-<namespace>.kanadome.com
+```
+
+4. After merge and sync, check:
+
+```bash
+curl -I https://<service>-<namespace>.kanadome.com
+kubectl get ksvc -A
+```
+
+## Deleting Applications
+
+Delete ingress from Git first. Do not delete the Cloudflare wildcard Tunnel
+route for a single app.
+
+Normal public app deletion:
+
+1. Remove the app-specific `IngressRoute` file from Git.
+2. Remove it from the relevant `kustomization.yaml`.
+3. Merge the pull request and wait for GitOps sync.
+4. Confirm the hostname no longer routes:
+
+```bash
+curl -I https://my-app.kanadome.com
+kubectl get ingressroute -A | rg 'my-app|my-app.kanadome.com' || true
+```
+
+Normal private app deletion:
+
+1. Remove the app-specific private `IngressRoute` file from Git.
+2. Remove it from the relevant `kustomization.yaml`.
+3. Merge the pull request and wait for GitOps sync.
+4. Confirm the hostname no longer routes from a Tailscale-connected device:
+
+```bash
+curl -I https://my-app.internal.kanadome.com
+kubectl get ingressroute -A | rg 'my-app|my-app.internal.kanadome.com' || true
+```
+
+Knative app deletion:
+
+1. Remove the Knative `Service` manifest from Git.
+2. Remove it from the relevant `kustomization.yaml`.
+3. Merge the pull request and wait for GitOps sync.
+4. Confirm `ksvc`, `Revision`, and Pods are gone:
+
+```bash
+kubectl get ksvc,revision,pod -n <namespace> | rg '<service>' || true
+```
+
+If a resource remains after Git removal, check whether the owning Argo CD
+Application has pruning enabled before deleting it manually.
 
 ## Monitoring
 

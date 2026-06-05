@@ -9,7 +9,7 @@ not create Kubernetes resources by themselves.
 ## Public Application
 
 Use `public-app-ingress.yaml` for services that should be reachable from the
-internet through Cloudflare Tunnel:
+internet through Cloudflare Tunnel and Traefik:
 
 ```text
 xxx.kanadome.com
@@ -21,11 +21,25 @@ Cloudflare already has a wildcard Tunnel route:
 *.kanadome.com -> http://traefik.traefik.svc.cozy.local
 ```
 
-After creating the Ingress, no Cloudflare change is normally required.
+After creating the `IngressRoute`, no Cloudflare change is normally required.
 
 Use Traefik `IngressRoute` on the `web` entryPoint for normal public apps. Use
 Knative `Service` for Knative apps. Do not create per-app Cloudflare Tunnel
 routes unless the wildcard route is intentionally being bypassed.
+
+Copy the template to the app directory and rename it to show intent:
+
+```text
+<app>-public-ingressroute.yaml
+```
+
+Review checklist:
+
+- the hostname ends with `.kanadome.com`;
+- the hostname is not under `.internal.kanadome.com`;
+- the app is intentionally public;
+- the backend Service name and port match the app;
+- the app has its own authentication if it needs user-level access control.
 
 ## Private Application
 
@@ -47,6 +61,20 @@ with DNS-01.
 
 Use Traefik `IngressRoute` for private apps because it lets each route opt into
 the `websecure` entrypoint and the Cloudflare ACME resolver explicitly.
+
+Copy the template to the app directory and rename it to show intent:
+
+```text
+<app>-private-ingressroute.yaml
+```
+
+Review checklist:
+
+- the hostname ends with `.internal.kanadome.com`;
+- the Cloudflare DNS record is DNS-only, not proxied;
+- the backend Service name and port match the app;
+- the app is safe to expose to tailnet members;
+- the route uses `websecure` and `tls.certResolver: cloudflare`.
 
 ## Knative Application
 
@@ -79,3 +107,12 @@ metadata:
     autoscaling.knative.dev/min-scale: "0"
     autoscaling.knative.dev/max-scale: "5"
 ```
+
+Review checklist:
+
+- the generated public hostname is acceptable:
+  `<service>-<namespace>.kanadome.com`;
+- the container listens on the configured port;
+- `containerConcurrency`, `target`, `min-scale`, and `max-scale` match the
+  workload behavior;
+- long-running stateful workloads should not be deployed as Knative Services.

@@ -3,6 +3,9 @@ kind: IngressRoute
 metadata:
   name: example-private-app
   namespace: tenant-root
+  labels:
+    kanadome.com/exposure: private-http
+    kanadome.com/ingress-owner: traefik
 spec:
   ingressClassName: traefik
   entryPoints:

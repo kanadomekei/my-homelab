@@ -16,6 +16,18 @@
 4. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
    private network.
 
+## Deferred VM / Kairos Work
+
+VM work is intentionally paused while non-VM platform work continues.
+
+1. Harden the `Prune Kairos images` GitHub Actions workflow so image cleanup is
+   operated from Actions instead of ad hoc Garage commands.
+2. Keep the workflow split into an explicit dry-run path and an apply path.
+   The dry-run should list expired catalog entries, matching Garage objects,
+   and orphan-looking objects for review without deleting anything.
+3. Only the apply path should delete Garage objects, and it should leave stable
+   images with `retention.deleteAfter: never` untouched.
+
 ## Kata / Cloud Hypervisor Trial Plan
 
 Do not start this until backup restore has been verified.

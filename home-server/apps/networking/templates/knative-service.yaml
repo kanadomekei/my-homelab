@@ -3,6 +3,9 @@ kind: Service
 metadata:
   name: example-knative-app
   namespace: tenant-root
+  labels:
+    kanadome.com/exposure: public-http
+    kanadome.com/ingress-owner: knative-kourier
 spec:
   template:
     metadata:

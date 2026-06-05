@@ -5,6 +5,7 @@ resources:
   - namespaces.yaml
   - garage
   - traefik
+  - observability
   - ../../secrets/traefik
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization/kubevirt-cdi-self-managed

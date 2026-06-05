@@ -13,6 +13,7 @@ existing Cozystack cluster.
 | `namespaces.yaml` | Portable `apps` and `vm` namespaces |
 | `garage/` | Garage target overlay using `ceph-block` values |
 | `traefik/` | Traefik target overlay using `ceph-block` ACME persistence |
+| `observability/` | LGTM target overlay using `cluster.local` and `ceph-block` values |
 | `../../secrets/traefik` | SOPS-managed Cloudflare API token secret for Traefik ACME |
 | `../../gitops/storage/rook-ceph-target` | Rook/Ceph target manifests with suspended HelmReleases |
 | `../../gitops/virtualization/kubevirt-cdi-self-managed` | Self-managed KubeVirt/CDI baseline with CDI scratch on `ceph-block` |

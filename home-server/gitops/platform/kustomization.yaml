@@ -4,5 +4,4 @@ kind: Kustomization
 resources:
   - app-namespaces.yaml
   - gitops-smoke-test.yaml
-  - monitoring.yaml
   - private-traefik-ingressroutes.yaml

@@ -1,8 +1,7 @@
 # LGTM Stack
 
-This cluster runs the Cozystack Monitoring application as the primary monitoring stack.
-The optional LGTM stack is deployed separately in the `observability` namespace for
-evaluation and application observability.
+This cluster runs a self-managed LGTM stack in the `observability` namespace as
+the primary replacement for the Cozystack Monitoring application.
 
 Components:
 
@@ -40,8 +39,9 @@ Notes:
   Tempo, and Mimir charts.
 - This Talos/Cozystack cluster uses the Kubernetes DNS domain `cozy.local`, so
   `global.clusterDomain` must remain set in `home-server/gitops/observability/lgtm-values.yaml`.
-- Mimir overlaps with Cozystack's existing VictoriaMetrics-based monitoring.
-  Avoid sending the same cluster metrics to both systems unless that is intentional.
+- Cozystack Monitoring is retired from GitOps. If the retirement PR is merged
+  and synced with pruning, the legacy `tenant-root` Grafana, Alerta, and
+  VictoriaMetrics/VictoriaLogs resources are expected to be deleted.
 - The current LGTM deployment is intentionally small. Mimir runs with one
   ingester and one store-gateway, so `mimir.mimir.structuredConfig` sets both
   ring replication factors to `1`. Without this, Mimir can return

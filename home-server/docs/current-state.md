@@ -62,12 +62,24 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 - Crossplane core
 - Velero with Cloudflare R2
 - Knative Serving, Eventing, and internal-only Kourier
-- Cozystack Monitoring
-- LGTM stack for evaluation/application observability
+- Self-managed LGTM stack for application and cluster observability
 - Grafana Beyla eBPF application instrumentation
 - Kite Kubernetes dashboard
 - Garage-backed Kairos image catalog and internal DataVolume import path
 - Direct KubeVirt Kairos VM management in the dedicated `vm` namespace
+
+## Cozystack Retirement Status
+
+- New app, ingress, VM, Garage, and observability work should use ordinary
+  Kubernetes manifests instead of Cozystack app APIs.
+- The Cozystack Monitoring CR has been removed from GitOps. After this change is
+  synced with pruning, the generated `tenant-root` Grafana, Alerta, and
+  VictoriaMetrics/VictoriaLogs stack is expected to be deleted.
+- The Cozystack dashboard is still reachable at
+  `https://dashboard.internal.kanadome.com/` and remains a separate retirement
+  item.
+- The current cluster still uses Cozystack/Talos and the `cozy.local` cluster
+  DNS domain. Those assumptions are deferred to the future plain Talos cluster.
 
 ## Deferred
 

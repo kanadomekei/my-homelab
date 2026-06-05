@@ -30,13 +30,6 @@ kubectl get secret -n argocd argocd-initial-admin-secret \
   -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
-Legacy Cozystack Grafana admin password:
-
-```bash
-kubectl get secret -n tenant-root grafana-admin-password \
-  -o jsonpath='{.data.password}' | base64 -d; echo
-```
-
 LGTM Grafana admin password:
 
 ```bash

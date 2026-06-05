@@ -1,7 +1,0 @@
-apiVersion: apps.cozystack.io/v1alpha1
-kind: Monitoring
-metadata:
-  name: monitoring
-  namespace: tenant-root
-spec:
-  host: taild5011b.ts.net

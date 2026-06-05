@@ -63,10 +63,8 @@ Specific UI workflows:
 Shared implementation:
 
 ```text
-.github/actions/create-home-resource/action.yaml
 .github/actions/create-kairos-vm/action.yaml
 .github/actions/delete-home-vm/action.yaml
-home-server/scripts/render-home-resource.sh
 home-server/scripts/render-kairos-vm.sh
 home-server/scripts/delete-home-vm-resource.sh
 home-server/scripts/cleanup-deleted-vm-live-resources.sh
@@ -78,9 +76,10 @@ Supported resource kinds:
 | --- | --- |
 | `kairos-private-ssh` | `Secret`, `DataVolume`, `VirtualMachine`, Tailscale `Service` |
 
-Legacy Cozystack resource kinds still exist in scripts for migration cleanup
-and historical reproducibility, but `render-home-resource.sh` refuses to
-generate them unless `ALLOW_LEGACY_COZYSTACK_VM=true` is set explicitly.
+Legacy Cozystack VM creation scripts and templates have been removed so new VM
+work cannot accidentally create Cozystack `VMDisk` / `VMInstance` resources.
+Cleanup scripts still know how to remove residual legacy Cozystack VM resources
+when `NAMESPACE=tenant-root` is passed explicitly.
 
 Kairos immutable VMs use direct KubeVirt manifests instead of Cozystack
 `VMInstance` because they need explicit UEFI and Secure Boot settings. See:
@@ -360,10 +359,9 @@ Before merging generated pull requests, check:
 
 ## Delete VM
 
-Use the `Delete VM` workflow to remove a normal VM through GitOps.
-
-Use `Delete Kairos VM` for Kairos direct KubeVirt VMs. It uses the same
-generated manifest deletion mechanism, but is clearer in the GitHub Actions UI.
+Use the `Delete Kairos VM` workflow to remove a generated direct KubeVirt VM
+through GitOps. The old generic `Delete VM` workflow was removed to avoid
+presenting `tenant-root` legacy cleanup as the default path.
 
 Inputs:
 
@@ -379,7 +377,7 @@ removes both.
 Delete flow:
 
 ```text
-Delete VM workflow
+Delete Kairos VM workflow
   -> remove home-server/apps/vm/generated/<name>.yaml
   -> add home-server/apps/vm/generated/cleanup-<name>.yaml
   -> update home-server/apps/vm/kustomization.yaml
@@ -391,9 +389,9 @@ Delete VM workflow
   -> merge the follow-up PR after confirming no live VM resources remain
 ```
 
-The VM Argo CD app has pruning enabled, but Cozystack VM custom resources can
-remain as orphaned live resources after a manifest is removed from Git. The
-primary cleanup path is now an in-cluster Argo CD hook Job:
+The VM Argo CD app has pruning enabled, but some resources can remain as
+orphaned live resources after a manifest is removed from Git. The primary
+cleanup path is now an in-cluster Argo CD hook Job:
 
 ```text
 cleanup-<name> Job

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 NAME="${NAME:-}"
-NAMESPACE="${NAMESPACE:-tenant-root}"
+NAMESPACE="${NAMESPACE:-vm}"
 DELETE_DISK="${DELETE_DISK:-true}"
 
 cat <<EOF
@@ -32,16 +32,7 @@ home-server/apps/vm/generated/cleanup-${NAME}.yaml
 
 ## What Will Be Removed After Merge
 
-Expected resources for normal Cozystack VMs:
-
-\`\`\`text
-VMDisk: ${NAME}-root
-VMInstance: ${NAME}
-Service: ${NAME}-tailscale or ${NAME}-http, depending on the VM mode
-IngressRoute/Ingress: only if the VM used HTTP exposure
-\`\`\`
-
-Expected resources for Kairos direct KubeVirt VMs:
+Expected resources for direct Kairos KubeVirt VMs:
 
 \`\`\`text
 Secret: vm-instance-${NAME}-ssh-keys
@@ -49,6 +40,16 @@ Secret: vm-instance-${NAME}-cloud-init
 DataVolume: vm-disk-${NAME}-root
 VirtualMachine: vm-instance-${NAME}
 Service: ${NAME}-tailscale
+\`\`\`
+
+Legacy Cozystack VM resources are also checked during cleanup when deleting an
+old generated VM:
+
+\`\`\`text
+VMDisk: ${NAME}-root
+VMInstance: ${NAME}
+Service: ${NAME}-tailscale or ${NAME}-http, depending on the VM mode
+IngressRoute/Ingress: only if the VM used HTTP exposure
 \`\`\`
 
 Disk deletion policy:
@@ -63,7 +64,7 @@ manifest, so deleting this manifest removes the VM and its root disk from Git.
 The VM Argo CD app has pruning enabled, but Cozystack VM custom resources may
 remain as orphaned live resources after a manifest is removed from Git. This PR
 adds a PostSync hook Job that runs inside the cluster and deletes residual
-tenant-root resources for this VM.
+resources for this VM in namespace \`${NAMESPACE}\`.
 
 The external
 \`Cleanup deleted VM live resources\` workflow runs after merged

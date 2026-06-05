@@ -58,7 +58,7 @@ Run targeted validation. Choose checks that match the change:
 ```bash
 kubectl kustomize home-server/apps/vm
 kubectl kustomize home-server/gitops
-bash home-server/scripts/render-home-resource.sh --help
+bash -n home-server/scripts/render-kairos-vm.sh
 ```
 
 Commit and push the branch:

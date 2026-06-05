@@ -7,7 +7,7 @@ fail() {
 }
 
 NAME="${NAME:-}"
-NAMESPACE="${NAMESPACE:-tenant-root}"
+NAMESPACE="${NAMESPACE:-vm}"
 
 [[ "$NAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "NAME must be a Kubernetes-safe DNS label"
 [[ "$NAMESPACE" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "NAMESPACE must be a Kubernetes-safe DNS label"

@@ -16,7 +16,7 @@ manifest="home-server/apps/vm/generated/${NAME}.yaml"
 
 rm "$manifest"
 
-NAME="$NAME" NAMESPACE="${NAMESPACE:-tenant-root}" bash home-server/scripts/render-vm-cleanup-hook.sh
+NAME="$NAME" NAMESPACE="${NAMESPACE:-vm}" bash home-server/scripts/render-vm-cleanup-hook.sh
 
 {
   echo "apiVersion: kustomize.config.k8s.io/v1beta1"

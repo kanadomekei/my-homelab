@@ -66,7 +66,7 @@ jobs:
               namespace="$(printf '%s' "${marker}" | sed -E 's/.* namespace=([^ ]+).*/\1/')"
             else
               name="${PR_TITLE#Delete VM }"
-              namespace="tenant-root"
+              namespace="vm"
             fi
             dry_run="false"
           fi

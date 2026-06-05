@@ -176,17 +176,13 @@ Candidate layout:
 home-server/apps/vm/
   templates/
     kairos-kubevirt-private-ssh.yaml
-    legacy-cozystack/
-      vm-private-ssh.yaml
-      vm-private-http.yaml
-      vm-public-http.yaml
   generated/
     dev-ubuntu-01.yaml
 ```
 
-New VM templates should be direct KubeVirt resources. The Cozystack templates
-are retained only as legacy references while the current cluster is still being
-migrated.
+New VM templates should be direct KubeVirt resources. Legacy Cozystack
+`VMDisk` / `VMInstance` generation templates have been removed so new portal
+work cannot accidentally create Cozystack-specific VM resources.
 
 The generated directory should be included by Kustomize only after the workflow
 and review process are ready.
@@ -447,9 +443,9 @@ The UI-independent backend has started:
 - Resource-specific GitHub Actions workflows can generate GitOps pull requests
   from manual workflow inputs.
 - The currently enabled generation target is VM resources only:
-  `vm-private-ssh`, `vm-private-http`, and `vm-public-http`.
-- `home-server/scripts/render-home-resource.sh` contains the validation and
-  manifest rendering logic.
+  `kairos-private-ssh`.
+- `home-server/scripts/render-kairos-vm.sh` contains the direct KubeVirt
+  validation and manifest rendering logic.
 - `home-server/runbooks/home-resource-generation.md` documents the flow.
 
 This keeps the future UI replaceable. Backstage, Port, or a custom portal should

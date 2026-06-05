@@ -7,7 +7,8 @@ generate concrete manifests into `../generated/`, then include those generated
 files from `../kustomization.yaml` through a pull request.
 
 New VM work should use direct KubeVirt manifests. Cozystack `VMDisk` and
-`VMInstance` templates are legacy only and should not be used for new VMs.
+`VMInstance` templates have been removed from this directory and should not be
+used for new VMs.
 
 ## Common Rules
 
@@ -34,9 +35,6 @@ Public exposure should always be reviewed before merge.
 | Template | Purpose |
 | --- | --- |
 | `kairos-kubevirt-private-ssh.yaml` | Create an immutable Kairos VM directly with KubeVirt `DataVolume` and `VirtualMachine`, bypassing Cozystack `VMInstance`. |
-| `legacy-cozystack/vm-private-ssh.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
-| `legacy-cozystack/vm-private-http.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
-| `legacy-cozystack/vm-public-http.yaml` | Legacy Cozystack `VMDisk` / `VMInstance` example. Do not use for new VMs. |
 
 ## Kairos Direct KubeVirt Template
 

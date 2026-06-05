@@ -1,5 +1,5 @@
-name: Delete home VM
-description: Delete a generated home-server VM manifest and open a GitOps pull request.
+name: Delete generated VM
+description: Delete a generated direct KubeVirt VM manifest and open a GitOps pull request.
 
 inputs:
   github_token:
@@ -11,7 +11,7 @@ inputs:
   namespace:
     description: Target namespace.
     required: true
-    default: tenant-root
+    default: vm
   delete_disk:
     description: Root disk deletion acknowledgement. Current implementation deletes the root disk.
     required: true

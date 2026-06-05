@@ -11,7 +11,7 @@ info() {
 }
 
 NAME="${NAME:-}"
-NAMESPACE="${NAMESPACE:-tenant-root}"
+NAMESPACE="${NAMESPACE:-vm}"
 DRY_RUN="${DRY_RUN:-true}"
 WAIT_ARGOCD_SYNC="${WAIT_ARGOCD_SYNC:-true}"
 ARGOCD_NAMESPACE="${ARGOCD_NAMESPACE:-argocd}"

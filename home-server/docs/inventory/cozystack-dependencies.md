@@ -92,6 +92,15 @@ plain Kubernetes cluster. Validate it with
 `home-server/scripts/validate-plain-cluster-bootstrap.sh` before adding more
 platform components.
 
+The equivalent GitHub Actions entry point is:
+
+```text
+Actions -> Validate platform migration
+```
+
+Use it after changes to future-cluster storage, virtualization, or migration
+gate scripts. The live cluster gate is optional and read-only.
+
 Live PVC summary checked on 2026-06-06 after Cozystack Monitoring retirement:
 
 | StorageClass | PVC count | Requested |

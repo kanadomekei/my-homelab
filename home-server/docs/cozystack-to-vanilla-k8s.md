@@ -95,6 +95,16 @@ Validate it without applying:
 home-server/scripts/validate-plain-cluster-bootstrap.sh
 ```
 
+The same render/scan check is available from GitHub Actions:
+
+```text
+Actions -> Validate platform migration
+```
+
+The default job validates only Git-rendered manifests. The optional
+`include_cluster_gate=true` path also runs the read-only live cutover gate when
+`HOME_CLUSTER_KUBECONFIG_B64` is configured for the runner.
+
 ## Target Architecture
 
 The target platform should be ordinary Kubernetes on Talos:

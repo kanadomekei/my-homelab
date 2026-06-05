@@ -19,6 +19,7 @@ IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
 DISK_SIZE="${DISK_SIZE:-20Gi}"
+STORAGE_CLASS="${STORAGE_CLASS:-replicated}"
 TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-$NAME}"
 BACKUP_ENABLED="${BACKUP_ENABLED:-false}"
 RUN_STRATEGY="${RUN_STRATEGY:-Always}"
@@ -83,6 +84,7 @@ ssh-keygen -f ~/.ssh/known_hosts -R ${TAILSCALE_FQDN}
 | CPU cores | \`${CPU_CORES}\` |
 | Memory | \`${MEMORY}\` |
 | Disk size | \`${DISK_SIZE}\` |
+| StorageClass | \`${STORAGE_CLASS}\` |
 | Run strategy | \`${RUN_STRATEGY}\` |
 | Backup enabled | \`${BACKUP_ENABLED}\` |
 | Image name | \`${IMAGE_NAME}\` |

@@ -37,26 +37,22 @@ Managed applications:
 Project: argocd/platform-apps
 Applications:
   argocd/platform-apps-vm
-  argocd/platform-apps-databases
-  argocd/platform-apps-storage
   argocd/platform-apps-networking
 Paths:
   home-server/apps/vm
-  home-server/apps/databases
-  home-server/apps/storage
   home-server/apps/networking
 Default destinations:
   platform-apps-vm: vm
-  platform-apps-databases: tenant-root
-  platform-apps-storage: tenant-root
   platform-apps-networking: apps
 Prune:
   platform-apps-vm: true
-  platform-apps-databases: false
-  platform-apps-storage: false
   platform-apps-networking: true
 Self-heal: true
 ```
+
+The previous empty `platform-apps-databases` and `platform-apps-storage`
+Applications were removed because they only preserved a `tenant-root`
+destination without managing resources.
 
 Orphan warnings stay enabled on the `platform-apps` project. The project ignores
 only VM namespace resources that are intentionally managed by Flux outside the

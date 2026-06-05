@@ -22,48 +22,6 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: platform-apps-databases
-  namespace: argocd
-spec:
-  project: platform-apps
-  source:
-    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
-    targetRevision: main
-    path: home-server/apps/databases
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: tenant-root
-  syncPolicy:
-    automated:
-      prune: false
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=false
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: platform-apps-storage
-  namespace: argocd
-spec:
-  project: platform-apps
-  source:
-    repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
-    targetRevision: main
-    path: home-server/apps/storage
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: tenant-root
-  syncPolicy:
-    automated:
-      prune: false
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=false
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
   name: platform-apps-networking
   namespace: argocd
 spec:

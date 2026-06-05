@@ -79,6 +79,22 @@ run_kubectl get namespace | grep -E 'tenant-root|cozy|cozystack|linstor|piraeus|
 section "KubeVirt resources"
 run_kubectl get vm,vmi -A -o wide
 
+section "KubeVirt/CDI ownership"
+run_kubectl get helmrelease -n cozy-kubevirt kubevirt \
+  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,OWNER_KIND:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name' \
+  --ignore-not-found
+run_kubectl get helmrelease -n cozy-kubevirt-cdi kubevirt-cdi kubevirt-cdi-operator \
+  -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,READY:.status.conditions[?(@.type=="Ready")].status,OWNER_KIND:.metadata.ownerReferences[0].kind,OWNER_NAME:.metadata.ownerReferences[0].name' \
+  --ignore-not-found
+
+section "CDI storage configuration"
+run_kubectl get cdi cdi \
+  -o custom-columns='NAME:.metadata.name,PHASE:.status.phase,CLONE_STRATEGY:.spec.cloneStrategyOverride,SCRATCH_CLASS:.spec.config.scratchSpaceStorageClass,MANAGED_BY:.metadata.labels.app\.kubernetes\.io/managed-by,HELMRELEASE:.metadata.labels.helm\.toolkit\.fluxcd\.io/name' \
+  --ignore-not-found
+run_kubectl get cdiconfig config \
+  -o custom-columns='NAME:.metadata.name,STATUS_SCRATCH_CLASS:.status.scratchSpaceStorageClass' \
+  --ignore-not-found
+
 section "CDI DataVolumes"
 run_kubectl get datavolume -A -o wide
 
@@ -98,7 +114,10 @@ fi
 section "Suggested next checks"
 cat <<'TEXT'
 - Replace new VM work with direct KubeVirt manifests.
-- Keep Rook/Ceph PoC HelmReleases suspended until a disposable target exists.
+- Keep the current Rook/Ceph PVC-backed cluster non-production until dedicated
+  OSD devices or partitions exist.
+- Move CDI scratchSpaceStorageClass away from replicated before LINSTOR
+  retirement.
 - Do not use /dev/nvme0n1p5 as a Ceph OSD until LINSTOR is retired.
 - Remove hardcoded *.svc.cozy.local references from new manifests.
 - Move new workloads away from tenant-root when practical.

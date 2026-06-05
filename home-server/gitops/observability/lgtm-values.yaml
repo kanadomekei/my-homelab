@@ -4,6 +4,20 @@ global:
 grafana:
   enabled: true
   replicas: 1
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: beyla
+          orgId: 1
+          folder: beyla
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/beyla
+  dashboardsConfigMaps:
+    beyla: lgtm-grafana-dashboard-beyla
   persistence:
     enabled: true
     storageClassName: replicated
@@ -74,6 +88,14 @@ loki:
 
 mimir:
   enabled: true
+  mimir:
+    structuredConfig:
+      ingester:
+        ring:
+          replication_factor: 1
+      store_gateway:
+        sharding_ring:
+          replication_factor: 1
   alertmanager:
     replicas: 1
     resources:

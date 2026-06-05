@@ -14,7 +14,7 @@ Beyla is installed by Flux in the `observability` namespace.
 
 Beyla is intentionally limited to application namespaces:
 
-- `tenant-root`
+- `apps`
 - `knative-*`
 
 This keeps eBPF overhead and metric cardinality controlled. Expand the
@@ -26,7 +26,7 @@ application namespaces should be auto-instrumented.
 - Prometheus metrics: `beyla` service, port `9090`, path `/metrics`
 - Internal metrics: `beyla` service, port `6060`, path `/metrics`
 - Traces: Tempo OTLP HTTP endpoint
-  `http://lgtm-tempo-distributor.observability.svc.cozy.local:4318`
+  `http://lgtm-tempo-distributor:4318`
 
 Metrics are exposed through both `ServiceMonitor` and `VMServiceScrape` so that
 the existing monitoring stack can discover them.
@@ -38,19 +38,20 @@ kubectl get helmrelease -n observability beyla
 kubectl get pods -n observability -l app.kubernetes.io/name=beyla
 kubectl get svc -n observability beyla
 kubectl get servicemonitor,vmservicescrape -n observability beyla
-kubectl get grafanadashboard -n tenant-root beyla-application-observability
+kubectl get configmap -n observability lgtm-grafana-dashboard-beyla
 ```
 
 ## Dashboard
 
-The Cozystack Grafana dashboard is managed through Grafana Operator:
+The dashboard is provisioned into the self-managed LGTM Grafana release from a
+ConfigMap:
 
 - Folder: `beyla`
 - Dashboard: `Beyla / Application Observability`
-- Datasource: `vm-shortterm`
+- Datasource: `Mimir`
 
-Open Grafana from the Cozystack dashboard or the Tailscale Grafana URL, then
-go to `Dashboards` -> `beyla` -> `Beyla / Application Observability`.
+Open `https://lgtm-grafana.internal.kanadome.com`, then go to `Dashboards` ->
+`beyla` -> `Beyla / Application Observability`.
 
 ## Notes
 

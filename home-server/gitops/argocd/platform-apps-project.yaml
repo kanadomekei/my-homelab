@@ -9,8 +9,6 @@ spec:
     - ssh://git@github.com/kanadomekei/my-cozystack.git
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: tenant-root
-    - server: https://kubernetes.default.svc
       namespace: apps
     - server: https://kubernetes.default.svc
       namespace: vm

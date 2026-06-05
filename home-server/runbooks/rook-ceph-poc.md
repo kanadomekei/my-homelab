@@ -34,7 +34,7 @@ CephCluster: Ready, HEALTH_OK
 CephBlockPool ceph-blockpool: Ready
 Ceph StorageClass: ceph-block
 Current default StorageClass: replicated, provisioned by linstor.csi.linbit.com
-Current PVC footprint: 32 PVCs, 215.125Gi requested, all on replicated
+Current PVC footprint: 35 PVCs, 245.125Gi requested on replicated
 ```
 
 The current PoC intentionally layers Ceph on LINSTOR-backed PVCs. This validates
@@ -107,7 +107,80 @@ RBD CSI controller: Available
 RBD CSI nodeplugin: 3/3 available
 ceph-block smoke PVC: Bound
 smoke pod output: ceph-smoke-ok
+CDI DataVolume on ceph-block: Succeeded 100%
+KubeVirt VM on ceph-block DataVolume: Running / Ready=True
+Observed OSD Pod placement: all current PoC OSD Pods scheduled on talos-70c40
 ```
+
+The KubeVirt smoke VM used a 20Gi block-mode `ceph-block` DataVolume imported
+from the internal Garage Service URL. A 1Gi guest could not schedule because
+the current cluster has high reserved memory. Re-running the smoke VM with a
+256Mi guest succeeded. This validates the storage and KubeVirt path, but it is
+not a sizing recommendation for real Kairos VMs.
+
+One remaining LINSTOR dependency was observed: CDI created its scratch PVC on
+the current `replicated` default StorageClass. The final imported disk was on
+`ceph-block`, but a complete LINSTOR retirement must also move CDI scratch space
+to a Ceph-backed StorageClass.
+
+Check the effective CDI scratch setting with:
+
+```bash
+kubectl --kubeconfig kubeconfig get cdi cdi \
+  -o custom-columns='NAME:.metadata.name,SCRATCH_CLASS:.spec.config.scratchSpaceStorageClass,HELMRELEASE:.metadata.labels.helm\.toolkit\.fluxcd\.io/name'
+
+kubectl --kubeconfig kubeconfig get cdiconfig config \
+  -o custom-columns='NAME:.metadata.name,STATUS_SCRATCH_CLASS:.status.scratchSpaceStorageClass'
+```
+
+Current result:
+
+```text
+CDI spec scratchSpaceStorageClass: <unset>
+CDIConfig status scratchSpaceStorageClass: replicated
+CDI owner: Cozystack Package cozystack.kubevirt-cdi via Flux HelmRelease kubevirt-cdi
+```
+
+Do not add the cluster-scoped `CDI` object to a namespaced workload Argo CD
+Application as a shortcut. Treat CDI scratch as a platform/bootstrap setting:
+either configure it through the Cozystack-managed CDI chart if a safe value is
+available, or set it when KubeVirt/CDI is self-managed in the replacement
+plain Kubernetes cluster.
+
+## Cutover Gate Script
+
+Use the read-only gate script before discussing any destructive storage cutover:
+
+```bash
+home-server/scripts/ceph-cutover-gate.sh
+```
+
+It checks the live cluster for:
+
+- `ceph-block` StorageClass and Rook/Ceph health;
+- default StorageClass;
+- remaining LINSTOR-backed PVCs;
+- whether the current Ceph OSDs are only PVC-backed PoC OSDs;
+- OSD placement across nodes;
+- CDI scratch StorageClass;
+- KubeVirt/CDI ownership;
+- remaining Cozystack app resources and `tenant-root`;
+- Velero migration backup/restore evidence;
+- Argo CD application health;
+- repository references to Cozystack/LINSTOR/`tenant-root` assumptions.
+
+Current expected result on this cluster is not all green. As of 2026-06-06 the
+gate correctly reports PASS for `ceph-block`, Rook/Ceph health, Velero
+`migration-test` backup/restore evidence, and Argo CD health, but FAIL for the
+remaining Cozystack/LINSTOR/tenant-root dependencies.
+
+For automation, run it in strict mode:
+
+```bash
+STRICT=true home-server/scripts/ceph-cutover-gate.sh
+```
+
+Strict mode exits non-zero if any FAIL gate remains.
 
 ## Preflight Checklist
 
@@ -238,6 +311,40 @@ Minimum expected result:
 
 This matters because the target VM direction is direct KubeVirt with Ceph-backed
 disks, not Cozystack `VMInstance` / `VMDisk`.
+
+Validated on 2026-06-06:
+
+```text
+DataVolume: ceph-dv-smoke
+Source:     http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+PVC:        ceph-dv-smoke
+Class:      ceph-block
+Mode:       Block
+Size:       20Gi
+Result:     Succeeded / 100%
+```
+
+Then a temporary direct KubeVirt VM was started from that DataVolume:
+
+```text
+VM:      ceph-kubevirt-smoke
+VMI:     Running / Ready=True
+Node:    talos-e39bb
+Disk:    ceph-dv-smoke, ceph-block, block-mode PVC
+Memory:  256Mi guest, about 525Mi launcher Pod request
+```
+
+Cleanup used:
+
+```bash
+kubectl --kubeconfig kubeconfig -n vm delete vm ceph-kubevirt-smoke
+kubectl --kubeconfig kubeconfig -n vm delete dv ceph-dv-smoke
+```
+
+Do not treat this as production cutover approval. The current Ceph cluster is
+still backed by LINSTOR PVCs, and CDI scratch space still defaults to
+`replicated`. The current OSD Pod placement also does not validate host-level
+failure tolerance because the PoC OSD Pods are not spread across all nodes.
 
 ### 5. Garage On Ceph PVCs
 

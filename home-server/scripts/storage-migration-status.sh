@@ -76,6 +76,17 @@ run_kubectl get pvc -A \
   -o custom-columns='NAMESPACE:.metadata.namespace,NAME:.metadata.name,STORAGECLASS:.spec.storageClassName,MODE:.spec.volumeMode,SIZE:.spec.resources.requests.storage,STATUS:.status.phase' \
   --sort-by=.metadata.namespace
 
+section "CDI storage configuration"
+run_kubectl get cdi cdi \
+  -o custom-columns='NAME:.metadata.name,PHASE:.status.phase,CLONE_STRATEGY:.spec.cloneStrategyOverride,SCRATCH_CLASS:.spec.config.scratchSpaceStorageClass,MANAGED_BY:.metadata.labels.app\.kubernetes\.io/managed-by,HELMRELEASE:.metadata.labels.helm\.toolkit\.fluxcd\.io/name' \
+  --ignore-not-found
+run_kubectl get cdiconfig config \
+  -o custom-columns='NAME:.metadata.name,STATUS_SCRATCH_CLASS:.status.scratchSpaceStorageClass' \
+  --ignore-not-found
+run_kubectl get storageprofile \
+  -o custom-columns='NAME:.metadata.name,PROVISIONER:.status.provisioner,CLONE:.status.cloneStrategy' \
+  --ignore-not-found
+
 section "Rook/Ceph GitOps state"
 run_kubectl get namespace rook-ceph
 run_kubectl get helmrelease -n rook-ceph rook-ceph rook-ceph-cluster \

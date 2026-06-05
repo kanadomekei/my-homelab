@@ -28,6 +28,7 @@ The current cluster depends on Cozystack in several layers.
 | Local StorageClass | `local` from LINSTOR | Optional local-path or Ceph single-replica class |
 | Tenant namespace | `tenant-root` | Platform-owned namespaces such as `apps`, `vm`, `observability`, `garage` |
 | VM simple API | Cozystack `VMDisk` / `VMInstance` | Direct KubeVirt `DataVolume` / `VirtualMachine` |
+| KubeVirt/CDI control plane | Cozystack Packages `cozystack.kubevirt` and `cozystack.kubevirt-cdi` | Self-managed KubeVirt/CDI install |
 | Monitoring | Cozystack Monitoring plus LGTM evaluation | Self-managed kube-prometheus-stack or LGTM |
 | Built-in dashboard | Cozystack Dashboard | Kite, Headlamp, Rancher, Backstage, or custom portal |
 | GitOps bootstrap | Cozystack Flux | Explicit Flux or Argo CD bootstrap |
@@ -55,6 +56,9 @@ Short-term enforcement:
   `tenant-root`.
 - new Kairos/KubeVirt VM workflows default to the `vm` namespace instead of
   `tenant-root`.
+- direct KubeVirt VM manifests are portable, but the current KubeVirt and CDI
+  control plane is still installed by Cozystack-owned HelmReleases. Treat this
+  as a remaining platform dependency, not as a workload-level dependency.
 
 ## Target Architecture
 
@@ -194,6 +198,36 @@ PoC success criteria:
 - KubeVirt can import a small test DataVolume into `ceph-block`;
 - Garage can run on Ceph-backed PVCs;
 - Velero backup and restore test is documented.
+
+Validated on 2026-06-06 in the current PVC-backed disposable PoC:
+
+- Rook operator is Ready;
+- Ceph cluster is Ready / `HEALTH_OK`;
+- `ceph-block` can provision a disposable PVC;
+- a write/read smoke Pod on `ceph-block` printed `ceph-smoke-ok`;
+- CDI imported the current Kairos qcow2 from the internal Garage Service URL
+  into a 20Gi `ceph-block` block DataVolume;
+- a temporary direct KubeVirt VM started from that `ceph-block` DataVolume and
+  reached `Running / Ready=True`.
+
+Remaining caveat: CDI scratch space still resolves to the current
+`replicated` default StorageClass. Before LINSTOR retirement, CDI must be
+configured so scratch PVCs also use a Ceph-backed class.
+
+Current CDI ownership matters here. `CDI cdi` is cluster-scoped and currently
+owned by the Cozystack `cozystack.kubevirt-cdi` Package through Flux
+HelmReleases in `cozy-kubevirt-cdi`. The `platform-apps-*` Argo CD Applications
+manage namespaced workload resources and should not take ownership of this
+cluster-scoped CDI object. The durable fix is either:
+
+- expose and set `scratchSpaceStorageClass: ceph-block` through the current
+  Cozystack-managed CDI chart, if Cozystack supports that value safely; or
+- install KubeVirt/CDI explicitly in the replacement/plain cluster and manage
+  CDI config there with the rest of the platform bootstrap.
+
+The current PVC-backed PoC also does not validate real Ceph failure domains:
+the observed OSD Pods are scheduled on one node. A production or cutover PoC
+must use dedicated OSD devices or partitions spread across nodes.
 
 ### Phase 3: Build the Vanilla Kubernetes Cluster
 
@@ -343,27 +377,40 @@ Concrete repo changes to prepare for migration:
 Current migration preparation files:
 
 ```text
+home-server/bootstrap/plain-talos/
 home-server/docs/inventory/cozystack-dependencies.md
 home-server/gitops/storage/rook-ceph-poc/
+home-server/gitops/virtualization/kubevirt-cdi-self-managed/
+home-server/scripts/ceph-cutover-gate.sh
+home-server/scripts/inventory-cozystack-dependencies.sh
+home-server/scripts/storage-migration-status.sh
+home-server/runbooks/kubevirt-cdi-self-managed.md
 ```
 
-The Rook/Ceph PoC HelmReleases are intentionally suspended. They are present in
-Git so the desired direction is reviewable, but they must not claim disks until
-a disposable storage target is selected.
+The current Rook/Ceph PoC HelmReleases are enabled and running against
+LINSTOR-backed disposable OSD PVCs. They validate API/CSI behavior only. They
+must not be promoted to the default storage layer or pointed at physical disks
+until a restore-tested cutover plan exists.
 
 Next concrete steps:
 
-1. Run a Velero restore test.
-2. Choose the Rook/Ceph PoC target:
-   - parallel test cluster;
-   - spare disk/partition;
-   - or a disposable single-node lab.
-3. Update `home-server/gitops/storage/rook-ceph-poc/cluster-values.yaml` with
-   explicit nodes/devices.
-4. Unsuspend only the operator HelmRelease.
-5. Confirm Rook operator health.
-6. Unsuspend the cluster HelmRelease.
-7. Validate `ceph-block` with disposable PVCs and a KubeVirt test DataVolume.
+1. Decide whether the next Rook/Ceph test target is a parallel cluster, spare
+   disk/partition, or disposable single-node lab.
+2. Configure CDI scratch space to use a Ceph-backed StorageClass in that target
+   environment, ideally as part of self-managed KubeVirt/CDI rather than a
+   workload-level Argo CD Application.
+3. Validate Garage on Ceph-backed PVCs.
+4. Validate Velero restore into Ceph-backed PVCs.
+5. Build a plain Talos bootstrap plan with explicit CNI, Rook/Ceph,
+   KubeVirt/CDI, Traefik, Tailscale, Garage, and Argo CD/Flux boundaries.
+6. Only after restore tests pass, plan the LINSTOR data migration and
+   `r-linstor-data` wipe/reassignment.
+
+Use `home-server/scripts/ceph-cutover-gate.sh` as the read-only production
+cutover gate. The current cluster is expected to fail this gate because
+`replicated` is still the default StorageClass, durable PVCs remain on LINSTOR,
+CDI scratch still resolves to `replicated`, KubeVirt/CDI are still
+Cozystack-owned, and `tenant-root`/Cozystack app resources still exist.
 
 ## Decision
 

@@ -61,6 +61,8 @@ StorageClasses:
 
 - `replicated`: default, LINSTOR placement count `2`
 - `local`: LINSTOR placement count `1`
+- `ceph-block`: Rook/Ceph RBD class for the current non-production
+  PVC-backed PoC
 
 Garage is being introduced as the in-cluster S3-compatible object store for
 large platform artifacts, especially Kairos raw/qcow2 images. The initial
@@ -74,3 +76,9 @@ Garage bucket: kairos-images
 
 Cloudflare R2 remains useful for backups and off-cluster artifact copies, but
 the preferred first path for Kairos image storage is Garage inside the cluster.
+
+Rook/Ceph has been validated as a disposable PoC on top of LINSTOR-backed PVCs:
+basic PVC provisioning, CDI DataVolume import, and a temporary direct KubeVirt
+VM on `ceph-block` all worked. This proves the target API path, not the final
+storage design. Production Rook/Ceph still requires dedicated OSD devices or
+partitions and an explicit LINSTOR retirement plan.

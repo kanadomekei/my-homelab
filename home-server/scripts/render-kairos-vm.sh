@@ -25,6 +25,7 @@ IMAGE_SHA256="${IMAGE_SHA256:-}"
 CPU_CORES="${CPU_CORES:-2}"
 MEMORY="${MEMORY:-2Gi}"
 DISK_SIZE="${DISK_SIZE:-20Gi}"
+STORAGE_CLASS="${STORAGE_CLASS:-replicated}"
 TAILSCALE_HOSTNAME="${TAILSCALE_HOSTNAME:-$NAME}"
 BACKUP_ENABLED="${BACKUP_ENABLED:-false}"
 RUN_STRATEGY="${RUN_STRATEGY:-Always}"
@@ -45,6 +46,7 @@ fi
 [[ "$CPU_CORES" =~ ^[0-9]+$ ]] || fail "cpu_cores must be numeric"
 [[ "$MEMORY" =~ ^[0-9]+(Mi|Gi)$ ]] || fail "memory must look like 2048Mi or 2Gi"
 [[ "$DISK_SIZE" =~ ^[0-9]+Gi$ ]] || fail "disk_size must look like 10Gi"
+[[ "$STORAGE_CLASS" =~ ^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$ ]] || fail "storage_class must be a Kubernetes StorageClass name"
 [[ "$TAILSCALE_HOSTNAME" =~ ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$ ]] || fail "tailscale_hostname must be a DNS label"
 [[ "$BACKUP_ENABLED" == "true" || "$BACKUP_ENABLED" == "false" ]] || fail "backup_enabled must be true or false"
 [[ "$RUN_STRATEGY" =~ ^(Always|Manual|Halted)$ ]] || fail "run_strategy must be Always, Manual, or Halted"
@@ -87,6 +89,7 @@ labels="    kanadome.com/managed-by: home-platform
     kanadome.com/os-family: kairos
     kanadome.com/image-name: ${IMAGE_NAME}
     kanadome.com/image-version: \"${IMAGE_VERSION}\"
+    kanadome.com/storage-class: \"${STORAGE_CLASS}\"
     kanadome.com/backup: \"${BACKUP_ENABLED}\""
 
 annotations="    kanadome.com/image-object-key: \"${IMAGE_OBJECT_KEY}\"
@@ -104,6 +107,7 @@ pod_labels="        kanadome.com/managed-by: home-platform
         kanadome.com/os-family: kairos
         kanadome.com/image-name: ${IMAGE_NAME}
         kanadome.com/image-version: \"${IMAGE_VERSION}\"
+        kanadome.com/storage-class: \"${STORAGE_CLASS}\"
         kanadome.com/backup: \"${BACKUP_ENABLED}\""
 
 cat >"$FILE" <<EOF
@@ -171,7 +175,7 @@ spec:
       url: ${IMAGE_INTERNAL_IMPORT_URL}
       secretRef: ${CDI_SECRET_NAME}
   storage:
-    storageClassName: replicated
+    storageClassName: ${STORAGE_CLASS}
     resources:
       requests:
         storage: ${DISK_SIZE}

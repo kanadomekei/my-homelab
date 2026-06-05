@@ -1,0 +1,31 @@
+apiVersion: kubevirt.io/v1
+kind: KubeVirt
+metadata:
+  name: kubevirt
+  namespace: kubevirt
+spec:
+  imagePullPolicy: IfNotPresent
+  configuration:
+    commonInstancetypesDeployment:
+      enabled: false
+    developerConfiguration:
+      cpuAllocationRatio: 10
+      featureGates:
+        - HotplugVolumes
+        - ExpandDisks
+        - LiveMigration
+        - AutoResourceLimitsGate
+        - CPUManager
+        - GPU
+        - VMExport
+    evictionStrategy: LiveMigrate
+    virtualMachineOptions:
+      disableSerialConsoleLog: {}
+    vmRolloutStrategy: LiveUpdate
+  workloadUpdateStrategy:
+    batchEvictionInterval: 1m0s
+    batchEvictionSize: 10
+    workloadUpdateMethods:
+      - LiveMigrate
+      - Evict
+

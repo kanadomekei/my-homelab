@@ -1,15 +1,10 @@
-apiVersion: grafana.integreatly.org/v1beta1
-kind: GrafanaDashboard
+apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: beyla-application-observability
-  namespace: tenant-root
-spec:
-  folder: beyla
-  instanceSelector:
-    matchLabels:
-      dashboards: grafana
-  resyncPeriod: 5m
-  json: |
+  name: lgtm-grafana-dashboard-beyla
+  namespace: observability
+data:
+  beyla-application-observability.json: |
     {
       "uid": "beyla-application-observability",
       "title": "Beyla / Application Observability",
@@ -28,7 +23,7 @@ spec:
             "name": "namespace",
             "label": "Namespace",
             "type": "query",
-            "datasource": "vm-shortterm",
+            "datasource": "Mimir",
             "definition": "label_values(http_server_request_duration_seconds_count, k8s_namespace_name)",
             "query": "label_values(http_server_request_duration_seconds_count, k8s_namespace_name)",
             "refresh": 1,
@@ -44,7 +39,7 @@ spec:
             "name": "service",
             "label": "Service",
             "type": "query",
-            "datasource": "vm-shortterm",
+            "datasource": "Mimir",
             "definition": "label_values(http_server_request_duration_seconds_count{k8s_namespace_name=~\"$namespace\"}, service_name)",
             "query": "label_values(http_server_request_duration_seconds_count{k8s_namespace_name=~\"$namespace\"}, service_name)",
             "refresh": 1,
@@ -63,7 +58,7 @@ spec:
           "id": 1,
           "type": "stat",
           "title": "Beyla agents",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 4, "w": 6, "x": 0, "y": 0},
           "targets": [
             {
@@ -98,7 +93,7 @@ spec:
           "id": 2,
           "type": "stat",
           "title": "HTTP server RPS",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 4, "w": 6, "x": 6, "y": 0},
           "targets": [
             {
@@ -124,7 +119,7 @@ spec:
           "id": 3,
           "type": "stat",
           "title": "HTTP server p95 latency",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 4, "w": 6, "x": 12, "y": 0},
           "targets": [
             {
@@ -150,7 +145,7 @@ spec:
           "id": 4,
           "type": "stat",
           "title": "DB ops/sec",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 4, "w": 6, "x": 18, "y": 0},
           "targets": [
             {
@@ -176,7 +171,7 @@ spec:
           "id": 5,
           "type": "timeseries",
           "title": "HTTP server requests by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
           "targets": [
             {
@@ -198,7 +193,7 @@ spec:
           "id": 6,
           "type": "timeseries",
           "title": "HTTP server latency p95 by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
           "targets": [
             {
@@ -220,7 +215,7 @@ spec:
           "id": 7,
           "type": "timeseries",
           "title": "HTTP client requests by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
           "targets": [
             {
@@ -242,7 +237,7 @@ spec:
           "id": 8,
           "type": "timeseries",
           "title": "HTTP client latency p95 by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
           "targets": [
             {
@@ -264,7 +259,7 @@ spec:
           "id": 9,
           "type": "timeseries",
           "title": "DB operations by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
           "targets": [
             {
@@ -286,7 +281,7 @@ spec:
           "id": 10,
           "type": "timeseries",
           "title": "DB latency p95 by service",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
           "targets": [
             {
@@ -308,7 +303,7 @@ spec:
           "id": 11,
           "type": "table",
           "title": "Instrumented pods",
-          "datasource": "vm-shortterm",
+          "datasource": "Mimir",
           "gridPos": {"h": 8, "w": 24, "x": 0, "y": 28},
           "targets": [
             {

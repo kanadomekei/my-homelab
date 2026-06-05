@@ -1,0 +1,70 @@
+# This file is a planning profile, not a Kubernetes or Talos API object.
+# It documents the future plain Talos cluster target so the migration can be
+# reviewed before any destructive reinstall.
+cluster:
+  name: home-cloud
+  endpoint: https://192.168.11.10:6443
+  domain: cluster.local
+  podSubnets:
+    - 10.244.0.0/16
+  serviceSubnets:
+    - 10.96.0.0/16
+
+talos:
+  image: plain-talos-image-factory-build
+  currentVersionToValidateAgainst: v1.12.6
+  install:
+    wipe: false
+  requiredCapabilities:
+    - Kubernetes control plane
+    - Cilium-compatible networking
+    - KubeVirt host virtualization support
+    - Rook/Ceph privileged storage workloads
+
+networking:
+  cni: cilium
+  ingress:
+    public: cloudflare-tunnel-to-traefik
+    private: tailscale-to-traefik
+  loadBalancer:
+    current: metallb-lan
+    target: explicit-vip-or-metallb
+
+storage:
+  target: rook-ceph
+  defaultStorageClass: ceph-block
+  currentStorageClassToRetire: replicated
+  currentDeviceToRetire:
+    label: r-linstor-data
+    content: LINSTOR/ZFS
+  osdTarget:
+    mode: dedicated-partition-or-disk
+    useAllDevices: false
+  gates:
+    - backup-and-restore-tested
+    - disposable-ceph-test-passed
+    - physical-osd-target-approved
+    - linstor-data-migrated-or-intentionally-discarded
+
+virtualization:
+  vmWorkloads: direct-kubevirt
+  controlPlane: self-managed-kubevirt-cdi
+  dataImport:
+    storageClass: ceph-block
+    scratchSpaceStorageClass: ceph-block
+    imageStore: garage
+  namespaces:
+    controlPlane: kubevirt
+    workloads: vm
+
+gitops:
+  source: ssh://git@github.com/kanadomekei/my-cozystack.git
+  flux:
+    role: bootstrap-platform-components
+  argocd:
+    role: app-control-plane
+  avoid:
+    - cozystack-specific-app-crds
+    - tenant-root-for-new-workloads
+    - svc.cozy.local-hardcoding
+

@@ -9,11 +9,12 @@ To regenerate the live read-only inventory, run:
 
 ```bash
 home-server/scripts/inventory-cozystack-dependencies.sh
+home-server/scripts/storage-migration-status.sh
 ```
 
-The script does not mutate cluster state. It scans repository references,
-StorageClasses, PVCs, Cozystack CRDs/resources, KubeVirt/CDI resources, and the
-known Talos `r-linstor-data` partitions.
+These scripts do not mutate cluster state. They scan repository references,
+StorageClasses, PVCs, Cozystack CRDs/resources, KubeVirt/CDI resources,
+Rook/Ceph PoC state, and the known Talos `r-linstor-data` partitions.
 
 ## Cluster-Level Dependencies
 
@@ -35,7 +36,16 @@ All current persistent workloads use LINSTOR-backed StorageClasses:
 | `replicated` | `linstor.csi.linbit.com` | Current default |
 | `local` | `linstor.csi.linbit.com` | Local placement |
 
+Rook/Ceph PoC manifests are present under
+`home-server/gitops/storage/rook-ceph-poc/`, but both HelmReleases are
+suspended. The `rook-ceph` namespace exists, no Rook/Ceph Pods are running, and
 Rook/Ceph CRDs are not currently installed.
+
+Live PVC summary checked on 2026-06-05:
+
+| StorageClass | PVC count | Requested |
+| --- | ---: | ---: |
+| `replicated` | 32 | 215.125Gi |
 
 ## Current Physical Storage Inventory
 

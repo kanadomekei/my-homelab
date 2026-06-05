@@ -20,6 +20,18 @@ Rook/Ceph is not installed by default
 No OSD device is claimed
 ```
 
+Live state checked on 2026-06-05:
+
+```text
+rook-ceph namespace: exists
+rook-ceph HelmRelease: suspended
+rook-ceph-cluster HelmRelease: suspended
+rook-ceph pods: none
+Rook/Ceph CRDs: not installed
+Current default StorageClass: replicated, provisioned by linstor.csi.linbit.com
+Current PVC footprint: 32 PVCs, 215.125Gi requested, all on replicated
+```
+
 Do not unsuspend the Rook/Ceph cluster HelmRelease on the current cluster until
 a disposable storage target has been selected.
 
@@ -71,6 +83,7 @@ Useful checks:
 ```bash
 kubectl --kubeconfig kubeconfig get storageclass
 kubectl --kubeconfig kubeconfig get pvc -A
+home-server/scripts/storage-migration-status.sh
 talosctl --talosconfig talosconfig -e 192.168.11.10 -n 192.168.11.10 get discoveredvolume
 talosctl --talosconfig talosconfig -e 192.168.11.10 -n 192.168.11.3 get discoveredvolume
 talosctl --talosconfig talosconfig -e 192.168.11.10 -n 192.168.11.11 get discoveredvolume
@@ -104,7 +117,7 @@ spec:
 
 ```bash
 kubectl --kubeconfig kubeconfig -n rook-ceph get pods
-kubectl --kubeconfig kubeconfig -n flux-system get helmrelease rook-ceph-operator
+kubectl --kubeconfig kubeconfig -n rook-ceph get helmrelease rook-ceph
 ```
 
 4. Unsuspend the cluster HelmRelease:
@@ -160,37 +173,7 @@ Create a disposable PVC on the Ceph block StorageClass and verify write/read.
 
 ```bash
 kubectl --kubeconfig kubeconfig create namespace ceph-smoke
-kubectl --kubeconfig kubeconfig -n ceph-smoke apply -f - <<'YAML'
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: ceph-smoke-data
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: ceph-block
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: ceph-smoke-writer
-spec:
-  restartPolicy: Never
-  containers:
-    - name: writer
-      image: busybox:1.36
-      command: ["sh", "-c", "echo ceph-smoke-ok > /data/marker && cat /data/marker"]
-      volumeMounts:
-        - name: data
-          mountPath: /data
-  volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: ceph-smoke-data
-YAML
+kubectl --kubeconfig kubeconfig apply -f home-server/gitops/storage/rook-ceph-poc/smoke-test/ceph-block-smoke.yaml
 kubectl --kubeconfig kubeconfig -n ceph-smoke logs -f pod/ceph-smoke-writer
 ```
 

@@ -23,7 +23,7 @@ known Talos `r-linstor-data` partitions.
 | Cluster domain | `cozy.local` | Prefer `cluster.local` in the future cluster; remove hardcoded domain references first |
 | LINSTOR / DRBD / ZFS | LINSTOR StorageClasses and `r-linstor-data` partition | Replace with Rook/Ceph after data migration |
 | Cozystack CRDs | `*.cozystack.io`, `apps.cozystack.io`, `backups.cozystack.io`, dashboard CRDs | Avoid adding new resources; retire after replacement cluster |
-| Tenant namespace | `tenant-root` | Move new workloads to purpose-specific namespaces |
+| Tenant namespace | `tenant-root` | Keep for existing Cozystack-owned resources only; new app and VM work uses purpose-specific namespaces such as `apps` and `vm` |
 | Cozystack dashboard | `cozy-dashboard` and related private route | Replace with Kite/Headlamp/Rancher/Backstage/custom portal if needed |
 
 ## Current StorageClasses
@@ -96,7 +96,7 @@ Current PVCs are all on `replicated`.
 | Pattern | Current use | Target |
 | --- | --- | --- |
 | `apps.cozystack.io/v1alpha1` | VM templates and Cozystack monitoring | KubeVirt direct manifests, ordinary app Helm charts |
-| `tenant-root` | Apps, monitoring, VM, secrets, Garage CDI import | Dedicated namespaces |
+| `tenant-root` | Cozystack monitoring, legacy validation VM, tenant secrets, legacy Garage CDI import | Dedicated namespaces |
 | `*.svc.cozy.local` | Garage import URL, Traefik service URL, LGTM/Beyla endpoint | Short service DNS or `*.svc.cluster.local` in future cluster |
 | `cozystack-apps-*` | Argo CD app names | Rename after workload directories are no longer Cozystack-specific |
 | `policy.cozystack.io/allow-to-apiserver` | VM cleanup hook | Replace with normal NetworkPolicy/RBAC on vanilla cluster |
@@ -106,7 +106,8 @@ Current PVCs are all on `replicated`.
 
 1. Do not create new Cozystack `VMInstance` / `VMDisk` resources.
 2. Keep new VMs on direct KubeVirt manifests.
-3. Put new apps in dedicated namespaces instead of `tenant-root` where practical.
+3. Put new apps in dedicated namespaces instead of `tenant-root`. The
+   `home-lab-status` networking smoke app has already moved to `apps`.
 4. Prefer short Service DNS names inside the same namespace.
 5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
    chosen.

@@ -81,12 +81,13 @@ The future plain cluster overlay is separate:
 home-server/clusters/plain-talos/
 ```
 
-That overlay currently includes only the replacement storage and virtualization
-control-plane baseline, Garage, and portable workload namespaces:
+That overlay currently includes the replacement storage and virtualization
+control-plane baseline, Garage, Traefik, and portable workload namespaces:
 
 ```text
 apps / vm namespaces
 Garage target overlay, with ceph-block values
+Traefik target overlay, with ceph-block values
 Rook/Ceph target, suspended by default
 Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
 ```
@@ -103,8 +104,10 @@ plain overlay.
 
 Traefik has a replacement-cluster overlay at
 `home-server/clusters/plain-talos/traefik/` that renders the ordinary Traefik
-Helm base with `ceph-block` storage values. It is intentionally not included in
-the top-level plain overlay until the Cloudflare token secret plan is reviewed.
+Helm base with `ceph-block` storage values. It is now included in the top-level
+plain overlay together with the existing SOPS-managed Cloudflare token secret.
+Before rebuilding the cluster, decide whether to keep that token or replace it
+with a separately scoped replacement-cluster token.
 
 Validate it without applying:
 

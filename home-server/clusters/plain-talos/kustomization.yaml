@@ -4,5 +4,7 @@ kind: Kustomization
 resources:
   - namespaces.yaml
   - garage
+  - traefik
+  - ../../secrets/traefik
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization/kubevirt-cdi-self-managed

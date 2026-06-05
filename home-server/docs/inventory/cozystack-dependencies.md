@@ -102,8 +102,9 @@ in the top-level future overlay.
 
 Traefik has a future overlay at `home-server/clusters/plain-talos/traefik/`
 that replaces the current ACME `replicated` storage value with `ceph-block`.
-It is not part of the top-level future overlay yet because the replacement
-cluster Cloudflare token secret plan still needs review.
+It is now part of the top-level future overlay together with
+`home-server/secrets/traefik`. The remaining decision is whether to reuse the
+current Cloudflare token or issue a separately scoped replacement-cluster token.
 
 The equivalent GitHub Actions entry point is:
 

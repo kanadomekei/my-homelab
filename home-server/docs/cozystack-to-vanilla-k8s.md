@@ -212,6 +212,14 @@ Use the `migration-test` BackupStorageLocation for validation. It writes to
 the separate R2 prefix `home-cloud-migration-test`, so migration testing does
 not depend on the current daily backup repository state.
 
+Validated so far:
+
+- `migration-test-20260605-193743` completed successfully;
+- all PodVolumeBackups completed for `garage`, `kite`, `traefik`, and
+  `velero-restore-test`;
+- restore into a disposable namespace is still required before any storage
+  migration.
+
 For each PVC-backed service:
 
 1. identify owner namespace, PVC, StorageClass, and backup method;

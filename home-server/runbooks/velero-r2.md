@@ -54,6 +54,21 @@ Do not use the daily `default` backup alone as the safety gate for a
 LINSTOR-to-Rook/Ceph migration. Create and restore a clean migration backup
 first.
 
+## Schedules
+
+Current schedules:
+
+- `velero-daily-cluster-backup`
+  - broad cluster backup to the `default` BSL / `home-cloud` prefix;
+  - useful for metadata history, but not a migration gate because recent runs
+    are `PartiallyFailed`.
+- `velero-daily-critical-backup`
+  - focused backup to the `migration-test` BSL / `home-cloud-migration-test`
+    prefix;
+  - covers `garage`, `kite`, and `traefik`;
+  - intended to keep a clean, restore-testable path while the broader backup
+    policy is being fixed.
+
 ## Manual Backup
 
 ```bash
@@ -84,6 +99,23 @@ minimum migration gate is:
 2. a restore into a disposable namespace;
 3. a restored PVC mounted by a healthy Pod;
 4. the restored app/data verified at the application layer.
+
+Known good focused backup:
+
+```text
+migration-test-20260605-193743
+```
+
+Result:
+
+- Backup phase: `Completed`
+- BSL: `migration-test`
+- PodVolumeBackup: all completed for `garage`, `kite`, `traefik`, and
+  `velero-restore-test`
+
+The previous test backup `migration-test-20260605-191954` hit a transient
+`BackupStorageLocation "migration-test" not found` finalizer error while the
+BSL was being introduced and should not be used as a migration gate.
 
 ## Restore-Test Notes
 

@@ -64,3 +64,16 @@ schedules:
       excludedNamespaces:
         - kube-system
         - velero
+  daily-critical-backup:
+    disabled: false
+    schedule: "30 18 * * *"
+    useOwnerReferencesInBackup: false
+    template:
+      ttl: 168h
+      storageLocation: migration-test
+      snapshotVolumes: false
+      defaultVolumesToFsBackup: true
+      includedNamespaces:
+        - garage
+        - kite
+        - traefik

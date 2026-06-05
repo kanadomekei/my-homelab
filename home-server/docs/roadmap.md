@@ -4,16 +4,22 @@
 
 1. Complete SOPS + age secret-management hygiene.
 2. Run a Velero restore test.
-3. Add alerting for node, storage, backup, Flux, and Argo CD failures.
-4. Keep runbooks current after each platform change.
+3. Select a disposable Rook/Ceph PoC target and keep the suspended PoC
+   manifests ready for review.
+4. Add alerting for node, storage, backup, Flux, and Argo CD failures.
+5. Keep runbooks current after each platform change.
 
 ## Next Platform Work
 
-1. Narrow Beyla instrumentation scope by namespace, label, or annotation if
+1. Keep `home-server/docs/inventory/cozystack-dependencies.md` current before
+   any storage migration.
+2. Build the Rook/Ceph PoC from `home-server/gitops/storage/rook-ceph-poc/`
+   only after disposable storage is selected.
+3. Narrow Beyla instrumentation scope by namespace, label, or annotation if
    metric cardinality grows.
-2. Expand Argo CD-managed Cozystack application manifests under `apps/`.
-3. Prepare Kata Containers + Cloud Hypervisor as a staged worker-only trial.
-4. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
+4. Expand Argo CD-managed application manifests under `apps/` without adding
+   new Cozystack-specific abstractions.
+5. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
    private network.
 
 ## Deferred VM / Kairos Work

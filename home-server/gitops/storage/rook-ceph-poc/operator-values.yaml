@@ -1,0 +1,13 @@
+# Rook/Ceph operator PoC values.
+#
+# This file is intentionally minimal. The HelmRelease is suspended until the
+# storage PoC target is chosen.
+crds:
+  enabled: true
+
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi

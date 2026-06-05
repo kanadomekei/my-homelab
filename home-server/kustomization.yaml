@@ -14,6 +14,7 @@ resources:
   - gitops/crossplane
   - secrets/velero
   - gitops/backup
+  - gitops/storage
   - gitops/knative
   - gitops/garage
   - secrets/garage

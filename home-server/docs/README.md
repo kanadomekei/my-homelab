@@ -6,6 +6,8 @@
 - `recovery.md`: PXE, Talos reinstall, and wipe-risk notes.
 - `roadmap.md`: Prioritized next work.
 - `security.md`: Secrets, tokens, and exposure policy.
+- `cozystack-to-vanilla-k8s.md`: Migration plan from Cozystack to ordinary
+  Kubernetes with Rook/Ceph.
 - `port-gitops-portal.md`: Evaluation note for using Port.io as a GitOps-safe GUI.
 
 Run command-oriented procedures from `runbooks/`.

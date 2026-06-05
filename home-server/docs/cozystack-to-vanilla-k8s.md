@@ -1,0 +1,326 @@
+# Cozystack to Vanilla Kubernetes Migration
+
+## Goal
+
+Move from the current Cozystack-centered home cloud to a more conventional
+Kubernetes platform where each component is selected and operated explicitly.
+
+The primary motivation is control:
+
+- choose the storage stack directly, with Rook/Ceph as the target;
+- avoid relying on Cozystack-specific CRDs for long-lived workloads;
+- keep GitOps manifests portable across ordinary Kubernetes clusters;
+- make each platform component replaceable independently.
+
+This is not an emergency migration. The current Cozystack cluster is useful and
+should remain stable while the replacement design is validated.
+
+## Current Cozystack Dependencies
+
+The current cluster depends on Cozystack in several layers.
+
+| Area | Current dependency | Migration target |
+| --- | --- | --- |
+| Talos image | `ghcr.io/cozystack/cozystack/talos:v1.12.6` | Plain Talos image with explicitly selected extensions |
+| Cluster DNS domain | `cozy.local` | Prefer `cluster.local`, or keep `cozy.local` only if compatibility is required |
+| Storage | LINSTOR / DRBD / ZFS via Cozystack | Rook/Ceph |
+| Default StorageClass | `replicated` from LINSTOR | `ceph-block` or another explicit Rook/Ceph class |
+| Local StorageClass | `local` from LINSTOR | Optional local-path or Ceph single-replica class |
+| Tenant namespace | `tenant-root` | Platform-owned namespaces such as `apps`, `vm`, `observability`, `garage` |
+| VM simple API | Cozystack `VMDisk` / `VMInstance` | Direct KubeVirt `DataVolume` / `VirtualMachine` |
+| Monitoring | Cozystack Monitoring plus LGTM evaluation | Self-managed kube-prometheus-stack or LGTM |
+| Built-in dashboard | Cozystack Dashboard | Kite, Headlamp, Rancher, Backstage, or custom portal |
+| GitOps bootstrap | Cozystack Flux | Explicit Flux or Argo CD bootstrap |
+| Service DNS references | `*.svc.cozy.local` | `*.svc.cluster.local`, or no cluster-domain hardcoding |
+
+Already portable or mostly portable:
+
+- Traefik and Cloudflare Tunnel manifests;
+- private ingress through Tailscale and Traefik;
+- Knative manifests;
+- Garage HelmRelease and image catalog model;
+- Kairos VM manifests that use direct KubeVirt resources;
+- Velero with Cloudflare R2;
+- GitHub Actions resource-generation workflows.
+
+## Target Architecture
+
+The target platform should be ordinary Kubernetes on Talos:
+
+```text
+Talos Linux
+  -> Kubernetes
+  -> CNI
+  -> Rook/Ceph
+  -> KubeVirt + CDI
+  -> Traefik
+  -> Tailscale Operator
+  -> Cloudflare Tunnel
+  -> Argo CD or Flux
+  -> Observability stack
+  -> Garage
+  -> Apps / Knative / VMs
+```
+
+Recommended target choices:
+
+| Layer | Recommendation |
+| --- | --- |
+| OS | Plain Talos Linux |
+| Kubernetes bootstrap | Talos machine configs managed from Git |
+| CNI | Keep current CNI initially if possible; otherwise choose Cilium deliberately |
+| Storage | Rook/Ceph |
+| VM | KubeVirt direct manifests |
+| Container image / VM artifact store | Garage |
+| Public ingress | Cloudflare Tunnel -> Traefik |
+| Private ingress | Tailscale -> Traefik |
+| GitOps | Argo CD as the app control plane, Flux only if needed for HelmRelease workflow |
+| Observability | kube-prometheus-stack or LGTM, selected explicitly |
+| Backup | Velero to Cloudflare R2 plus Ceph-aware recovery notes |
+
+## Rook/Ceph Storage Design
+
+Rook/Ceph should replace LINSTOR as the durable replicated storage layer.
+
+Rook/Ceph can consume raw disks, raw partitions, LVM logical volumes, or
+block-mode PVCs. For this cluster, the cleanest long-term option is to give
+Ceph a dedicated raw partition or disk per node.
+
+Current disk layout:
+
+```text
+EPHEMERAL       Talos/Kubernetes ephemeral data, about 129GiB
+r-linstor-data  LINSTOR backing partition, about 365GiB
+```
+
+Target disk layout options:
+
+| Option | Description | Pros | Cons |
+| --- | --- | --- | --- |
+| Reuse `r-linstor-data` | Stop LINSTOR and reformat the existing partition for Ceph OSDs | No hardware change; uses existing reserved space | Requires migration and wipe of existing LINSTOR data |
+| Add second disk per node | Keep OS disk separate and use a new disk for Ceph | Cleanest operational model | Requires hardware changes |
+| Use EPHEMERAL space | Run Ceph on files or loop devices under Talos ephemeral | Useful for PoC only | Not recommended for durable storage |
+| Block PVC backed by LINSTOR | Run Ceph on top of LINSTOR-provided PVCs | Easy PoC without wiping data | Layering replicated storage on replicated storage is complex and inefficient |
+
+Recommended path:
+
+1. Run a Rook/Ceph PoC on a disposable test device or test partition first.
+2. Do not run production Ceph OSDs on top of LINSTOR-backed PVCs.
+3. For production, migrate data away from LINSTOR, wipe `r-linstor-data`, and
+   dedicate it to Ceph OSDs.
+
+Initial Ceph StorageClasses:
+
+| StorageClass | Backend | Use |
+| --- | --- | --- |
+| `ceph-block` | RBD | Default PVCs, databases, Garage PVCs, KubeVirt disks |
+| `ceph-filesystem` | CephFS | Shared RWX workloads if needed |
+| `ceph-bucket` | RGW object bucket claims, optional | Only if replacing or complementing Garage |
+
+For KubeVirt, prefer RBD-backed block storage for VM disks.
+
+## Migration Strategy
+
+Use a staged migration. Do not replace the storage layer and the cluster
+distribution in one step.
+
+### Phase 0: Freeze New Cozystack Dependencies
+
+Stop adding new Cozystack-specific APIs unless there is no practical
+alternative.
+
+- Prefer KubeVirt direct manifests over Cozystack `VMInstance`.
+- Prefer ordinary `Deployment`, `Service`, `IngressRoute`, and Knative
+  manifests for apps.
+- Avoid hardcoding `tenant-root` and `*.svc.cozy.local` in new templates.
+- Add migration notes whenever a new manifest still depends on Cozystack.
+
+### Phase 1: Make Workloads Portable
+
+Remove avoidable Cozystack assumptions from existing GitOps code.
+
+Tasks:
+
+- Replace `*.svc.cozy.local` hardcoding with short Service DNS names where
+  possible.
+- Introduce variables for namespace names instead of assuming `tenant-root`.
+- Move normal apps into purpose-specific namespaces.
+- Keep VM workflows on direct KubeVirt for Kairos and future VM work.
+- Inventory all `apps.cozystack.io` resources and decide whether each should be
+  deleted, migrated, or replaced by ordinary Kubernetes resources.
+
+### Phase 2: Build Rook/Ceph PoC
+
+Create a non-production Rook/Ceph environment before touching current storage.
+
+Possible PoC choices:
+
+- temporary single-node test cluster;
+- separate spare disk/partition on one node;
+- new replacement cluster built beside the current cluster.
+
+PoC success criteria:
+
+- Rook operator is Healthy;
+- Ceph cluster reaches `HEALTH_OK` or a clearly understood warning state;
+- `ceph-block` StorageClass can create and delete PVCs;
+- snapshot support works if required;
+- KubeVirt can import a small test DataVolume into `ceph-block`;
+- Garage can run on Ceph-backed PVCs;
+- Velero backup and restore test is documented.
+
+### Phase 3: Build the Vanilla Kubernetes Cluster
+
+Create the replacement cluster explicitly.
+
+Key decisions:
+
+- whether to rebuild the same nodes in place or create a parallel cluster;
+- whether to keep the API endpoint `192.168.11.10` or introduce a real VIP/load
+  balancer;
+- whether the cluster domain becomes `cluster.local`;
+- which CNI is used;
+- how Rook/Ceph OSD devices are assigned;
+- whether Flux remains, Argo CD becomes primary, or both are used with clear
+  boundaries.
+
+Recommended approach:
+
+1. Prefer a parallel cluster if hardware allows it.
+2. If hardware does not allow it, back up everything and do an in-place rebuild
+   only after restore tests pass.
+3. Bootstrap only the platform layers first: CNI, Rook/Ceph, Traefik, Tailscale,
+   Argo CD/Flux, and Velero.
+4. Migrate apps after storage and ingress are proven.
+
+### Phase 4: Data Migration
+
+Move persistent data deliberately.
+
+For each PVC-backed service:
+
+1. identify owner namespace, PVC, StorageClass, and backup method;
+2. take an application-consistent backup;
+3. restore into a Ceph-backed PVC;
+4. start the app on the new PVC;
+5. verify application-level behavior;
+6. only then remove the old LINSTOR resource.
+
+Suggested order:
+
+1. stateless apps and ingress;
+2. observability dashboards/configs;
+3. Garage, after object backups are verified;
+4. databases;
+5. KubeVirt VM disks.
+
+### Phase 5: Cutover
+
+Move traffic after workloads are proven.
+
+Cutover checklist:
+
+- Cloudflare Tunnel points to Traefik in the new cluster;
+- Tailscale private Traefik Service has a new stable tailnet IP or DNS record;
+- `*.internal.kanadome.com` DNS is updated if the Tailscale IP changes;
+- Argo CD/Flux shows Synced/Healthy;
+- Velero backup runs successfully on the new cluster;
+- old Cozystack dashboard and old tenant ingress are not used.
+
+### Phase 6: Retire Cozystack
+
+Retire only after the new cluster is stable.
+
+- remove Cozystack-specific VM workflows;
+- remove `apps.cozystack.io` templates;
+- remove LINSTOR runbooks;
+- archive Cozystack bootstrap manifests;
+- keep migration notes for rollback history.
+
+## Rook/Ceph Risks
+
+Rook/Ceph gives more freedom, but it is not automatically simpler.
+
+Important risks:
+
+- Ceph needs enough disk, memory, and network stability.
+- A three-node cluster can run Ceph, but maintenance windows must be planned
+  carefully because quorum and replica placement matter.
+- Losing or wiping the wrong OSD device can destroy data.
+- Rook/Ceph introduces Ceph-specific operational knowledge: monitors, managers,
+  OSDs, pools, placement groups, CRUSH, recovery, scrubbing, and health states.
+- Ceph replication traffic may contend with application traffic unless the
+  storage network is planned.
+
+Mitigations:
+
+- use the 2.5Gbps private network for Ceph public/cluster traffic if possible;
+- label OSD devices explicitly;
+- keep Velero and off-cluster backups;
+- test restore before moving critical data;
+- document every StorageClass and pool.
+
+## Repository Work Needed
+
+Concrete repo changes to prepare for migration:
+
+1. Add `home-server/gitops/storage/rook-ceph-poc/` as a future platform
+   directory.
+2. Add a Rook/Ceph runbook with PoC install, health checks, and cleanup.
+3. Add a storage migration inventory listing every PVC and its owner.
+4. Replace hardcoded `cozy.local` service references where possible.
+5. Rename `cozystack-apps-*` Argo CD Applications once apps are no longer tied
+   to Cozystack.
+6. Split `tenant-root` workloads into dedicated namespaces.
+7. Convert remaining non-Kairos VM workflows away from Cozystack `VMInstance`,
+   or retire them.
+8. Add a `vanilla-k8s` bootstrap plan for plain Talos.
+
+Current migration preparation files:
+
+```text
+home-server/docs/inventory/cozystack-dependencies.md
+home-server/gitops/storage/rook-ceph-poc/
+```
+
+The Rook/Ceph PoC HelmReleases are intentionally suspended. They are present in
+Git so the desired direction is reviewable, but they must not claim disks until
+a disposable storage target is selected.
+
+Next concrete steps:
+
+1. Run a Velero restore test.
+2. Choose the Rook/Ceph PoC target:
+   - parallel test cluster;
+   - spare disk/partition;
+   - or a disposable single-node lab.
+3. Update `home-server/gitops/storage/rook-ceph-poc/cluster-values.yaml` with
+   explicit nodes/devices.
+4. Unsuspend only the operator HelmRelease.
+5. Confirm Rook operator health.
+6. Unsuspend the cluster HelmRelease.
+7. Validate `ceph-block` with disposable PVCs and a KubeVirt test DataVolume.
+
+## Decision
+
+The recommended direction is:
+
+```text
+Short term:
+  keep current Cozystack cluster stable
+  stop adding new Cozystack-specific abstractions
+  make apps and VM manifests portable
+
+Medium term:
+  validate Rook/Ceph on disposable storage
+  build a vanilla Talos Kubernetes target design
+  migrate non-critical apps first
+
+Long term:
+  rebuild or replace the cluster as plain Talos Kubernetes
+  use Rook/Ceph as primary replicated storage
+  retire Cozystack, LINSTOR, and tenant-root assumptions
+```
+
+Do not start the destructive storage migration until backups and restore tests
+have passed.

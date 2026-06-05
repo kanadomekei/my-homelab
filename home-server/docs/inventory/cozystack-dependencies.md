@@ -1,0 +1,88 @@
+# Cozystack Dependency Inventory
+
+Generated from the current repository and cluster state on 2026-06-05.
+
+This inventory is used to move toward ordinary Kubernetes with Rook/Ceph while
+keeping the current Cozystack cluster stable.
+
+## Cluster-Level Dependencies
+
+| Dependency | Current evidence | Migration action |
+| --- | --- | --- |
+| Cozystack Talos image | `ghcr.io/cozystack/cozystack/talos:v1.12.6` in Talos bootstrap values and node configs | Replace with plain Talos plus explicit extensions in the future cluster |
+| Cluster domain | `cozy.local` | Prefer `cluster.local` in the future cluster; remove hardcoded domain references first |
+| LINSTOR / DRBD / ZFS | LINSTOR StorageClasses and `r-linstor-data` partition | Replace with Rook/Ceph after data migration |
+| Cozystack CRDs | `*.cozystack.io`, `apps.cozystack.io`, `backups.cozystack.io`, dashboard CRDs | Avoid adding new resources; retire after replacement cluster |
+| Tenant namespace | `tenant-root` | Move new workloads to purpose-specific namespaces |
+| Cozystack dashboard | `cozy-dashboard` and related private route | Replace with Kite/Headlamp/Rancher/Backstage/custom portal if needed |
+
+## Current StorageClasses
+
+All current persistent workloads use LINSTOR-backed StorageClasses:
+
+| StorageClass | Provisioner | Notes |
+| --- | --- | --- |
+| `replicated` | `linstor.csi.linbit.com` | Current default |
+| `local` | `linstor.csi.linbit.com` | Local placement |
+
+Rook/Ceph CRDs are not currently installed.
+
+## Current PVCs To Migrate
+
+Current PVCs are all on `replicated`.
+
+| Namespace | PVC | Size | Volume mode | Initial migration class |
+| --- | --- | ---: | --- | --- |
+| `garage` | `data-garage-0` | 10Gi | Filesystem | Critical object store |
+| `garage` | `data-garage-1` | 10Gi | Filesystem | Critical object store |
+| `garage` | `data-garage-2` | 10Gi | Filesystem | Critical object store |
+| `garage` | `meta-garage-0` | 1Gi | Filesystem | Critical object store metadata |
+| `garage` | `meta-garage-1` | 1Gi | Filesystem | Critical object store metadata |
+| `garage` | `meta-garage-2` | 1Gi | Filesystem | Critical object store metadata |
+| `kite` | `kite-storage` | 1Gi | Filesystem | Low risk |
+| `observability` | `data-lgtm-loki-ingester-0` | 10Gi | Filesystem | Rebuildable / medium risk |
+| `observability` | `data-lgtm-tempo-ingester-0` | 10Gi | Filesystem | Rebuildable / medium risk |
+| `observability` | `lgtm-grafana` | 5Gi | Filesystem | Config/dashboard data |
+| `observability` | `lgtm-minio` | 20Gi | Filesystem | Observability object data |
+| `observability` | `storage-lgtm-mimir-alertmanager-0` | 1Gi | Filesystem | Rebuildable / medium risk |
+| `observability` | `storage-lgtm-mimir-compactor-0` | 2Gi | Filesystem | Rebuildable / medium risk |
+| `observability` | `storage-lgtm-mimir-ingester-0` | 2Gi | Filesystem | Rebuildable / medium risk |
+| `observability` | `storage-lgtm-mimir-store-gateway-0` | 2Gi | Filesystem | Rebuildable / medium risk |
+| `tenant-root` | `alerta-db-1` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `alerta-db-2` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `grafana-db-1` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `grafana-db-2` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vlstorage-db-vlstorage-generic-0` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vlstorage-db-vlstorage-generic-1` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vm-disk-kairos-internal-01-root` | 20Gi | Block | KubeVirt VM disk |
+| `tenant-root` | `vmselect-cachedir-vmselect-longterm-0` | 2Gi | Filesystem | Cache |
+| `tenant-root` | `vmselect-cachedir-vmselect-longterm-1` | 2Gi | Filesystem | Cache |
+| `tenant-root` | `vmselect-cachedir-vmselect-shortterm-0` | 2Gi | Filesystem | Cache |
+| `tenant-root` | `vmselect-cachedir-vmselect-shortterm-1` | 2Gi | Filesystem | Cache |
+| `tenant-root` | `vmstorage-db-vmstorage-longterm-0` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vmstorage-db-vmstorage-longterm-1` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vmstorage-db-vmstorage-shortterm-0` | 10Gi | Filesystem | Cozystack monitoring |
+| `tenant-root` | `vmstorage-db-vmstorage-shortterm-1` | 10Gi | Filesystem | Cozystack monitoring |
+| `traefik` | `traefik` | 128Mi | Filesystem | ACME state; back up before moving |
+| `velero-restore-test` | `restore-data` | 1Gi | Filesystem | Test data only |
+
+## Repository Dependencies To Reduce
+
+| Pattern | Current use | Target |
+| --- | --- | --- |
+| `apps.cozystack.io/v1alpha1` | VM templates and Cozystack monitoring | KubeVirt direct manifests, ordinary app Helm charts |
+| `tenant-root` | Apps, monitoring, VM, secrets, Garage CDI import | Dedicated namespaces |
+| `*.svc.cozy.local` | Garage import URL, Traefik service URL, LGTM/Beyla endpoint | Short service DNS or `*.svc.cluster.local` in future cluster |
+| `cozystack-apps-*` | Argo CD app names | Rename after workload directories are no longer Cozystack-specific |
+| `policy.cozystack.io/allow-to-apiserver` | VM cleanup hook | Replace with normal NetworkPolicy/RBAC on vanilla cluster |
+| `linstor.csi.linbit.com` | StorageClasses and PVCs | Rook/Ceph CSI |
+
+## Immediate Non-Destructive Actions
+
+1. Do not create new Cozystack `VMInstance` / `VMDisk` resources.
+2. Keep new VMs on direct KubeVirt manifests.
+3. Put new apps in dedicated namespaces instead of `tenant-root` where practical.
+4. Prefer short Service DNS names inside the same namespace.
+5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
+   chosen.
+

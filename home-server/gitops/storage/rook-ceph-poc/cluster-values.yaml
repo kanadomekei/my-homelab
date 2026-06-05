@@ -1,0 +1,49 @@
+# Rook/Ceph cluster PoC values.
+#
+# Safety rules:
+# - Keep the HelmRelease suspended until a disposable storage target is selected.
+# - Do not set useAllDevices=true on the current Cozystack/LINSTOR cluster.
+# - Do not point this at /dev/disk/by-partlabel/r-linstor-data until LINSTOR data
+#   has been migrated and the partition has been intentionally wiped.
+
+operatorNamespace: rook-ceph
+
+cephClusterSpec:
+  cephVersion:
+    image: quay.io/ceph/ceph:v19.2.3
+  dataDirHostPath: /var/lib/rook
+  mon:
+    count: 3
+    allowMultiplePerNode: false
+  mgr:
+    count: 2
+    allowMultiplePerNode: false
+  dashboard:
+    enabled: false
+  crashCollector:
+    disable: false
+  storage:
+    useAllNodes: false
+    useAllDevices: false
+    nodes: []
+
+cephBlockPools:
+  - name: ceph-blockpool
+    spec:
+      failureDomain: host
+      replicated:
+        size: 3
+    storageClass:
+      enabled: true
+      name: ceph-block
+      isDefault: false
+      reclaimPolicy: Delete
+      allowVolumeExpansion: true
+      volumeBindingMode: WaitForFirstConsumer
+      parameters:
+        imageFormat: "2"
+        imageFeatures: layering
+
+cephFileSystems: []
+cephObjectStores: []
+cephNFS: []

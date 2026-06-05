@@ -96,8 +96,8 @@ kairos/<image_name>/<image_version>/SHA256SUMS
 Examples:
 
 ```text
-kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
-kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
+kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/SHA256SUMS
 ```
 
 Do not overwrite objects in place. Build a new `image_version` instead. Do not
@@ -342,7 +342,7 @@ CDI DataVolume import: Succeeded 100%
 The successful CDI test used:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
 ```
 
 GitOps policy:
@@ -370,7 +370,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated
@@ -382,9 +382,9 @@ spec:
 Validated object:
 
 ```text
-s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
-size:   1518075904 bytes
-sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+size:   1542586368 bytes
+sha256: d5ef1d0bec4718c6e9c77c37699c65d57f1f40894b1a8aa22d14f3ea3a7ff8af
 ```
 
 ## Operational Notes

@@ -85,7 +85,7 @@ Current standard values:
 
 ```text
 image_name: ubuntu
-image_version: 24.04-v3.7.2-home.1
+image_version: 24.04-v3.7.2-k8s-internal.6
 container_image: quay.io/kairos/ubuntu:24.04-core-amd64-generic-v3.7.2
 user: kairos
 access: Tailscale SSH
@@ -336,7 +336,7 @@ spec:
   contentType: kubevirt
   source:
     s3:
-      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
 ```
 
@@ -355,7 +355,7 @@ home-server/images/kairos/catalog/<image-name>-<safe-version>.yaml
 The current standard catalog entry is:
 
 ```text
-home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml
+home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-k8s-internal-6.yaml
 ```
 
 The catalog records:
@@ -450,23 +450,23 @@ Garage tradeoffs:
 Suggested object naming:
 
 ```text
-s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
-s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/SHA256SUMS
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+s3://kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/SHA256SUMS
 ```
 
 Catalog entry:
 
 ```text
-home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-home-1.yaml
+home-server/images/kairos/catalog/ubuntu-24-04-v3-7-2-k8s-internal-6.yaml
 ```
 
 Validated object:
 
 ```text
-image:  ubuntu 24.04-v3.7.2-home.1
-url:    http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
-size:   1518075904 bytes
-sha256: f6af801a667a70b3da7c85e8fae101046e9dda8571e6775523e8e41ac69bdf14
+image:  ubuntu 24.04-v3.7.2-k8s-internal.6
+url:    http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
+size:   1542586368 bytes
+sha256: d5ef1d0bec4718c6e9c77c37699c65d57f1f40894b1a8aa22d14f3ea3a7ff8af
 ```
 
 Use immutable versioned paths. Avoid overwriting `latest.qcow2` for production
@@ -577,7 +577,7 @@ After this egress allow was present, generated DataVolumes imported the current
 Ubuntu Kairos qcow2 successfully from:
 
 ```text
-http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
 ```
 
 Important validation finding:

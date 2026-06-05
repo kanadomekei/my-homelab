@@ -197,7 +197,7 @@ Image artifact rules:
 
 - every image version gets a qcow2 object and a sibling `SHA256SUMS`;
 - do not point VM manifests at `latest.qcow2`;
-- use immutable `image_version` values such as `24.04-v3.7.2-home.1`;
+- use immutable `image_version` values such as `24.04-v3.7.2-k8s-internal.6`;
 - the scheduled `Prune Kairos images` workflow deletes expired Garage objects
   and opens a PR removing the matching catalog entries;
 - run `Prune Kairos images` with `dry_run=true` before manual deletion.
@@ -229,7 +229,7 @@ Inputs:
 | `expires_at` | `2026-06-30` | Required lifecycle label. |
 | `ssh_public_key` | `ssh-ed25519 ...` | Public key only. |
 | `image_name` | `ubuntu` | Garage image family. |
-| `image_version` | `24.04-v3.7.2-home.1` | Version under the image family. Must exist in the catalog. |
+| `image_version` | `24.04-v3.7.2-k8s-internal.6` | Version under the image family. Must exist in the catalog. |
 | `image_object_key` | `kairos/ubuntu/...` | Optional override. Leave blank for catalog resolution. |
 | `image_url` | `https://garage...qcow2` | Optional public Garage URL override. Leave blank for catalog resolution. |
 | `image_internal_import_url` | `http://garage...qcow2` | Optional DataVolume import URL override. Leave blank for catalog resolution. |

@@ -26,7 +26,6 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Cozystack dashboard | `https://dashboard.192.168.11.240.sslip.io/` |
 | Cozystack API | `https://api.192.168.11.240.sslip.io:443` |
 | Argo CD over private Traefik | `https://argocd.internal.kanadome.com/` |
-| Cozystack Grafana over private Traefik | `https://grafana.internal.kanadome.com/` |
 | LGTM Grafana over private Traefik | `https://lgtm-grafana.internal.kanadome.com/` |
 | Cozystack dashboard over private Traefik | `https://dashboard.internal.kanadome.com/` |
 | Kite over private Traefik | `https://kite.internal.kanadome.com/` |

@@ -219,7 +219,7 @@ Private applications should use `internal.kanadome.com`:
 
 ```text
 app.internal.kanadome.com
-grafana.internal.kanadome.com
+lgtm-grafana.internal.kanadome.com
 ```
 
 Template manifests are stored under:

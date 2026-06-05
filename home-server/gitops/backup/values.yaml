@@ -22,6 +22,20 @@ configuration:
         s3ForcePathStyle: "true"
         s3Url: https://cbe99eea7a3062601170e6b35dcb630d.r2.cloudflarestorage.com
         checksumAlgorithm: ""
+    - name: migration-test
+      provider: aws
+      bucket: home-lab-backup
+      prefix: home-cloud-migration-test
+      default: false
+      accessMode: ReadWrite
+      credential:
+        name: velero-r2-credentials
+        key: cloud
+      config:
+        region: auto
+        s3ForcePathStyle: "true"
+        s3Url: https://cbe99eea7a3062601170e6b35dcb630d.r2.cloudflarestorage.com
+        checksumAlgorithm: ""
   volumeSnapshotLocation: []
   defaultBackupTTL: 168h
 

@@ -7,7 +7,8 @@ Cloudflare R2.
 
 - Bucket: `home-lab-backup`
 - Endpoint: `https://cbe99eea7a3062601170e6b35dcb630d.r2.cloudflarestorage.com`
-- Prefix: `home-cloud`
+- Daily prefix: `home-cloud`
+- Migration test prefix: `home-cloud-migration-test`
 - Region: `auto`
 - S3 path style: enabled
 
@@ -24,7 +25,34 @@ kubectl get helmrelease -n velero velero
 kubectl get pods -n velero
 kubectl get backupstoragelocation -n velero
 kubectl get schedules -n velero
+kubectl get backups -n velero
+kubectl get backuprepositories -n velero
 ```
+
+## Current Caveat
+
+As of 2026-06-05, the default daily cluster backup is not a migration-ready
+restore point.
+
+Observed state:
+
+- `velero-daily-cluster-backup-20260602180053`: `Completed`
+- `velero-daily-cluster-backup-20260603180054`: `PartiallyFailed`
+- `velero-daily-cluster-backup-20260604180055`: `PartiallyFailed`
+- latest daily backup had many `PodVolumeBackup` failures with:
+
+```text
+repository not initialized in the provided storage
+```
+
+The failures affect important namespaces such as `tenant-root`, `observability`,
+and `argocd`. Some namespaces, including `garage`, `kite`, `traefik`, and
+`velero-restore-test`, had successful Kopia maintenance and successful
+`PodVolumeBackup` entries.
+
+Do not use the daily `default` backup alone as the safety gate for a
+LINSTOR-to-Rook/Ceph migration. Create and restore a clean migration backup
+first.
 
 ## Manual Backup
 
@@ -32,6 +60,47 @@ kubectl get schedules -n velero
 velero backup create manual-$(date +%Y%m%d-%H%M%S) \
   --storage-location default \
   --default-volumes-to-fs-backup
+```
+
+## Migration Test Backup
+
+Use the `migration-test` BackupStorageLocation for storage migration
+validation. It writes to a separate R2 prefix so repository state can be tested
+without deleting or mutating the existing daily backup prefix.
+
+```bash
+velero backup create migration-test-$(date +%Y%m%d-%H%M%S) \
+  --storage-location migration-test \
+  --default-volumes-to-fs-backup \
+  --snapshot-volumes=false \
+  --include-namespaces garage,kite,traefik,velero-restore-test
+```
+
+After the first focused backup succeeds, broaden the namespace list only when
+each namespace has a clear restore plan. For the Cozystack migration, the
+minimum migration gate is:
+
+1. a `Completed` backup in `migration-test`;
+2. a restore into a disposable namespace;
+3. a restored PVC mounted by a healthy Pod;
+4. the restored app/data verified at the application layer.
+
+## Restore-Test Notes
+
+The current `velero-restore-test/restore-web` Pod is `Running` but not `Ready`
+because nginx returns `403` for `/`. The PVC is mounted, but the mounted
+directory has no `index.html`, so the readiness probe is not a reliable restore
+signal.
+
+For the next restore test, use an explicit test workload that writes a known
+file to the PVC before backup and verifies that exact file after restore.
+
+Useful checks:
+
+```bash
+kubectl get pod,pvc -n velero-restore-test
+kubectl logs -n velero-restore-test deploy/restore-web --tail=50
+kubectl describe pod -n velero-restore-test -l app=restore-web
 ```
 
 ## Notes

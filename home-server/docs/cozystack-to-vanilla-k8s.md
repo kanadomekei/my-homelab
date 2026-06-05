@@ -197,6 +197,21 @@ Recommended approach:
 
 Move persistent data deliberately.
 
+Current backup gate status:
+
+- Velero BackupStorageLocation `default` is reachable and `Available`;
+- daily backups after 2026-06-02 are `PartiallyFailed`;
+- failures are mainly Kopia repository initialization errors for namespaces
+  such as `tenant-root`, `observability`, and `argocd`;
+- `garage`, `kite`, `traefik`, and `velero-restore-test` have successful
+  recent Kopia maintenance and successful PodVolumeBackup entries;
+- the migration must not proceed until a clean migration backup and restore
+  test succeeds.
+
+Use the `migration-test` BackupStorageLocation for validation. It writes to
+the separate R2 prefix `home-cloud-migration-test`, so migration testing does
+not depend on the current daily backup repository state.
+
 For each PVC-backed service:
 
 1. identify owner namespace, PVC, StorageClass, and backup method;

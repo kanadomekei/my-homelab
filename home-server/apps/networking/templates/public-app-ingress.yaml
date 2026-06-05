@@ -2,7 +2,7 @@ apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: example-public-app
-  namespace: tenant-root
+  namespace: apps
   labels:
     kanadome.com/exposure: public-http
     kanadome.com/ingress-owner: traefik

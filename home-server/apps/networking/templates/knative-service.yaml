@@ -2,7 +2,7 @@ apiVersion: serving.knative.dev/v1
 kind: Service
 metadata:
   name: example-knative-app
-  namespace: tenant-root
+  namespace: apps
   labels:
     kanadome.com/exposure: public-http
     kanadome.com/ingress-owner: knative-kourier

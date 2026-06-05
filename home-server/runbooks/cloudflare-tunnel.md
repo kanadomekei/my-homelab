@@ -235,11 +235,12 @@ Normal public app flow:
 1. Copy `home-server/apps/networking/templates/public-app-ingress.yaml`.
 2. Rename the copy to match the app, for example
    `home-server/apps/networking/my-app-public-ingressroute.yaml`.
-3. Set `metadata.name`, `metadata.namespace`, `routes.match`, service name, and
-   service port.
-4. Add the new file to the target `kustomization.yaml`.
-5. Open a pull request and confirm the host is intentionally public.
-6. After merge and sync, check:
+3. Set `metadata.name`, `routes.match`, service name, and service port.
+4. Use `metadata.namespace: apps` for new normal apps unless the backend Service
+   intentionally lives in a different dedicated namespace.
+5. Add the new file to the target `kustomization.yaml`.
+6. Open a pull request and confirm the host is intentionally public.
+7. After merge and sync, check:
 
 ```bash
 curl -I https://my-app.kanadome.com
@@ -251,11 +252,12 @@ Normal private app flow:
 1. Copy `home-server/apps/networking/templates/private-app-ingressroute.yaml`.
 2. Rename the copy to match the app, for example
    `home-server/apps/networking/my-app-private-ingressroute.yaml`.
-3. Set `metadata.name`, `metadata.namespace`, `routes.match`, service name, and
-   service port.
-4. Add the new file to the target `kustomization.yaml`.
-5. Open a pull request and confirm the host ends in `.internal.kanadome.com`.
-6. After merge and sync, check from a Tailscale-connected device:
+3. Set `metadata.name`, `routes.match`, service name, and service port.
+4. Use `metadata.namespace: apps` for new normal apps unless the backend Service
+   intentionally lives in a different dedicated namespace.
+5. Add the new file to the target `kustomization.yaml`.
+6. Open a pull request and confirm the host ends in `.internal.kanadome.com`.
+7. After merge and sync, check from a Tailscale-connected device:
 
 ```bash
 curl -I https://my-app.internal.kanadome.com
@@ -266,15 +268,16 @@ Knative app flow:
 
 1. Copy `home-server/apps/networking/templates/knative-service.yaml` into the
    app namespace or app GitOps directory.
-2. Set `metadata.name`, `metadata.namespace`, image, port, and autoscaling
-   annotations.
-3. Open a pull request and confirm the expected public URL:
+2. Set `metadata.name`, image, port, and autoscaling annotations.
+3. Use `metadata.namespace: apps` for simple new Knative apps, or a dedicated
+   app namespace when isolation is needed.
+4. Open a pull request and confirm the expected public URL:
 
 ```text
 https://<service>-<namespace>.kanadome.com
 ```
 
-4. After merge and sync, check:
+5. After merge and sync, check:
 
 ```bash
 curl -I https://<service>-<namespace>.kanadome.com

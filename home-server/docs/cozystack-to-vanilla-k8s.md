@@ -51,6 +51,8 @@ Short-term enforcement:
   `ALLOW_LEGACY_COZYSTACK_VM=true`;
 - new VM work should go through the direct KubeVirt Kairos workflow or a future
   direct KubeVirt template.
+- new normal app/ingress templates target the `apps` namespace instead of
+  `tenant-root`.
 
 ## Target Architecture
 
@@ -328,9 +330,11 @@ Concrete repo changes to prepare for migration:
 4. Replace hardcoded `cozy.local` service references where possible.
 5. Rename `cozystack-apps-*` Argo CD Applications once apps are no longer tied
    to Cozystack.
-6. Split `tenant-root` workloads into dedicated namespaces.
+6. Split `tenant-root` workloads into dedicated namespaces. The first standard
+   namespace for new normal app/ingress work is `apps`.
 7. Convert remaining non-Kairos VM workflows away from Cozystack `VMInstance`,
-   or retire them.
+   or retire them. The old Cozystack VM creation workflows are retired; the
+   remaining path is direct KubeVirt for Kairos VMs.
 8. Add a `vanilla-k8s` bootstrap plan for plain Talos.
 
 Current migration preparation files:

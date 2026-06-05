@@ -33,6 +33,9 @@ Copy the template to the app directory and rename it to show intent:
 <app>-public-ingressroute.yaml
 ```
 
+New normal applications should use the `apps` namespace unless there is a
+specific reason to keep them in a platform namespace.
+
 Review checklist:
 
 - the hostname ends with `.kanadome.com`;
@@ -68,6 +71,9 @@ Copy the template to the app directory and rename it to show intent:
 <app>-private-ingressroute.yaml
 ```
 
+New private app routes should also use the `apps` namespace. Keep `tenant-root`
+only for existing Cozystack-owned resources that have not been migrated yet.
+
 Review checklist:
 
 - the hostname ends with `.internal.kanadome.com`;
@@ -88,7 +94,7 @@ through Cloudflare Tunnel and Traefik automatically.
 For example:
 
 ```text
-example-knative-app-tenant-root.kanadome.com
+example-knative-app-apps.kanadome.com
 ```
 
 Kourier is internal-only; public traffic reaches Knative through:

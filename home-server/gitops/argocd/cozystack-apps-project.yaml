@@ -10,6 +10,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: tenant-root
+    - server: https://kubernetes.default.svc
+      namespace: apps
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"

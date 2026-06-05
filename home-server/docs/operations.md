@@ -33,6 +33,10 @@ Public apps enter through Cloudflare Tunnel and Traefik. Private apps enter
 through Tailscale and Traefik. Knative apps enter through Cloudflare Tunnel,
 Traefik, and the internal Kourier Service.
 
+New normal app routes should default to the `apps` namespace. Keep
+`tenant-root` only for existing Cozystack-owned resources that have not been
+migrated yet.
+
 ## Ingress Monitoring
 
 Critical ingress components:

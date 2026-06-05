@@ -89,6 +89,11 @@ Rook/Ceph target, suspended by default
 Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
 ```
 
+Do not add current-cluster app directories to this overlay until their storage
+values have been converted away from LINSTOR-backed classes. Several active
+components still use `storageClass: replicated` or `storageClassName:
+replicated` for the current Cozystack cluster.
+
 Validate it without applying:
 
 ```bash

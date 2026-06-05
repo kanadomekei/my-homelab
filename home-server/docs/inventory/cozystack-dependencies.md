@@ -92,6 +92,10 @@ plain Kubernetes cluster. Validate it with
 `home-server/scripts/validate-plain-cluster-bootstrap.sh` before adding more
 platform components.
 
+The validator rejects both `storageClassName: replicated` and chart value style
+`storageClass: replicated` so current-cluster LINSTOR values cannot silently
+enter the future plain overlay.
+
 The equivalent GitHub Actions entry point is:
 
 ```text

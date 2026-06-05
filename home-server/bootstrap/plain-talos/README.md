@@ -87,6 +87,8 @@ home-server/scripts/validate-plain-cluster-bootstrap.sh
 
 The scan fails if rendered manifests contain legacy assumptions such as
 `tenant-root`, Cozystack app APIs, `svc.cozy.local`, or LINSTOR StorageClasses.
+It checks both Kubernetes fields such as `storageClassName: replicated` and
+Helm values such as `storageClass: replicated`.
 
 For repository-side validation in GitHub, run:
 

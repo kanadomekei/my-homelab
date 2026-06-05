@@ -32,6 +32,8 @@ forbidden=(
   'linstor\.csi\.linbit\.com'
   'storageClassName: replicated'
   'storageClassName: local'
+  'storageClass: replicated'
+  'storageClass: local'
 )
 
 failed=false

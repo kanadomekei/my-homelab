@@ -106,6 +106,12 @@ It is now part of the top-level future overlay together with
 `home-server/secrets/traefik`. The remaining decision is whether to reuse the
 current Cloudflare token or issue a separately scoped replacement-cluster token.
 
+Observability has a future overlay at
+`home-server/clusters/plain-talos/observability/` that replaces the active LGTM
+values from `cozy.local` and LINSTOR-backed `replicated` storage to
+`cluster.local` and `ceph-block`. It is now part of the top-level future
+overlay.
+
 The equivalent GitHub Actions entry point is:
 
 ```text

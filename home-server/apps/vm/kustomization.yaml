@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - cleanup-rbac.yaml
   - generated/kairos-internal-01.yaml
+  - generated/kairos-vm-01.yaml

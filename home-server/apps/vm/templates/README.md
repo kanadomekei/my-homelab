@@ -68,7 +68,7 @@ through the generated manifest.
 For Garage-backed CDI imports, keep these details:
 
 - the DataVolume needs `cdi.kubevirt.io/storage.bind.immediate.requested: "true"`
-  with the `replicated` StorageClass;
+  with the `ceph-block` StorageClass;
 - the CDI Secret must exist in the VM namespace as
   `garage-kairos-cdi-s3-credentials`;
 - the VM namespace must be allowed to egress to CoreDNS on `53/TCP,UDP` and

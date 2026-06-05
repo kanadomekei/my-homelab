@@ -95,6 +95,11 @@ values have been converted away from LINSTOR-backed classes. Several active
 components still use `storageClass: replicated` or `storageClassName:
 replicated` for the current Cozystack cluster.
 
+Garage now has a replacement-cluster overlay at
+`home-server/clusters/plain-talos/garage/` that renders the ordinary Garage Helm
+base with `ceph-block` storage values. It is intentionally not included in the
+top-level plain overlay until secrets and public/internal exposure are reviewed.
+
 Validate it without applying:
 
 ```bash

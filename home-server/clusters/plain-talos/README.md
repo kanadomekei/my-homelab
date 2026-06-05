@@ -20,8 +20,9 @@ StorageClass portability.
 
 Garage and Traefik are not included yet. Their current manifests are ordinary
 Kubernetes/Helm resources, but their active values still reference current
-cluster storage or current-cluster secrets. Add replacement-cluster overlays for
-those values before including them here.
+cluster storage or current-cluster secrets. A Garage replacement overlay exists
+under `garage/`, but it should stay out of this top-level overlay until Garage
+secrets and the public/internal exposure choice are reviewed.
 
 ## Validation
 

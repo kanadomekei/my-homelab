@@ -112,6 +112,16 @@ values from `cozy.local` and LINSTOR-backed `replicated` storage to
 `cluster.local` and `ceph-block`. It is now part of the top-level future
 overlay.
 
+Argo CD has a future overlay at `home-server/clusters/plain-talos/argocd/`.
+It excludes the current `platform-apps-*` Application resources so the
+replacement cluster does not immediately sync active current-cluster app paths.
+
+Kite and Velero have future overlays at `home-server/clusters/plain-talos/kite/`
+and `home-server/clusters/plain-talos/backup/`. Kite replaces the active
+`replicated` SQLite PVC storage value with `ceph-block`; Velero keeps the
+encrypted Cloudflare R2 credentials until replacement-cluster backup credentials
+are rotated or separately scoped.
+
 The equivalent GitHub Actions entry point is:
 
 ```text

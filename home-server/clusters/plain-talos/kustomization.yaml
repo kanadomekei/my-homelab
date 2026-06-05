@@ -6,6 +6,9 @@ resources:
   - garage
   - traefik
   - observability
+  - argocd
+  - kite
+  - backup
   - ../../secrets/traefik
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization/kubevirt-cdi-self-managed

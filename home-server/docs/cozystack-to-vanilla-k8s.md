@@ -82,14 +82,17 @@ home-server/clusters/plain-talos/
 ```
 
 That overlay currently includes the replacement storage and virtualization
-control-plane baseline, Garage, Traefik, observability, and portable workload
-namespaces:
+control-plane baseline, Garage, Traefik, observability, Argo CD, Kite, Velero,
+and portable workload namespaces:
 
 ```text
 apps / vm namespaces
 Garage target overlay, with ceph-block values
 Traefik target overlay, with ceph-block values
 LGTM observability target overlay, with cluster.local and ceph-block values
+Argo CD target overlay, without current-cluster Application resources
+Kite target overlay, with ceph-block values
+Velero target overlay, with encrypted R2 credentials
 Rook/Ceph target, suspended by default
 Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
 ```
@@ -114,6 +117,18 @@ with a separately scoped replacement-cluster token.
 Observability has a replacement-cluster overlay at
 `home-server/clusters/plain-talos/observability/` that renders the current LGTM
 base with `cluster.local` DNS assumptions and `ceph-block` storage values.
+
+Argo CD has a replacement-cluster overlay at
+`home-server/clusters/plain-talos/argocd/`. It intentionally excludes the
+current `platform-apps-*` Application resources because those still point at
+active current-cluster app paths. Reintroduce replacement-cluster Applications
+after app and VM paths are fully portable.
+
+Kite and Velero have replacement-cluster overlays at
+`home-server/clusters/plain-talos/kite/` and
+`home-server/clusters/plain-talos/backup/`. Kite replaces its SQLite PVC
+storage class with `ceph-block`; Velero reuses the encrypted R2 credential
+secret until replacement-cluster backup credentials are separately scoped.
 
 Validate it without applying:
 

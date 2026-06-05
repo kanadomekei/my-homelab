@@ -377,6 +377,7 @@ Concrete repo changes to prepare for migration:
 Current migration preparation files:
 
 ```text
+home-server/bootstrap/plain-talos/
 home-server/docs/inventory/cozystack-dependencies.md
 home-server/gitops/storage/rook-ceph-poc/
 home-server/gitops/virtualization/kubevirt-cdi-self-managed/

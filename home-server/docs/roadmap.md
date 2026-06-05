@@ -3,23 +3,26 @@
 ## Highest Priority
 
 1. Complete SOPS + age secret-management hygiene.
-2. Run a Velero restore test.
-3. Select a disposable Rook/Ceph PoC target and keep the suspended PoC
-   manifests ready for review.
+2. Keep Velero restore tests current as storage migration work changes.
+3. Keep the current PVC-backed Rook/Ceph PoC non-production and move the next
+   PoC to disposable physical storage or a separate cluster.
 4. Add alerting for node, storage, backup, Flux, and Argo CD failures.
-5. Keep runbooks current after each platform change.
+5. Build out the plain Talos bootstrap plan before any destructive reinstall.
+6. Keep runbooks current after each platform change.
 
 ## Next Platform Work
 
 1. Keep `home-server/docs/inventory/cozystack-dependencies.md` current before
    any storage migration.
-2. Build the Rook/Ceph PoC from `home-server/gitops/storage/rook-ceph-poc/`
-   only after disposable storage is selected.
+2. Continue Rook/Ceph validation from `home-server/gitops/storage/rook-ceph-poc/`
+   without making `ceph-block` the default until physical OSD and restore gates
+   pass.
 3. Narrow Beyla instrumentation scope by namespace, label, or annotation if
    metric cardinality grows.
 4. Expand Argo CD-managed application manifests under `apps/` without adding
    new Cozystack-specific abstractions.
-5. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
+5. Validate the self-managed KubeVirt/CDI skeleton in a disposable cluster.
+6. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
    private network.
 
 ## Deferred VM / Kairos Work

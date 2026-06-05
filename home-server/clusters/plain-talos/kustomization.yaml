@@ -3,5 +3,6 @@ kind: Kustomization
 
 resources:
   - namespaces.yaml
+  - garage
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization/kubevirt-cdi-self-managed

@@ -97,9 +97,13 @@ The validator rejects both `storageClassName: replicated` and chart value style
 enter the future plain overlay.
 
 Garage has a future overlay at `home-server/clusters/plain-talos/garage/` that
-replaces the current `replicated` values with `ceph-block`. It is not part of
-the top-level future overlay yet because secrets and exposure policy still need
-review.
+replaces the current `replicated` values with `ceph-block`. It is now included
+in the top-level future overlay.
+
+Traefik has a future overlay at `home-server/clusters/plain-talos/traefik/`
+that replaces the current ACME `replicated` storage value with `ceph-block`.
+It is not part of the top-level future overlay yet because the replacement
+cluster Cloudflare token secret plan still needs review.
 
 The equivalent GitHub Actions entry point is:
 

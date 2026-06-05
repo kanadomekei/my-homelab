@@ -19,7 +19,7 @@ spec:
     s3:
       # Use the internal Garage Service URL so image import does not depend on
       # Cloudflare Tunnel. tenant-root needs egress to garage pods on 3900/TCP.
-      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-home.1/ubuntu-24.04-v3.7.2-home.1.qcow2
+      url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
     storageClassName: replicated

@@ -38,7 +38,7 @@ on:
       image_version:
         description: Kairos image version uploaded to Garage
         required: true
-        default: 24.04-v3.7.2-home.1
+        default: 24.04-v3.7.2-k8s-internal.6
         type: string
       image_object_key:
         description: Optional Garage object key override

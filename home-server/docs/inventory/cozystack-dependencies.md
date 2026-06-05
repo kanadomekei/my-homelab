@@ -27,6 +27,21 @@ All current persistent workloads use LINSTOR-backed StorageClasses:
 
 Rook/Ceph CRDs are not currently installed.
 
+## Current Physical Storage Inventory
+
+All three nodes have a 512 GB NVMe disk. The large non-ephemeral partition is
+already used by LINSTOR/ZFS.
+
+| Node | Device | Size | Label | Detected content | Notes |
+| --- | --- | ---: | --- | --- | --- |
+| `talos-70c40` | `/dev/nvme0n1p5` | 365 GB | `r-linstor-data` | ZFS | Future Ceph OSD candidate after LINSTOR retirement |
+| `talos-1bf2c` | `/dev/nvme0n1p5` | 365 GB | `r-linstor-data` | ZFS | Future Ceph OSD candidate after LINSTOR retirement |
+| `talos-e39bb` | `/dev/nvme0n1p5` | 365 GB | `r-linstor-data` | ZFS | Future Ceph OSD candidate after LINSTOR retirement |
+
+Do not unsuspend Rook/Ceph against these devices while the current Cozystack
+cluster is still using LINSTOR. A production Rook/Ceph cutover requires a clean
+backup/restore path and an explicit wipe/reassignment step.
+
 ## Current PVCs To Migrate
 
 Current PVCs are all on `replicated`.
@@ -85,4 +100,3 @@ Current PVCs are all on `replicated`.
 4. Prefer short Service DNS names inside the same namespace.
 5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
    chosen.
-

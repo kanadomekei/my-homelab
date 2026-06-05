@@ -93,6 +93,19 @@ EPHEMERAL       Talos/Kubernetes ephemeral data, about 129GiB
 r-linstor-data  LINSTOR backing partition, about 365GiB
 ```
 
+Observed storage device inventory on 2026-06-05:
+
+| Node | Device | Size | Current content | Current role |
+| --- | --- | --- | --- | --- |
+| `talos-70c40` | `/dev/nvme0n1p5` | 365 GB | ZFS | LINSTOR backing partition |
+| `talos-1bf2c` | `/dev/nvme0n1p5` | 365 GB | ZFS | LINSTOR backing partition |
+| `talos-e39bb` | `/dev/nvme0n1p5` | 365 GB | ZFS | LINSTOR backing partition |
+
+No unused physical disk or unused large partition was found in the current
+cluster. The existing 365 GB partition on each node is the natural future Ceph
+OSD target, but it cannot be handed to Rook/Ceph while LINSTOR is still serving
+current PVCs.
+
 Target disk layout options:
 
 | Option | Description | Pros | Cons |

@@ -10,6 +10,10 @@ New VM work should use direct KubeVirt manifests. Cozystack `VMDisk` and
 `VMInstance` templates have been removed from this directory and should not be
 used for new VMs.
 
+The standard namespace for new VM resources is `vm`. Any VM resources that
+remain in `tenant-root` are legacy validation resources and should be recreated
+in `vm` before deletion.
+
 ## Common Rules
 
 All generated resources should include these labels:

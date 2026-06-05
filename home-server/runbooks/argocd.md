@@ -45,6 +45,11 @@ Paths:
   home-server/apps/databases
   home-server/apps/storage
   home-server/apps/networking
+Default destinations:
+  platform-apps-vm: vm
+  platform-apps-databases: tenant-root
+  platform-apps-storage: tenant-root
+  platform-apps-networking: apps
 Prune:
   platform-apps-vm: true
   platform-apps-databases: false

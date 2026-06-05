@@ -121,3 +121,6 @@ Current PVCs are all on `replicated`.
 4. Prefer short Service DNS names inside the same namespace.
 5. Keep Rook/Ceph PoC manifests suspended until a disposable storage target is
    chosen.
+6. Treat `tenant-root/kairos-internal-01` as a legacy validation VM. Do not move
+   it in place; recreate it in `vm` and delete the old copy after SSH and image
+   import are verified.

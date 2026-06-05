@@ -11,7 +11,7 @@ spec:
     path: home-server/apps/vm
   destination:
     server: https://kubernetes.default.svc
-    namespace: tenant-root
+    namespace: vm
   syncPolicy:
     automated:
       prune: true

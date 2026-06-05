@@ -222,7 +222,10 @@ and only preserved an unnecessary `tenant-root` destination.
 
 1. Do not create new Cozystack `VMInstance` / `VMDisk` resources.
 2. Keep new VMs on direct KubeVirt manifests.
-3. Put new apps in dedicated namespaces instead of `tenant-root`. The
+3. New Kairos VM generation defaults to `ceph-block`; legacy generated VM
+   manifests that still use `replicated` should be recreated instead of edited
+   in place.
+4. Put new apps in dedicated namespaces instead of `tenant-root`. The
    `home-lab-status` networking smoke app has already moved to `apps`.
 4. Prefer short Service DNS names inside the same namespace.
 5. Keep the current Rook/Ceph PoC non-production. Do not make `ceph-block` the

@@ -249,6 +249,9 @@ alternative.
 - Prefer ordinary `Deployment`, `Service`, `IngressRoute`, and Knative
   manifests for apps.
 - Avoid hardcoding `tenant-root` and `*.svc.cozy.local` in new templates.
+- New Kairos VM generation defaults to `ceph-block`. Existing generated VM
+  manifests may still use `replicated`; recreate or explicitly migrate those
+  VMs instead of editing immutable DataVolume storage in place.
 - Add migration notes whenever a new manifest still depends on Cozystack.
 
 ### Phase 1: Make Workloads Portable

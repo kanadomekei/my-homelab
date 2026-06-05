@@ -79,11 +79,11 @@ on:
       storage_class:
         description: DataVolume StorageClass
         required: true
-        default: replicated
+        default: ceph-block
         type: choice
         options:
-          - replicated
           - ceph-block
+          - replicated
       tailscale_hostname:
         description: Tailscale hostname. Defaults to VM name.
         required: false

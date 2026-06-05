@@ -82,10 +82,11 @@ home-server/clusters/plain-talos/
 ```
 
 That overlay currently includes only the replacement storage and virtualization
-control-plane baseline plus portable workload namespaces:
+control-plane baseline, Garage, and portable workload namespaces:
 
 ```text
 apps / vm namespaces
+Garage target overlay, with ceph-block values
 Rook/Ceph target, suspended by default
 Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
 ```
@@ -97,8 +98,13 @@ replicated` for the current Cozystack cluster.
 
 Garage now has a replacement-cluster overlay at
 `home-server/clusters/plain-talos/garage/` that renders the ordinary Garage Helm
-base with `ceph-block` storage values. It is intentionally not included in the
-top-level plain overlay until secrets and public/internal exposure are reviewed.
+base with `ceph-block` storage values. It is now included in the top-level
+plain overlay.
+
+Traefik has a replacement-cluster overlay at
+`home-server/clusters/plain-talos/traefik/` that renders the ordinary Traefik
+Helm base with `ceph-block` storage values. It is intentionally not included in
+the top-level plain overlay until the Cloudflare token secret plan is reviewed.
 
 Validate it without applying:
 

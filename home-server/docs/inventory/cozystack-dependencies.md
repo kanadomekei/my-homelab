@@ -166,7 +166,6 @@ affect live resources after GitOps sync.
 | `home-server/gitops/platform/monitoring.yaml` | Cozystack `Monitoring` app in `tenant-root` | Replace with self-managed LGTM/Prometheus/Grafana manifests before deleting the Cozystack monitoring app |
 | `home-server/gitops/platform/private-traefik-ingressroutes.yaml` | Private routes for Cozystack Grafana/dashboard resources | Move the useful routes to self-managed services, then delete the legacy route entries |
 | `home-server/gitops/kite/values.yaml` | Kite still reads Prometheus data from VictoriaMetrics in `tenant-root` | Point Kite to the self-managed observability stack once the query endpoint is validated |
-| `home-server/gitops/observability/beyla-grafana-dashboard.yaml` | Dashboard CR is installed into the existing Cozystack Grafana operator namespace | Move dashboard ownership to the self-managed Grafana path or replace it with dashboard provisioning in the LGTM stack |
 | `home-server/gitops/observability/lgtm-values.yaml` | Current cluster DNS domain is `cozy.local` | Use the future plain Talos cluster domain, likely `cluster.local`, during replacement-cluster bootstrap |
 
 The empty Argo CD Applications for `home-server/apps/databases` and

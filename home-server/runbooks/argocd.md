@@ -57,3 +57,16 @@ Prune:
   platform-apps-networking: true
 Self-heal: true
 ```
+
+Orphan warnings stay enabled on the `platform-apps` project. The project ignores
+only VM namespace resources that are intentionally managed by Flux outside the
+Argo VM app:
+
+```text
+vm/Secret garage-kairos-cdi-s3-credentials
+vm/CiliumNetworkPolicy allow-dns-for-kairos-image-import
+vm/CiliumNetworkPolicy allow-garage-kairos-image-import
+```
+
+These resources support Kairos image import from Garage. They stay outside the
+Argo VM app because the Garage credential is SOPS-managed by Flux.

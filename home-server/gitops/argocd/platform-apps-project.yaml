@@ -19,3 +19,13 @@ spec:
       kind: "*"
   orphanedResources:
     warn: true
+    ignore:
+      - group: ""
+        kind: Secret
+        name: garage-kairos-cdi-s3-credentials
+      - group: cilium.io
+        kind: CiliumNetworkPolicy
+        name: allow-dns-for-kairos-image-import
+      - group: cilium.io
+        kind: CiliumNetworkPolicy
+        name: allow-garage-kairos-image-import

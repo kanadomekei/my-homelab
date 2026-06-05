@@ -11,12 +11,14 @@ Rook/Ceph manifests already exist at:
 home-server/gitops/storage/rook-ceph-poc/
 ```
 
-Both HelmReleases are intentionally suspended. This is deliberate.
+The operator HelmRelease is enabled for a non-destructive PoC. The Ceph cluster
+HelmRelease is intentionally suspended. This is deliberate.
 
 ```text
 Cozystack/LINSTOR remains the active storage layer
 Rook/Ceph manifests are present in Git
-Rook/Ceph is not installed by default
+Rook operator and CRDs may be installed
+CephCluster is not installed by default
 No OSD device is claimed
 ```
 

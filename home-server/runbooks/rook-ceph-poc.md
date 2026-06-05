@@ -26,10 +26,13 @@ Live state checked on 2026-06-05:
 
 ```text
 rook-ceph namespace: exists
-rook-ceph HelmRelease: suspended
+rook-ceph HelmRelease: Ready=True, operator installed
 rook-ceph-cluster HelmRelease: suspended
-rook-ceph pods: none
-Rook/Ceph CRDs: not installed
+rook-ceph pods: rook-ceph-operator and ceph-csi-controller-manager running
+Rook/Ceph CRDs: installed
+CephCluster resources: none
+Ceph mon/mgr/osd pods: none
+Ceph StorageClasses: none
 Current default StorageClass: replicated, provisioned by linstor.csi.linbit.com
 Current PVC footprint: 32 PVCs, 215.125Gi requested, all on replicated
 ```

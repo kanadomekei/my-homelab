@@ -37,9 +37,10 @@ All current persistent workloads use LINSTOR-backed StorageClasses:
 | `local` | `linstor.csi.linbit.com` | Local placement |
 
 Rook/Ceph PoC manifests are present under
-`home-server/gitops/storage/rook-ceph-poc/`, but both HelmReleases are
-suspended. The `rook-ceph` namespace exists, no Rook/Ceph Pods are running, and
-Rook/Ceph CRDs are not currently installed.
+`home-server/gitops/storage/rook-ceph-poc/`. The operator HelmRelease is enabled
+for a non-destructive PoC and is running in `rook-ceph`. The
+`rook-ceph-cluster` HelmRelease is intentionally suspended, no CephCluster
+exists, no mon/mgr/osd Pods are running, and no Ceph StorageClass is present.
 
 Live PVC summary checked on 2026-06-05:
 

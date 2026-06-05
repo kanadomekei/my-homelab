@@ -75,15 +75,16 @@ as a workaround. If scratch storage must be changed before the replacement
 cluster exists, make it an explicit platform change with a dedicated owner and
 rollback plan.
 
-Live PVC summary checked on 2026-06-06:
+Live PVC summary checked on 2026-06-06 after Cozystack Monitoring retirement:
 
 | StorageClass | PVC count | Requested |
 | --- | ---: | ---: |
-| `replicated` | 35 | 245.125Gi |
+| `replicated` | 21 | 137.125Gi |
 
-The three additional `replicated` PVCs are the current Rook/Ceph PoC OSD backing
-PVCs in `rook-ceph`. They are part of the PoC and are not production Ceph OSD
-devices.
+The Cozystack Monitoring retirement removed 14 `tenant-root` monitoring PVCs
+from the previous inventory. The three `rook-ceph` `replicated` PVCs are the
+current Rook/Ceph PoC OSD backing PVCs. They are part of the PoC and are not
+production Ceph OSD devices.
 
 ## Current Physical Storage Inventory
 
@@ -124,20 +125,6 @@ Current PVCs are all on `replicated`.
 | `rook-ceph` | `pvc-osd-data-05j2bf` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
 | `rook-ceph` | `pvc-osd-data-15l9rl` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
 | `rook-ceph` | `pvc-osd-data-2tczpw` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
-| `tenant-root` | `alerta-db-1` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `alerta-db-2` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `grafana-db-1` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `grafana-db-2` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vlstorage-db-vlstorage-generic-0` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vlstorage-db-vlstorage-generic-1` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vmselect-cachedir-vmselect-longterm-0` | 2Gi | Filesystem | Cache |
-| `tenant-root` | `vmselect-cachedir-vmselect-longterm-1` | 2Gi | Filesystem | Cache |
-| `tenant-root` | `vmselect-cachedir-vmselect-shortterm-0` | 2Gi | Filesystem | Cache |
-| `tenant-root` | `vmselect-cachedir-vmselect-shortterm-1` | 2Gi | Filesystem | Cache |
-| `tenant-root` | `vmstorage-db-vmstorage-longterm-0` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vmstorage-db-vmstorage-longterm-1` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vmstorage-db-vmstorage-shortterm-0` | 10Gi | Filesystem | Cozystack monitoring |
-| `tenant-root` | `vmstorage-db-vmstorage-shortterm-1` | 10Gi | Filesystem | Cozystack monitoring |
 | `traefik` | `traefik` | 128Mi | Filesystem | ACME state; back up before moving |
 | `velero-restore-test` | `restore-data` | 1Gi | Filesystem | Test data only |
 | `vm` | `vm-disk-kairos-vm-01-root` | 20Gi | Block | Direct KubeVirt Kairos VM disk |
@@ -146,7 +133,7 @@ Current PVCs are all on `replicated`.
 
 | Pattern | Current use | Target |
 | --- | --- | --- |
-| `apps.cozystack.io/v1alpha1` | Retired from active GitOps manifests; may still exist live until Argo CD prunes the deleted Monitoring CR | Ordinary Helm/Kubernetes manifests |
+| `apps.cozystack.io/v1alpha1` | Monitoring retired; remaining live Cozystack app resources are tenant/ingress related | Ordinary Helm/Kubernetes manifests |
 | `cozystack.kubevirt` / `cozystack.kubevirt-cdi` | KubeVirt/CDI control plane ownership | Self-managed KubeVirt/CDI Helm or manifests |
 | `tenant-root` | Existing Cozystack tenant resources, secrets, and any live resources waiting for pruning | Dedicated namespaces |
 | `*.svc.cozy.local` | Avoided in new manifests; current cluster still uses `cozy.local` as DNS domain | Short service DNS or `*.svc.cluster.local` in future cluster |
@@ -167,10 +154,9 @@ affect live resources after GitOps sync.
 | `home-server/gitops/observability/lgtm-values.yaml` | Current cluster DNS domain is `cozy.local` | Use the future plain Talos cluster domain, likely `cluster.local`, during replacement-cluster bootstrap |
 
 The Cozystack Monitoring CR was removed from active GitOps manifests after LGTM
-became the monitoring replacement. After the removal is merged and synced with
-pruning, verify that the generated `tenant-root` Grafana, Alerta,
-VictoriaMetrics, VictoriaLogs, and related PVCs are deleted or intentionally
-retained according to the storage reclaim policy.
+became the monitoring replacement. The generated `tenant-root` Grafana, Alerta,
+VictoriaMetrics, VictoriaLogs Helm releases, workloads, and retained PVCs were
+removed from the live cluster.
 
 The empty Argo CD Applications for `home-server/apps/databases` and
 `home-server/apps/storage` were removed because they did not manage resources

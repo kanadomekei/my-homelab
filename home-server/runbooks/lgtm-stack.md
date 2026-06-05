@@ -39,9 +39,9 @@ Notes:
   Tempo, and Mimir charts.
 - This Talos/Cozystack cluster uses the Kubernetes DNS domain `cozy.local`, so
   `global.clusterDomain` must remain set in `home-server/gitops/observability/lgtm-values.yaml`.
-- Cozystack Monitoring is retired from GitOps. If the retirement PR is merged
-  and synced with pruning, the legacy `tenant-root` Grafana, Alerta, and
-  VictoriaMetrics/VictoriaLogs resources are expected to be deleted.
+- Cozystack Monitoring is retired from GitOps. The legacy `tenant-root`
+  Grafana, Alerta, VictoriaMetrics/VictoriaLogs Helm releases, workloads, and
+  retained PVCs have been removed from the live cluster.
 - The current LGTM deployment is intentionally small. Mimir runs with one
   ingester and one store-gateway, so `mimir.mimir.structuredConfig` sets both
   ring replication factors to `1`. Without this, Mimir can return

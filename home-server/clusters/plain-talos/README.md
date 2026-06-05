@@ -17,6 +17,7 @@ existing Cozystack cluster.
 | `argocd/` | Argo CD target overlay without current-cluster Application resources |
 | `kite/` | Kite target overlay using `ceph-block` values |
 | `backup/` | Velero target overlay with encrypted R2 credentials |
+| `apps-networking/` | Portable public/private Traefik smoke app routes |
 | `../../secrets/traefik` | SOPS-managed Cloudflare API token secret for Traefik ACME |
 | `../../gitops/storage/rook-ceph-target` | Rook/Ceph target manifests with suspended HelmReleases |
 | `../../gitops/virtualization/kubevirt-cdi-self-managed` | Self-managed KubeVirt/CDI baseline with CDI scratch on `ceph-block` |

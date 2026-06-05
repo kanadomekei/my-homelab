@@ -381,6 +381,7 @@ home-server/bootstrap/plain-talos/
 home-server/docs/inventory/cozystack-dependencies.md
 home-server/gitops/storage/rook-ceph-poc/
 home-server/gitops/virtualization/kubevirt-cdi-self-managed/
+home-server/scripts/ceph-cutover-gate.sh
 home-server/scripts/inventory-cozystack-dependencies.sh
 home-server/scripts/storage-migration-status.sh
 home-server/runbooks/kubevirt-cdi-self-managed.md
@@ -404,6 +405,12 @@ Next concrete steps:
    KubeVirt/CDI, Traefik, Tailscale, Garage, and Argo CD/Flux boundaries.
 6. Only after restore tests pass, plan the LINSTOR data migration and
    `r-linstor-data` wipe/reassignment.
+
+Use `home-server/scripts/ceph-cutover-gate.sh` as the read-only production
+cutover gate. The current cluster is expected to fail this gate because
+`replicated` is still the default StorageClass, durable PVCs remain on LINSTOR,
+CDI scratch still resolves to `replicated`, KubeVirt/CDI are still
+Cozystack-owned, and `tenant-root`/Cozystack app resources still exist.
 
 ## Decision
 

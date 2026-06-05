@@ -147,6 +147,41 @@ either configure it through the Cozystack-managed CDI chart if a safe value is
 available, or set it when KubeVirt/CDI is self-managed in the replacement
 plain Kubernetes cluster.
 
+## Cutover Gate Script
+
+Use the read-only gate script before discussing any destructive storage cutover:
+
+```bash
+home-server/scripts/ceph-cutover-gate.sh
+```
+
+It checks the live cluster for:
+
+- `ceph-block` StorageClass and Rook/Ceph health;
+- default StorageClass;
+- remaining LINSTOR-backed PVCs;
+- whether the current Ceph OSDs are only PVC-backed PoC OSDs;
+- OSD placement across nodes;
+- CDI scratch StorageClass;
+- KubeVirt/CDI ownership;
+- remaining Cozystack app resources and `tenant-root`;
+- Velero migration backup/restore evidence;
+- Argo CD application health;
+- repository references to Cozystack/LINSTOR/`tenant-root` assumptions.
+
+Current expected result on this cluster is not all green. As of 2026-06-06 the
+gate correctly reports PASS for `ceph-block`, Rook/Ceph health, Velero
+`migration-test` backup/restore evidence, and Argo CD health, but FAIL for the
+remaining Cozystack/LINSTOR/tenant-root dependencies.
+
+For automation, run it in strict mode:
+
+```bash
+STRICT=true home-server/scripts/ceph-cutover-gate.sh
+```
+
+Strict mode exits non-zero if any FAIL gate remains.
+
 ## Preflight Checklist
 
 Before enabling anything:

@@ -113,7 +113,7 @@ Wait for Argo CD to reconcile:
 
 \`\`\`bash
 KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \\
-  kubectl -n argocd get app cozystack-apps-vm \\
+  kubectl -n argocd get app platform-apps-vm \\
   -o jsonpath='{.status.sync.status} {.status.health.status}{"\\n"}'
 \`\`\`
 

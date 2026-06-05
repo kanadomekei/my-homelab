@@ -330,8 +330,8 @@ Concrete repo changes to prepare for migration:
 2. Add a Rook/Ceph runbook with PoC install, health checks, and cleanup.
 3. Add a storage migration inventory listing every PVC and its owner.
 4. Replace hardcoded `cozy.local` service references where possible.
-5. Rename `cozystack-apps-*` Argo CD Applications once apps are no longer tied
-   to Cozystack.
+5. Keep Argo CD workload Applications under the neutral `platform-apps-*`
+   names instead of adding new Cozystack-specific names.
 6. Split `tenant-root` workloads into dedicated namespaces. The first standard
    namespace for new normal app/ingress work is `apps`; new direct KubeVirt
    Kairos VMs default to the dedicated `vm` namespace.

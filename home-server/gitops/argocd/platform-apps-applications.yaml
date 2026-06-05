@@ -1,10 +1,10 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cozystack-apps-vm
+  name: platform-apps-vm
   namespace: argocd
 spec:
-  project: cozystack-apps
+  project: platform-apps
   source:
     repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
     targetRevision: main
@@ -22,10 +22,10 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cozystack-apps-databases
+  name: platform-apps-databases
   namespace: argocd
 spec:
-  project: cozystack-apps
+  project: platform-apps
   source:
     repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
     targetRevision: main
@@ -43,10 +43,10 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cozystack-apps-storage
+  name: platform-apps-storage
   namespace: argocd
 spec:
-  project: cozystack-apps
+  project: platform-apps
   source:
     repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
     targetRevision: main
@@ -64,10 +64,10 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cozystack-apps-networking
+  name: platform-apps-networking
   namespace: argocd
 spec:
-  project: cozystack-apps
+  project: platform-apps
   source:
     repoURL: ssh://git@github.com/kanadomekei/my-cozystack.git
     targetRevision: main

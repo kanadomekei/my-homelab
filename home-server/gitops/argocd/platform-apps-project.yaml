@@ -1,10 +1,10 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: cozystack-apps
+  name: platform-apps
   namespace: argocd
 spec:
-  description: Cozystack tenant applications managed from home-server/apps.
+  description: Platform applications managed from home-server/apps.
   sourceRepos:
     - ssh://git@github.com/kanadomekei/my-cozystack.git
   destinations:

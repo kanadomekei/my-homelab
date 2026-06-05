@@ -6,8 +6,8 @@ resources:
   - helmrepository.yaml
   - helmrelease.yaml
   - private-traefik-ingressroute.yaml
-  - cozystack-apps-project.yaml
-  - cozystack-apps-applications.yaml
+  - platform-apps-project.yaml
+  - platform-apps-applications.yaml
 
 configMapGenerator:
   - name: argocd-values

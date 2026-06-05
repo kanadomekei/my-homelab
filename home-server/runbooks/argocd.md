@@ -1,7 +1,7 @@
 # Argo CD
 
 Argo CD is installed by Flux as cluster infrastructure. It is used for
-user-facing Cozystack Apps and application resources.
+platform application resources under `home-server/apps/`.
 
 Access:
 
@@ -31,24 +31,24 @@ Ownership split:
 - Argo CD manages resources under `home-server/apps/`.
 - Do not put the same Kubernetes object under both Flux and Argo CD.
 
-Initial application:
+Managed applications:
 
 ```text
-Project: argocd/cozystack-apps
+Project: argocd/platform-apps
 Applications:
-  argocd/cozystack-apps-vm
-  argocd/cozystack-apps-databases
-  argocd/cozystack-apps-storage
-  argocd/cozystack-apps-networking
+  argocd/platform-apps-vm
+  argocd/platform-apps-databases
+  argocd/platform-apps-storage
+  argocd/platform-apps-networking
 Paths:
   home-server/apps/vm
   home-server/apps/databases
   home-server/apps/storage
   home-server/apps/networking
 Prune:
-  cozystack-apps-vm: true
-  cozystack-apps-databases: false
-  cozystack-apps-storage: false
-  cozystack-apps-networking: false
+  platform-apps-vm: true
+  platform-apps-databases: false
+  platform-apps-storage: false
+  platform-apps-networking: true
 Self-heal: true
 ```

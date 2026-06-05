@@ -36,5 +36,5 @@ config:
     - name: home-cloud
       description: Home Cozystack cluster
       inCluster: true
-      prometheusURL: http://vmselect-shortterm.tenant-root.svc:8481/select/0/prometheus/
+      prometheusURL: http://lgtm-mimir-nginx.observability.svc/prometheus
       default: true

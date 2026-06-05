@@ -1,0 +1,14 @@
+# Rook/Ceph operator target values for the future plain cluster.
+crds:
+  enabled: true
+
+enableDiscoveryDaemon: true
+
+logLevel: INFO
+
+resources:
+  limits:
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi

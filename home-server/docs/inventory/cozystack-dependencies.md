@@ -45,6 +45,12 @@ HelmReleases are enabled for a non-destructive PVC-backed PoC and are running in
 storage, so it validates the Rook/Ceph API and CSI path without replacing the
 current storage layer.
 
+The future Rook/Ceph target manifests are kept separately under
+`home-server/gitops/storage/rook-ceph-target/`. They are not included in the
+current cluster root. Their HelmReleases are suspended and their OSD device list
+is empty by default, so they serve as a replacement-cluster baseline rather
+than an active current-cluster change.
+
 Validated PoC state:
 
 ```text
@@ -74,6 +80,17 @@ namespaced workload resources. Do not add the cluster-scoped `CDI` object there
 as a workaround. If scratch storage must be changed before the replacement
 cluster exists, make it an explicit platform change with a dedicated owner and
 rollback plan.
+
+Current replacement-cluster overlay:
+
+```text
+home-server/clusters/plain-talos/
+```
+
+It renders the Rook/Ceph target and self-managed KubeVirt/CDI baseline for a
+plain Kubernetes cluster. Validate it with
+`home-server/scripts/validate-plain-cluster-bootstrap.sh` before adding more
+platform components.
 
 Live PVC summary checked on 2026-06-06 after Cozystack Monitoring retirement:
 

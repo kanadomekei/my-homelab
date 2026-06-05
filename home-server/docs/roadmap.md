@@ -15,16 +15,19 @@
 1. Keep `home-server/docs/inventory/cozystack-dependencies.md` current before
    any storage migration.
 2. Continue Rook/Ceph validation from `home-server/gitops/storage/rook-ceph-poc/`
-   without making `ceph-block` the default until physical OSD and restore gates
-   pass.
-3. Keep `home-server/scripts/ceph-cutover-gate.sh` current and use it before
+   without treating the PVC-backed PoC as production storage.
+3. Keep the future Rook/Ceph target under
+   `home-server/gitops/storage/rook-ceph-target/` suspended until OSD devices or
+   partitions are explicitly approved.
+4. Keep `home-server/scripts/ceph-cutover-gate.sh` current and use it before
    any default StorageClass or LINSTOR retirement change.
-4. Narrow Beyla instrumentation scope by namespace, label, or annotation if
+5. Narrow Beyla instrumentation scope by namespace, label, or annotation if
    metric cardinality grows.
-5. Expand Argo CD-managed application manifests under `apps/` without adding
+6. Expand Argo CD-managed application manifests under `apps/` without adding
    new Cozystack-specific abstractions.
-6. Validate the self-managed KubeVirt/CDI skeleton in a disposable cluster.
-7. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
+7. Validate `home-server/clusters/plain-talos/` in a disposable cluster before
+   any destructive rebuild.
+8. Decide whether to move storage replication to the `10.0.0.0/24` 2.5Gbps
    private network.
 
 ## Deferred VM / Kairos Work

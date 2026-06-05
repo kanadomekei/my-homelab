@@ -11,34 +11,35 @@ Rook/Ceph manifests already exist at:
 home-server/gitops/storage/rook-ceph-poc/
 ```
 
-The operator HelmRelease is enabled for a non-destructive PoC. The Ceph cluster
-HelmRelease is intentionally suspended. This is deliberate.
+The operator and cluster HelmReleases are enabled for a non-destructive,
+PVC-backed PoC.
 
 ```text
 Cozystack/LINSTOR remains the active storage layer
 Rook/Ceph manifests are present in Git
-Rook operator and CRDs may be installed
-CephCluster is not installed by default
-No OSD device is claimed
+Rook operator and CRDs are installed
+CephCluster is installed as a disposable PVC-backed PoC
+No host OSD device is claimed
 ```
 
-Live state checked on 2026-06-05:
+Live state checked on 2026-06-06:
 
 ```text
 rook-ceph namespace: exists
 rook-ceph HelmRelease: Ready=True, operator installed
-rook-ceph-cluster HelmRelease: suspended
-rook-ceph pods: rook-ceph-operator and ceph-csi-controller-manager running
+rook-ceph-cluster HelmRelease: Ready=True, PVC-backed cluster installed
+rook-ceph pods: mon/mgr/osd/exporter/crashcollector/RBD CSI running
 Rook/Ceph CRDs: installed
-CephCluster resources: none
-Ceph mon/mgr/osd pods: none
-Ceph StorageClasses: none
+CephCluster: Ready, HEALTH_OK
+CephBlockPool ceph-blockpool: Ready
+Ceph StorageClass: ceph-block
 Current default StorageClass: replicated, provisioned by linstor.csi.linbit.com
 Current PVC footprint: 32 PVCs, 215.125Gi requested, all on replicated
 ```
 
-Do not unsuspend the Rook/Ceph cluster HelmRelease on the current cluster until
-a disposable storage target has been selected.
+The current PoC intentionally layers Ceph on LINSTOR-backed PVCs. This validates
+Rook/Ceph APIs, CSI registration, `ceph-block`, and basic PVC binding only. It
+is not a production storage design.
 
 ## Why A Disposable Target Is Required
 
@@ -70,6 +71,43 @@ Use one of these before touching current LINSTOR data.
 
 For this home cloud, the preferred production direction is a parallel or
 rebuilt plain Talos cluster with dedicated Ceph OSD devices.
+
+## Current PVC-Backed PoC
+
+The current GitOps configuration uses:
+
+```text
+OSD backing: 3 x 10Gi PVCs
+PVC class:   replicated
+Ceph class:  ceph-block
+Host disks:  not used
+```
+
+Important implementation notes:
+
+- `rook-ceph` is labeled with privileged Pod Security because Rook/Ceph and
+  Ceph CSI use hostPath and privileged storage operations.
+- `csi-rbd-driver.yaml` registers `rook-ceph.rbd.csi.ceph.com`.
+- `csi-rbd-rbac.yaml` provides the `rbd-ctrlplugin-sa` and
+  `rbd-nodeplugin-sa` ServiceAccounts/RBAC used by the ceph-csi-operator
+  generated workloads.
+- `ceph-block` must include explicit references to `rook-csi-rbd-provisioner`
+  and `rook-csi-rbd-node`; overriding the StorageClass `parameters` without
+  those references causes `provided secret is empty` during PVC provisioning.
+- If StorageClass parameters need to change, delete only unused PoC PVCs first,
+  then delete/recreate `ceph-block`; Kubernetes forbids in-place updates to
+  StorageClass parameters.
+
+Validated on 2026-06-06:
+
+```text
+CephCluster rook-ceph: Ready / HEALTH_OK
+CephBlockPool ceph-blockpool: Ready
+RBD CSI controller: Available
+RBD CSI nodeplugin: 3/3 available
+ceph-block smoke PVC: Bound
+smoke pod output: ceph-smoke-ok
+```
 
 ## Preflight Checklist
 

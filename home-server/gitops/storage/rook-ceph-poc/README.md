@@ -26,12 +26,17 @@ Rook/Ceph monitor and OSD pods use hostPath-backed directories and storage
 operations that are blocked by the default baseline policy. Keep this exception
 limited to the Rook/Ceph namespace.
 
-Live state checked on 2026-06-05 before the disposable cluster PoC was enabled:
+Live state checked on 2026-06-06 after the disposable cluster PoC was enabled:
 
 - `rook-ceph` namespace exists;
 - `rook-ceph` operator HelmRelease is ready;
-- `rook-ceph-cluster` HelmRelease was still suspended;
+- `rook-ceph-cluster` HelmRelease is ready;
 - Rook/Ceph CRDs are installed;
+- `CephCluster rook-ceph` is `Ready` / `HEALTH_OK`;
+- `CephBlockPool ceph-blockpool` is `Ready`;
+- `ceph-block` StorageClass exists and includes RBD CSI secret references;
+- RBD CSI controller and nodeplugin pods are running;
+- `ceph-block` smoke test successfully wrote `ceph-smoke-ok`;
 - all current PVCs still use the LINSTOR-backed `replicated` StorageClass.
 
 Disposable cluster PoC:
@@ -53,6 +58,10 @@ ceph-csi-operator.
 The RBD CSI controller/nodeplugin ServiceAccounts and RBAC are managed in this
 directory as well. In this PoC, the ceph-csi-operator generated workloads refer
 to `rbd-ctrlplugin-sa` and `rbd-nodeplugin-sa`.
+
+If `ceph-block` parameters need to change, delete unused PoC PVCs first and then
+delete/recreate the StorageClass. Kubernetes does not allow in-place updates to
+StorageClass parameters.
 
 Current disk finding:
 

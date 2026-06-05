@@ -6,7 +6,7 @@ metadata:
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: kanadome
-    kanadome.com/purpose: tenant-root-replacement
+    kanadome.com/purpose: legacy-platform-replacement
     kanadome.com/expires-at: "2026-06-11"
     kanadome.com/exposure: private-ssh
     kanadome.com/vm-runtime: kubevirt-direct
@@ -32,7 +32,7 @@ metadata:
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: kanadome
-    kanadome.com/purpose: tenant-root-replacement
+    kanadome.com/purpose: legacy-platform-replacement
     kanadome.com/expires-at: "2026-06-11"
     kanadome.com/exposure: private-ssh
     kanadome.com/vm-runtime: kubevirt-direct
@@ -86,7 +86,7 @@ metadata:
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: kanadome
-    kanadome.com/purpose: tenant-root-replacement
+    kanadome.com/purpose: legacy-platform-replacement
     kanadome.com/expires-at: "2026-06-11"
     kanadome.com/exposure: private-ssh
     kanadome.com/vm-runtime: kubevirt-direct
@@ -114,7 +114,7 @@ metadata:
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: kanadome
-    kanadome.com/purpose: tenant-root-replacement
+    kanadome.com/purpose: legacy-platform-replacement
     kanadome.com/expires-at: "2026-06-11"
     kanadome.com/exposure: private-ssh
     kanadome.com/vm-runtime: kubevirt-direct
@@ -139,7 +139,7 @@ spec:
         app.kubernetes.io/name: vm-instance
         kanadome.com/managed-by: home-platform
         kanadome.com/owner: kanadome
-        kanadome.com/purpose: tenant-root-replacement
+        kanadome.com/purpose: legacy-platform-replacement
         kanadome.com/expires-at: "2026-06-11"
         kanadome.com/exposure: private-ssh
         kanadome.com/vm-runtime: kubevirt-direct
@@ -200,7 +200,7 @@ metadata:
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: kanadome
-    kanadome.com/purpose: tenant-root-replacement
+    kanadome.com/purpose: legacy-platform-replacement
     kanadome.com/expires-at: "2026-06-11"
     kanadome.com/exposure: private-ssh
     kanadome.com/vm-runtime: kubevirt-direct

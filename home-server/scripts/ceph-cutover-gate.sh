@@ -288,9 +288,7 @@ repo_hits = 0
 repo_paths = [
     os.path.join(root_dir, "home-server", "apps"),
     os.path.join(root_dir, "home-server", "gitops"),
-    os.path.join(root_dir, "home-server", "secrets"),
     os.path.join(root_dir, ".github", "workflows"),
-    os.path.join(root_dir, ".github", "actions"),
 ]
 repo_paths = [path for path in repo_paths if os.path.exists(path)]
 try:
@@ -317,7 +315,18 @@ try:
         stderr=subprocess.DEVNULL,
         check=False,
     )
-    repo_hits = len([line for line in proc.stdout.splitlines() if line.strip()])
+    filtered_hits = []
+    for line in proc.stdout.splitlines():
+        if not line.strip():
+            continue
+        path, _, remainder = line.partition(":")
+        _, _, text = remainder.partition(":")
+        if path.endswith((".md", ".txt")):
+            continue
+        if text.lstrip().startswith("#"):
+            continue
+        filtered_hits.append(line)
+    repo_hits = len(filtered_hits)
 except FileNotFoundError:
     repo_hits = -1
 

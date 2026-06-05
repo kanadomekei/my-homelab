@@ -36,7 +36,7 @@ config:
         enable: true
     discovery:
       instrument:
-        - k8s_namespace: tenant-root
+        - k8s_namespace: apps
         - k8s_namespace: knative-*
     otel_traces_export:
       endpoint: http://lgtm-tempo-distributor:4318

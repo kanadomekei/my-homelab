@@ -11,7 +11,7 @@ fail() {
 }
 
 NAME="${NAME:-}"
-NAMESPACE="${NAMESPACE:-tenant-root}"
+NAMESPACE="${NAMESPACE:-vm}"
 OWNER="${OWNER:-keita}"
 PURPOSE="${PURPOSE:-}"
 EXPIRES_AT="${EXPIRES_AT:-}"

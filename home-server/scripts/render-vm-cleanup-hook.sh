@@ -98,7 +98,7 @@ spec:
               echo "Remaining matching resources:"
               k -n "\${NAMESPACE}" get vmdisks.apps.cozystack.io,vminstances.apps.cozystack.io,datavolumes.cdi.kubevirt.io,virtualmachines.kubevirt.io,virtualmachineinstances.kubevirt.io,services,secrets,ingressroutes.traefik.io,ingresses.networking.k8s.io --ignore-not-found --request-timeout=10s 2>/dev/null \
                 | grep -E "(^|[[:space:]/])(vm-instance-|vm-disk-)?\${NAME}($|[-[:space:]])" \
-                || echo "No matching tenant-root resources remain."
+                || echo "No matching resources remain in namespace \${NAMESPACE}."
 EOF
 
 echo "Generated $FILE"

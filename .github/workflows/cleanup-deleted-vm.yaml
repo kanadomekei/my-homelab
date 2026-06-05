@@ -10,7 +10,7 @@ on:
       namespace:
         description: Target namespace
         required: true
-        default: tenant-root
+        default: vm
         type: string
       dry_run:
         description: Report resources without deleting them.
@@ -57,7 +57,7 @@ jobs:
           set -euo pipefail
           if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
             name="${INPUT_NAME}"
-            namespace="${INPUT_NAMESPACE:-tenant-root}"
+            namespace="${INPUT_NAMESPACE:-vm}"
             dry_run="${INPUT_DRY_RUN:-true}"
           else
             marker="$(printf '%s\n' "${PR_BODY}" | grep -Eo 'home-resource-delete: name=[a-z0-9]([-a-z0-9]*[a-z0-9])? namespace=[a-z0-9]([-a-z0-9]*[a-z0-9])?' || true)"

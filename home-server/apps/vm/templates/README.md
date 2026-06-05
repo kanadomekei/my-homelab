@@ -69,6 +69,6 @@ For Garage-backed CDI imports, keep these details:
   with the `replicated` StorageClass;
 - the CDI Secret must exist in the VM namespace as
   `garage-kairos-cdi-s3-credentials`;
-- `tenant-root` must be allowed to egress to Garage pods on `3900/TCP`;
+- the VM namespace must be allowed to egress to Garage pods on `3900/TCP`;
 - keep `https://garage.kanadome.com` as the catalog/public inspection URL, but
   use the internal Garage Service URL for the DataVolume import.

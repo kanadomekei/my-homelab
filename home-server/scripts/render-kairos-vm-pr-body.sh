@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/kairos-image.sh"
 
 NAME="${NAME:-}"
-NAMESPACE="${NAMESPACE:-tenant-root}"
+NAMESPACE="${NAMESPACE:-vm}"
 OWNER="${OWNER:-keita}"
 PURPOSE="${PURPOSE:-}"
 EXPIRES_AT="${EXPIRES_AT:-}"

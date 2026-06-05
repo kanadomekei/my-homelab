@@ -2,7 +2,7 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: example-kairos-root
-  namespace: tenant-root
+  namespace: vm
   annotations:
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
   labels:
@@ -18,7 +18,7 @@ spec:
   source:
     s3:
       # Use the internal Garage Service URL so image import does not depend on
-      # Cloudflare Tunnel. tenant-root needs egress to garage pods on 3900/TCP.
+      # Cloudflare Tunnel. The VM namespace needs egress to garage pods on 3900/TCP.
       url: http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
@@ -31,7 +31,7 @@ apiVersion: kubevirt.io/v1
 kind: VirtualMachine
 metadata:
   name: example-kairos
-  namespace: tenant-root
+  namespace: vm
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: keita
@@ -92,7 +92,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: example-kairos-tailscale
-  namespace: tenant-root
+  namespace: vm
   labels:
     kanadome.com/managed-by: home-platform
     kanadome.com/owner: keita

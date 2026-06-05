@@ -48,8 +48,8 @@ imports.
 ```
 
 The `garage.kanadome.com` path is kept for compatibility and inspection. The
-default CDI import path should use the internal Garage Service URL once the
-tenant egress policy is applied.
+default CDI import path should use the internal Garage Service URL from the VM
+namespace.
 
 ## Current Cluster State
 
@@ -61,7 +61,8 @@ HelmRelease:  garage
 Pods:         garage-0, garage-1, garage-2
 Bucket:       kairos-images
 S3 Secret:    garage/kairos-images-s3-credentials
-CDI Secret:   tenant-root/garage-kairos-cdi-s3-credentials
+CDI Secret:   vm/garage-kairos-cdi-s3-credentials
+Legacy CDI Secret: tenant-root/garage-kairos-cdi-s3-credentials
 ```
 
 The S3 Secret is stored as a SOPS-encrypted manifest:
@@ -69,6 +70,7 @@ The S3 Secret is stored as a SOPS-encrypted manifest:
 ```text
 /home/kanadome/my-cozystack/home-server/secrets/garage/kairos-images-s3-credentials.enc.yaml
 /home/kanadome/my-cozystack/home-server/secrets/garage/garage-kairos-cdi-s3-credentials.enc.yaml
+/home/kanadome/my-cozystack/home-server/secrets/garage/garage-kairos-cdi-s3-credentials-vm.enc.yaml
 ```
 
 GitHub Actions also needs Garage credentials to upload images. Store these as
@@ -289,14 +291,16 @@ token Secret and copied Garage credentials did not remain in the cluster.
 KubeVirt CDI S3 import should use the internal Garage Service URL:
 
 ```text
-DataVolume in tenant-root
+DataVolume in vm
   -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
   -> Garage S3
 ```
 
 Important details:
 
-- `tenant-root` needs the GitOps-managed Cilium egress policy
+- The target VM namespace needs the GitOps-managed Cilium egress policy. New
+  Kairos VMs use `home-server/gitops/garage/vm-egress-policy.yaml`; existing
+  legacy validation VMs in `tenant-root` use
   `home-server/gitops/garage/tenant-root-egress-policy.yaml`.
 - The DataVolume needs
   `cdi.kubevirt.io/storage.bind.immediate.requested: "true"` with the
@@ -308,7 +312,7 @@ Important details:
 Compatibility path:
 
 ```text
-DataVolume in tenant-root
+DataVolume in vm
   -> https://garage.kanadome.com/kairos-images/<object>
   -> Cloudflare Tunnel
   -> Traefik
@@ -323,7 +327,7 @@ path for private artifact movement.
 Validated on 2026-06-04:
 
 ```text
-tenant-root pod -> garage.garage.svc.cozy.local:3900
+target namespace pod -> garage.garage.svc.cozy.local:3900
 ```
 
 Result before policy:
@@ -332,7 +336,7 @@ Result before policy:
 timeout
 ```
 
-Result after allowing `tenant-root` egress to Garage pods on TCP 3900:
+Result after allowing target namespace egress to Garage pods on TCP 3900:
 
 ```text
 HTTP 403 from Garage without credentials
@@ -348,13 +352,14 @@ http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.
 GitOps policy:
 
 ```text
-home-server/gitops/garage/tenant-root-egress-policy.yaml
+home-server/gitops/garage/vm-egress-policy.yaml
+home-server/gitops/garage/tenant-root-egress-policy.yaml  # legacy validation VMs
 ```
 
 Do not add a restrictive Garage namespace ingress policy unless it also allows
-Garage pod-to-pod communication. A test policy that allowed only
-`tenant-root -> garage:3900` broke Garage quorum because Garage nodes also need
-to communicate with each other.
+Garage pod-to-pod communication. A test policy that allowed only one client
+namespace to reach Garage broke Garage quorum because Garage nodes also need to
+communicate with each other.
 
 Example:
 
@@ -363,7 +368,7 @@ apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: example-kairos-root
-  namespace: tenant-root
+  namespace: vm
   annotations:
     cdi.kubevirt.io/storage.bind.immediate.requested: "true"
 spec:

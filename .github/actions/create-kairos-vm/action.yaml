@@ -11,7 +11,7 @@ inputs:
   namespace:
     description: Target namespace.
     required: true
-    default: tenant-root
+    default: vm
   owner:
     description: Owner label.
     required: true

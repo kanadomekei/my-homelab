@@ -486,8 +486,8 @@ Do not depend on Cloudflare Tunnel for internal Kairos image import.
 Reasoning:
 
 - Kairos qcow2 images are internal platform artifacts, not public web apps.
-- Importing from `tenant-root` to Garage should not leave the cluster and return
-  through Cloudflare when an internal path is available.
+- Importing from the VM namespace to Garage should not leave the cluster and
+  return through Cloudflare when an internal path is available.
 - Internal-only import avoids coupling VM lifecycle to Cloudflare Tunnel
   availability.
 
@@ -507,15 +507,17 @@ egress policy was validated.
 Current target path:
 
 ```text
-tenant-root DataVolume
+vm namespace DataVolume
   -> http://garage.garage.svc.cozy.local:3900/kairos-images/<object>
   -> Garage S3
 ```
 
-This requires the GitOps-managed Cilium policy:
+This requires a GitOps-managed Cilium egress policy in the namespace that owns
+the DataVolume:
 
 ```text
-home-server/gitops/garage/tenant-root-egress-policy.yaml
+home-server/gitops/garage/vm-egress-policy.yaml
+home-server/gitops/garage/tenant-root-egress-policy.yaml  # legacy validation VMs
 ```
 
 Keep `https://garage.kanadome.com` in the catalog as the public inspection URL
@@ -523,11 +525,13 @@ for humans and off-cluster checks. Use `internalImportURL` for the DataVolume.
 
 ## Internal Import Validation
 
-Validated on 2026-06-04 with a real generated VM:
+Validated on 2026-06-04 with a real generated VM created before the namespace
+split:
 
 ```text
 PR:        #11 Add Kairos VM kairos-internal-01
 manifest:  home-server/apps/vm/generated/kairos-internal-01.yaml
+namespace: tenant-root
 DataVolume: vm-disk-kairos-internal-01-root
 VM:         vm-instance-kairos-internal-01
 Service:    kairos-internal-01-tailscale
@@ -552,14 +556,14 @@ tenant-root pod -> http://garage.garage.svc.cozy.local:3900
 result: timeout
 ```
 
-GitOps policy used for tenant-root egress:
+Equivalent GitOps policy used for namespace egress:
 
 ```yaml
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: allow-garage-kairos-image-import
-  namespace: tenant-root
+  namespace: vm
 spec:
   endpointSelector: {}
   egress:
@@ -573,8 +577,8 @@ spec:
               protocol: TCP
 ```
 
-After this egress allow was present, generated DataVolumes imported the current
-Ubuntu Kairos qcow2 successfully from:
+After this egress allow was present in the target namespace, generated
+DataVolumes imported the current Ubuntu Kairos qcow2 successfully from:
 
 ```text
 http://garage.garage.svc.cozy.local:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
@@ -587,10 +591,10 @@ Do not add a restrictive Garage-side ingress policy unless it also allows
 Garage-to-Garage traffic.
 ```
 
-A temporary Garage namespace ingress policy that allowed only
-`tenant-root -> garage:3900` caused Garage to lose quorum because Garage pods
-also need to communicate with each other. The minimal successful validation path
-was tenant-root egress allow only, while leaving Garage namespace ingress
+A temporary Garage namespace ingress policy that allowed only one client
+namespace to `garage:3900` caused Garage to lose quorum because Garage pods also
+need to communicate with each other. The minimal successful validation path was
+client namespace egress allow only, while leaving Garage namespace ingress
 unrestricted.
 
 Implementation note:

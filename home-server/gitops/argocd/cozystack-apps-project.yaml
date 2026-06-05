@@ -12,6 +12,8 @@ spec:
       namespace: tenant-root
     - server: https://kubernetes.default.svc
       namespace: apps
+    - server: https://kubernetes.default.svc
+      namespace: vm
   namespaceResourceWhitelist:
     - group: "*"
       kind: "*"

@@ -220,7 +220,7 @@ Inputs:
 | Input | Example | Notes |
 | --- | --- | --- |
 | `name` | `kairos-dev-01` | Kubernetes-safe VM name. |
-| `namespace` | `tenant-root` | VM namespace. |
+| `namespace` | `vm` | VM namespace. Existing legacy VMs may still live in `tenant-root`. |
 | `owner` | `keita` | Owner label. |
 | `purpose` | `devbox` | Purpose label. |
 | `expires_at` | `2026-06-30` | Required lifecycle label. |
@@ -255,11 +255,16 @@ resources.
 As of 2026-06-04 this flow was validated with `kairos-internal-01`:
 
 ```text
+Namespace:            tenant-root (legacy validation VM)
 DataVolume import URL: http://garage.garage.svc.cozy.local:3900/...
 DataVolume phase:      Succeeded 100%
 VM status:             Running / Ready
 SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
 ```
+
+New Kairos VM workflows default to the dedicated `vm` namespace. The
+`kairos-internal-01` validation VM remains in `tenant-root` only because it was
+created before the namespace split.
 
 As of 2026-06-04, do not auto-reboot from generated cloud-init to normalize
 `recovery_boot`. A real lifecycle test showed that rebooting during the first
@@ -365,7 +370,7 @@ Inputs:
 | Input | Example | Notes |
 | --- | --- | --- |
 | `name` | `test-vm-01` | VM name without suffixes. |
-| `namespace` | `tenant-root` | Namespace where the VM was generated. |
+| `namespace` | `vm` | Namespace where the VM was generated. Use `tenant-root` only for legacy generated VMs. |
 | `delete_disk` | `true` | Required acknowledgement. |
 
 The current generated VM manifest contains the VM and its root disk, so deletion
@@ -381,7 +386,7 @@ Delete VM workflow
   -> open pull request
   -> review and merge
   -> Argo CD reconciles the app
-  -> Argo CD PostSync cleanup Job runs inside tenant-root
+  -> Argo CD PostSync cleanup Job runs inside the target VM namespace
   -> Remove VM cleanup hook workflow opens a follow-up PR
   -> merge the follow-up PR after confirming no live VM resources remain
 ```
@@ -393,13 +398,14 @@ primary cleanup path is now an in-cluster Argo CD hook Job:
 ```text
 cleanup-<name> Job
   -> ServiceAccount: home-vm-cleanup
-  -> Role: delete VMInstance / VMDisk / DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in tenant-root
+  -> Role: delete VMInstance / VMDisk / DataVolume / VM / VMI / Service / Secret / IngressRoute / Ingress in the target namespace
   -> Pod label: policy.cozystack.io/allow-to-apiserver=true
 ```
 
 This avoids relying on GitHub-hosted runners reaching the private Kubernetes API
-server. The API egress label is required because `tenant-root` uses Cozystack
-Cilium policy isolation; without it, hook pods cannot reach the Kubernetes API.
+server. The API egress label is retained for namespaces that still inherit
+Cozystack Cilium policy isolation; without it, hook pods may be unable to reach
+the Kubernetes API.
 
 The `Remove VM cleanup hook` workflow removes the generated cleanup hook file
 from Git after a delete PR is merged. It opens a follow-up PR instead of
@@ -442,11 +448,11 @@ server, the workflow skips cluster cleanup and emits a warning. In that case,
 run locally:
 
 ```bash
-NAME=<vm-name> NAMESPACE=tenant-root DRY_RUN=true \
+NAME=<vm-name> NAMESPACE=vm DRY_RUN=true \
   KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
   bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
 
-NAME=<vm-name> NAMESPACE=tenant-root DRY_RUN=false \
+NAME=<vm-name> NAMESPACE=vm DRY_RUN=false \
   KUBECONFIG=/home/kanadome/my-cozystack/kubeconfig \
   bash home-server/scripts/cleanup-deleted-vm-live-resources.sh
 ```

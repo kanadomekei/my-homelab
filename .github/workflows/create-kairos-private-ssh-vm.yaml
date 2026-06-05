@@ -10,7 +10,7 @@ on:
       namespace:
         description: Target namespace
         required: true
-        default: tenant-root
+        default: vm
         type: string
       owner:
         description: Owner label

@@ -53,6 +53,8 @@ Short-term enforcement:
   direct KubeVirt template.
 - new normal app/ingress templates target the `apps` namespace instead of
   `tenant-root`.
+- new Kairos/KubeVirt VM workflows default to the `vm` namespace instead of
+  `tenant-root`.
 
 ## Target Architecture
 
@@ -331,7 +333,8 @@ Concrete repo changes to prepare for migration:
 5. Rename `cozystack-apps-*` Argo CD Applications once apps are no longer tied
    to Cozystack.
 6. Split `tenant-root` workloads into dedicated namespaces. The first standard
-   namespace for new normal app/ingress work is `apps`.
+   namespace for new normal app/ingress work is `apps`; new direct KubeVirt
+   Kairos VMs default to the dedicated `vm` namespace.
 7. Convert remaining non-Kairos VM workflows away from Cozystack `VMInstance`,
    or retire them. The old Cozystack VM creation workflows are retired; the
    remaining path is direct KubeVirt for Kairos VMs.

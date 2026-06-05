@@ -517,7 +517,6 @@ the DataVolume:
 
 ```text
 home-server/gitops/garage/vm-egress-policy.yaml
-home-server/gitops/garage/tenant-root-egress-policy.yaml  # legacy validation VMs
 ```
 
 Keep `https://garage.kanadome.com` in the catalog as the public inspection URL

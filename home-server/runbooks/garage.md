@@ -62,14 +62,12 @@ Pods:         garage-0, garage-1, garage-2
 Bucket:       kairos-images
 S3 Secret:    garage/kairos-images-s3-credentials
 CDI Secret:   vm/garage-kairos-cdi-s3-credentials
-Legacy CDI Secret: tenant-root/garage-kairos-cdi-s3-credentials
 ```
 
 The S3 Secret is stored as a SOPS-encrypted manifest:
 
 ```text
 /home/kanadome/my-cozystack/home-server/secrets/garage/kairos-images-s3-credentials.enc.yaml
-/home/kanadome/my-cozystack/home-server/secrets/garage/garage-kairos-cdi-s3-credentials.enc.yaml
 /home/kanadome/my-cozystack/home-server/secrets/garage/garage-kairos-cdi-s3-credentials-vm.enc.yaml
 ```
 
@@ -299,9 +297,7 @@ DataVolume in vm
 Important details:
 
 - The target VM namespace needs the GitOps-managed Cilium egress policy. New
-  Kairos VMs use `home-server/gitops/garage/vm-egress-policy.yaml`; existing
-  legacy validation VMs in `tenant-root` use
-  `home-server/gitops/garage/tenant-root-egress-policy.yaml`.
+  Kairos VMs use `home-server/gitops/garage/vm-egress-policy.yaml`.
 - The DataVolume needs
   `cdi.kubevirt.io/storage.bind.immediate.requested: "true"` with the
   `replicated` StorageClass; otherwise it can stay in `PendingPopulation`
@@ -353,7 +349,6 @@ GitOps policy:
 
 ```text
 home-server/gitops/garage/vm-egress-policy.yaml
-home-server/gitops/garage/tenant-root-egress-policy.yaml  # legacy validation VMs
 ```
 
 Do not add a restrictive Garage namespace ingress policy unless it also allows

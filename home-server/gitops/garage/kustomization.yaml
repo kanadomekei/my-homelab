@@ -6,7 +6,6 @@ resources:
   - gitrepository.yaml
   - helmrelease.yaml
   - public-ingressroute.yaml
-  - tenant-root-egress-policy.yaml
   - vm-egress-policy.yaml
 
 configMapGenerator:

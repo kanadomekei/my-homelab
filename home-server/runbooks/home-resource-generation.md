@@ -78,8 +78,8 @@ Supported resource kinds:
 
 Legacy Cozystack VM creation scripts and templates have been removed so new VM
 work cannot accidentally create Cozystack `VMDisk` / `VMInstance` resources.
-Cleanup scripts still know how to remove residual legacy Cozystack VM resources
-when `NAMESPACE=tenant-root` is passed explicitly.
+Cleanup scripts now target direct KubeVirt VM resources only. Legacy Cozystack
+VM resources should not be created by the current workflows.
 
 Kairos immutable VMs use direct KubeVirt manifests instead of Cozystack
 `VMInstance` because they need explicit UEFI and Secure Boot settings. See:
@@ -371,7 +371,7 @@ Inputs:
 | Input | Example | Notes |
 | --- | --- | --- |
 | `name` | `test-vm-01` | VM name without suffixes. |
-| `namespace` | `vm` | Namespace where the VM was generated. Use `tenant-root` only for legacy generated VMs. |
+| `namespace` | `vm` | Namespace where the direct KubeVirt VM was generated. |
 | `delete_disk` | `true` | Required acknowledgement. |
 
 The current generated VM manifest contains the VM and its root disk, so deletion

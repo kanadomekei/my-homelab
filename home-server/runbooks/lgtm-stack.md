@@ -42,3 +42,7 @@ Notes:
   `global.clusterDomain` must remain set in `home-server/gitops/observability/lgtm-values.yaml`.
 - Mimir overlaps with Cozystack's existing VictoriaMetrics-based monitoring.
   Avoid sending the same cluster metrics to both systems unless that is intentional.
+- The current LGTM deployment is intentionally small. Mimir runs with one
+  ingester and one store-gateway, so `mimir.mimir.structuredConfig` sets both
+  ring replication factors to `1`. Without this, Mimir can return
+  `too many unhealthy instances in the ring` for ordinary Prometheus queries.

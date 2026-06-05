@@ -88,6 +88,14 @@ loki:
 
 mimir:
   enabled: true
+  mimir:
+    structuredConfig:
+      ingester:
+        ring:
+          replication_factor: 1
+      store_gateway:
+        sharding_ring:
+          replication_factor: 1
   alertmanager:
     replicas: 1
     resources:

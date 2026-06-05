@@ -26,3 +26,7 @@ kubectl get ingressroute -n kite kite-private
 - Access is intentionally exposed only through Tailscale.
 - SQLite persistence uses the `replicated` StorageClass and `Recreate`
   deployment strategy to avoid ReadWriteOnce mount conflicts.
+- Kite currently reads metrics from the Cozystack VictoriaMetrics endpoint in
+  `tenant-root`. Do not repoint `prometheusURL` to LGTM Mimir until the
+  self-managed Mimir query endpoint returns successful Prometheus API responses
+  after Flux applies the single-replica ring settings.

@@ -46,6 +46,10 @@ Purpose:     validate Rook/Ceph API, ceph-block StorageClass, and PVC binding
 This intentionally layers Ceph on LINSTOR and is therefore not a production
 storage design.
 
+The PoC also manages a `Driver` CR for `rook-ceph.rbd.csi.ceph.com`. The
+`ceph-block` StorageClass depends on this RBD CSI driver being registered by the
+ceph-csi-operator.
+
 Current disk finding:
 
 - each node has `/dev/nvme0n1p5` labeled `r-linstor-data`;

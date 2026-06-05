@@ -21,6 +21,11 @@ Rook/Ceph cluster PoC uses small replicated PVCs as disposable OSDs
 No host OSD devices are claimed
 ```
 
+The `rook-ceph` namespace is explicitly labeled for privileged Pod Security.
+Rook/Ceph monitor and OSD pods use hostPath-backed directories and storage
+operations that are blocked by the default baseline policy. Keep this exception
+limited to the Rook/Ceph namespace.
+
 Live state checked on 2026-06-05 before the disposable cluster PoC was enabled:
 
 - `rook-ceph` namespace exists;

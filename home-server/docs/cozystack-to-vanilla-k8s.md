@@ -217,8 +217,20 @@ Validated so far:
 - `migration-test-20260605-193743` completed successfully;
 - all PodVolumeBackups completed for `garage`, `kite`, `traefik`, and
   `velero-restore-test`;
-- restore into a disposable namespace is still required before any storage
-  migration.
+- `migration-smoke-data-20260605-195455` completed a PVC file-system backup
+  for a disposable test PVC;
+- `migration-smoke-restore-20260605-200137` restored that PVC into
+  `velero-smoke-restore`;
+- the restored marker file `velero-smoke-20260605` was readable from the
+  restored PVC.
+
+The restore smoke test passed, but it also exposed a Cozystack/Kube-OVN restore
+caveat: restored Pods may carry stale CNI runtime annotations. In the smoke
+test, the restored Pod initially hit a Kube-OVN `AddressConflict`; removing the
+stale `k8s.v1.cni.cncf.io/*` and `ovn.kubernetes.io/*` annotations allowed it
+to start and let Velero finish the PodVolumeRestore. For real migrations, strip
+runtime CNI annotations with a restore modifier or recreate Pods from GitOps
+after restoring PVC data.
 
 For each PVC-backed service:
 

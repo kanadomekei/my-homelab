@@ -117,6 +117,38 @@ The previous test backup `migration-test-20260605-191954` hit a transient
 `BackupStorageLocation "migration-test" not found` finalizer error while the
 BSL was being introduced and should not be used as a migration gate.
 
+Known good PVC backup/restore smoke test:
+
+```text
+Backup:  migration-smoke-data-20260605-195455
+Restore: migration-smoke-restore-20260605-200137
+Source:  velero-smoke-source/smoke-data
+Target:  velero-smoke-restore/smoke-data
+Marker:  velero-smoke-20260605
+```
+
+Result:
+
+- Backup phase: `Completed`
+- PodVolumeBackup: `Completed`
+- Restore phase: `Completed`
+- Restored marker file was readable from the restored PVC
+- Restore warnings: 2 non-blocking warnings
+  - `kube-root-ca.crt` already existed in the target namespace;
+  - `VolumeGroupSnapshotContent` cleanup was skipped because the CRD is not
+    installed.
+
+One restore-specific caveat was observed: restored Pods may retain
+Kube-OVN/Multus network annotations from the source Pod. In this smoke test,
+the restored Pod initially failed CNI setup with `AddressConflict`. Removing
+the restored Pod's stale `k8s.v1.cni.cncf.io/*` and `ovn.kubernetes.io/*`
+annotations allowed kubelet to retry networking, after which the Pod became
+`Running` and Velero completed the PodVolumeRestore.
+
+For a real migration, prefer a restore resource modifier that strips CNI
+runtime annotations from restored Pods, or restore PVC data first and recreate
+workload Pods from GitOps manifests.
+
 ## Restore-Test Notes
 
 The current `velero-restore-test/restore-web` Pod is `Running` but not `Ready`
@@ -124,8 +156,9 @@ because nginx returns `403` for `/`. The PVC is mounted, but the mounted
 directory has no `index.html`, so the readiness probe is not a reliable restore
 signal.
 
-For the next restore test, use an explicit test workload that writes a known
-file to the PVC before backup and verifies that exact file after restore.
+For future restore tests, use an explicit test workload that writes a known
+file to the PVC before backup and verifies that exact file after restore. The
+`migration-smoke-data-20260605-195455` test is the current reference example.
 
 Useful checks:
 

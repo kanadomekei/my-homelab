@@ -251,19 +251,22 @@ import URL, and SHA256 checksum. The generated manifest also records the image
 object key, both URLs, SHA256, and catalog path as annotations on the VM
 resources.
 
-As of 2026-06-04 this flow was validated with `kairos-internal-01`:
+As of 2026-06-05 this flow was validated in the dedicated `vm` namespace with
+`kairos-vm-01`:
 
 ```text
-Namespace:            tenant-root (legacy validation VM)
+Namespace:            vm
 DataVolume import URL: http://garage.garage:3900/...
 DataVolume phase:      Succeeded 100%
 VM status:             Running / Ready
-SSH:                   kairos@kairos-internal-01.taild5011b.ts.net
+Boot state:            active_boot
+Persistent state:      COS_PERSISTENT mounted
+SSH:                   kairos@kairos-vm-01.taild5011b.ts.net
 ```
 
 New Kairos VM workflows default to the dedicated `vm` namespace. The
 `kairos-internal-01` validation VM remains in `tenant-root` only because it was
-created before the namespace split.
+created before the namespace split and is now a legacy cleanup candidate.
 
 As of 2026-06-04, do not auto-reboot from generated cloud-init to normalize
 `recovery_boot`. A real lifecycle test showed that rebooting during the first

@@ -33,7 +33,8 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 | Traefik dashboard over private Traefik | `https://traefik.internal.kanadome.com/dashboard/` |
 | Home lab status over Cloudflare Tunnel | `https://home-lab.kanadome.com/` |
 | Knative hello over Cloudflare Tunnel | `https://hello-knative-demo.kanadome.com/` |
-| Kairos validation VM over Tailscale | `kairos-internal-01.taild5011b.ts.net` |
+| Kairos validation VM over Tailscale | `kairos-vm-01.taild5011b.ts.net` |
+| Legacy Kairos validation VM over Tailscale | `kairos-internal-01.taild5011b.ts.net` |
 | Kairos image build runner | GitHub Actions ARC scale set `kairos-k8s` in Kubernetes |
 
 ## Storage
@@ -64,6 +65,7 @@ All three nodes expose `/dev/kvm`, `/dev/vhost-net`, and `/dev/vhost-vsock`.
 - Grafana Beyla eBPF application instrumentation
 - Kite Kubernetes dashboard
 - Garage-backed Kairos image catalog and internal DataVolume import path
+- Direct KubeVirt Kairos VM management in the dedicated `vm` namespace
 
 ## Deferred
 

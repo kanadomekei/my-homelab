@@ -525,34 +525,39 @@ for humans and off-cluster checks. Use `internalImportURL` for the DataVolume.
 
 ## Internal Import Validation
 
-Validated on 2026-06-04 with a real generated VM created before the namespace
-split:
+Validated on 2026-06-05 with a real generated VM in the dedicated `vm`
+namespace:
 
 ```text
-PR:        #11 Add Kairos VM kairos-internal-01
-manifest:  home-server/apps/vm/generated/kairos-internal-01.yaml
-namespace: tenant-root
-DataVolume: vm-disk-kairos-internal-01-root
-VM:         vm-instance-kairos-internal-01
-Service:    kairos-internal-01-tailscale
-SSH host:   kairos-internal-01.taild5011b.ts.net
+commit:    80d0cdb Add vm namespace Kairos replacement
+manifest:  home-server/apps/vm/generated/kairos-vm-01.yaml
+namespace: vm
+DataVolume: vm-disk-kairos-vm-01-root
+VM:         vm-instance-kairos-vm-01
+Service:    kairos-vm-01-tailscale
+SSH host:   kairos-vm-01.taild5011b.ts.net
 result:     DataVolume Succeeded 100%, VM Ready, SSH OK
+boot:       active_boot
 ```
 
 Validated import path:
 
 ```text
-tenant-root DataVolume
+vm DataVolume
   -> http://garage.garage:3900/kairos-images/<object>
   -> Garage S3
   -> CDI import
   -> Succeeded 100%
 ```
 
+The older `tenant-root/kairos-internal-01` VM also validated internal import,
+but it predates the namespace split. Treat it as a legacy cleanup candidate
+after replacement VMs in `vm` are confirmed.
+
 Baseline without an additional egress policy:
 
 ```text
-tenant-root pod -> http://garage.garage:3900
+namespace pod without egress policy -> http://garage.garage:3900
 result: timeout
 ```
 

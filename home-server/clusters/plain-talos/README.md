@@ -10,12 +10,18 @@ existing Cozystack cluster.
 
 | Path | Purpose |
 | --- | --- |
+| `namespaces.yaml` | Portable `apps` and `vm` namespaces |
 | `../../gitops/storage/rook-ceph-target` | Rook/Ceph target manifests with suspended HelmReleases |
 | `../../gitops/virtualization/kubevirt-cdi-self-managed` | Self-managed KubeVirt/CDI baseline with CDI scratch on `ceph-block` |
 
 Current app, ingress, Garage, backup, and observability manifests will be added
-after each one is checked for cluster-domain, namespace, and StorageClass
-portability.
+after each one is checked for cluster-domain, namespace, secret, and
+StorageClass portability.
+
+Garage and Traefik are not included yet. Their current manifests are ordinary
+Kubernetes/Helm resources, but their active values still reference current
+cluster storage or current-cluster secrets. Add replacement-cluster overlays for
+those values before including them here.
 
 ## Validation
 

@@ -82,9 +82,10 @@ home-server/clusters/plain-talos/
 ```
 
 That overlay currently includes only the replacement storage and virtualization
-control-plane baseline:
+control-plane baseline plus portable workload namespaces:
 
 ```text
+apps / vm namespaces
 Rook/Ceph target, suspended by default
 Self-managed KubeVirt/CDI, with CDI scratch on ceph-block
 ```

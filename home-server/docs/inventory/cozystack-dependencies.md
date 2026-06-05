@@ -88,7 +88,7 @@ home-server/clusters/plain-talos/
 ```
 
 It renders the Rook/Ceph target and self-managed KubeVirt/CDI baseline for a
-plain Kubernetes cluster. Validate it with
+plain Kubernetes cluster, plus portable `apps` and `vm` namespaces. Validate it with
 `home-server/scripts/validate-plain-cluster-bootstrap.sh` before adding more
 platform components.
 

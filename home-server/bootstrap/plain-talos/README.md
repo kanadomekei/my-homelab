@@ -75,6 +75,7 @@ This overlay is not included from the current cluster root and must not be
 applied to the existing Cozystack cluster. It is a replacement-cluster bootstrap
 checkpoint for:
 
+- portable `apps` and `vm` namespaces;
 - Rook/Ceph as the target storage layer;
 - self-managed KubeVirt/CDI;
 - CDI scratch storage on `ceph-block`.

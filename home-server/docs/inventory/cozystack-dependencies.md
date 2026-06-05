@@ -5,6 +5,16 @@ Generated from the current repository and cluster state on 2026-06-05.
 This inventory is used to move toward ordinary Kubernetes with Rook/Ceph while
 keeping the current Cozystack cluster stable.
 
+To regenerate the live read-only inventory, run:
+
+```bash
+home-server/scripts/inventory-cozystack-dependencies.sh
+```
+
+The script does not mutate cluster state. It scans repository references,
+StorageClasses, PVCs, Cozystack CRDs/resources, KubeVirt/CDI resources, and the
+known Talos `r-linstor-data` partitions.
+
 ## Cluster-Level Dependencies
 
 | Dependency | Current evidence | Migration action |

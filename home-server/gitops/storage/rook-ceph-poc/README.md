@@ -3,6 +3,12 @@
 This directory is the non-destructive starting point for replacing LINSTOR with
 Rook/Ceph.
 
+Operational runbook:
+
+```text
+home-server/runbooks/rook-ceph-poc.md
+```
+
 The HelmReleases are intentionally suspended. Do not unsuspend them until a
 disposable storage target has been selected and backups have been verified.
 

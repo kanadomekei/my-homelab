@@ -61,11 +61,29 @@ CDI scratch space still defaults to `replicated`; that must move to Ceph before
 LINSTOR retirement. The current PoC also does not validate host failure
 tolerance because the OSD Pods are not spread across all nodes.
 
-Live PVC summary checked on 2026-06-05:
+Current KubeVirt/CDI ownership checked on 2026-06-06:
+
+| Component | Namespace | Current owner | Migration action |
+| --- | --- | --- | --- |
+| KubeVirt | `cozy-kubevirt` | Cozystack `Package cozystack.kubevirt` -> Flux `HelmRelease kubevirt` | Replace with self-managed KubeVirt install in the future plain cluster |
+| CDI operator / CDI | `cozy-kubevirt-cdi` | Cozystack `Package cozystack.kubevirt-cdi` -> Flux HelmReleases | Replace with self-managed CDI install before LINSTOR retirement |
+| CDI scratch storage | cluster-scoped `CDI cdi` / `CDIConfig config` | `CDI.spec.config.scratchSpaceStorageClass` unset, effective `CDIConfig.status.scratchSpaceStorageClass=replicated` | Configure scratch to a Ceph-backed StorageClass when CDI is self-managed, or if Cozystack exposes a safe chart value |
+
+The current GitOps `platform-apps-*` Applications are intentionally scoped to
+namespaced workload resources. Do not add the cluster-scoped `CDI` object there
+as a workaround. If scratch storage must be changed before the replacement
+cluster exists, make it an explicit platform change with a dedicated owner and
+rollback plan.
+
+Live PVC summary checked on 2026-06-06:
 
 | StorageClass | PVC count | Requested |
 | --- | ---: | ---: |
-| `replicated` | 32 | 215.125Gi |
+| `replicated` | 35 | 245.125Gi |
+
+The three additional `replicated` PVCs are the current Rook/Ceph PoC OSD backing
+PVCs in `rook-ceph`. They are part of the PoC and are not production Ceph OSD
+devices.
 
 ## Current Physical Storage Inventory
 
@@ -103,6 +121,9 @@ Current PVCs are all on `replicated`.
 | `observability` | `storage-lgtm-mimir-compactor-0` | 2Gi | Filesystem | Rebuildable / medium risk |
 | `observability` | `storage-lgtm-mimir-ingester-0` | 2Gi | Filesystem | Rebuildable / medium risk |
 | `observability` | `storage-lgtm-mimir-store-gateway-0` | 2Gi | Filesystem | Rebuildable / medium risk |
+| `rook-ceph` | `pvc-osd-data-05j2bf` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
+| `rook-ceph` | `pvc-osd-data-15l9rl` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
+| `rook-ceph` | `pvc-osd-data-2tczpw` | 10Gi | Block | Rook/Ceph PoC OSD backing PVC |
 | `tenant-root` | `alerta-db-1` | 10Gi | Filesystem | Cozystack monitoring |
 | `tenant-root` | `alerta-db-2` | 10Gi | Filesystem | Cozystack monitoring |
 | `tenant-root` | `grafana-db-1` | 10Gi | Filesystem | Cozystack monitoring |
@@ -126,6 +147,7 @@ Current PVCs are all on `replicated`.
 | Pattern | Current use | Target |
 | --- | --- | --- |
 | `apps.cozystack.io/v1alpha1` | Cozystack monitoring | Ordinary Helm/Kubernetes manifests |
+| `cozystack.kubevirt` / `cozystack.kubevirt-cdi` | KubeVirt/CDI control plane ownership | Self-managed KubeVirt/CDI Helm or manifests |
 | `tenant-root` | Cozystack monitoring, tenant secrets, dashboard/Grafana private routes | Dedicated namespaces |
 | `*.svc.cozy.local` | Avoided in new manifests; current cluster still uses `cozy.local` as DNS domain | Short service DNS or `*.svc.cluster.local` in future cluster |
 | `platform-apps-*` | Argo CD app names; legacy `cozystack-apps-*` names retired | Keep neutral names while workload directories move away from Cozystack |

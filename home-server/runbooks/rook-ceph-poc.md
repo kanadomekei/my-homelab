@@ -34,7 +34,7 @@ CephCluster: Ready, HEALTH_OK
 CephBlockPool ceph-blockpool: Ready
 Ceph StorageClass: ceph-block
 Current default StorageClass: replicated, provisioned by linstor.csi.linbit.com
-Current PVC footprint: 32 PVCs, 215.125Gi requested, all on replicated
+Current PVC footprint: 35 PVCs, 245.125Gi requested on replicated
 ```
 
 The current PoC intentionally layers Ceph on LINSTOR-backed PVCs. This validates
@@ -122,6 +122,30 @@ One remaining LINSTOR dependency was observed: CDI created its scratch PVC on
 the current `replicated` default StorageClass. The final imported disk was on
 `ceph-block`, but a complete LINSTOR retirement must also move CDI scratch space
 to a Ceph-backed StorageClass.
+
+Check the effective CDI scratch setting with:
+
+```bash
+kubectl --kubeconfig kubeconfig get cdi cdi \
+  -o custom-columns='NAME:.metadata.name,SCRATCH_CLASS:.spec.config.scratchSpaceStorageClass,HELMRELEASE:.metadata.labels.helm\.toolkit\.fluxcd\.io/name'
+
+kubectl --kubeconfig kubeconfig get cdiconfig config \
+  -o custom-columns='NAME:.metadata.name,STATUS_SCRATCH_CLASS:.status.scratchSpaceStorageClass'
+```
+
+Current result:
+
+```text
+CDI spec scratchSpaceStorageClass: <unset>
+CDIConfig status scratchSpaceStorageClass: replicated
+CDI owner: Cozystack Package cozystack.kubevirt-cdi via Flux HelmRelease kubevirt-cdi
+```
+
+Do not add the cluster-scoped `CDI` object to a namespaced workload Argo CD
+Application as a shortcut. Treat CDI scratch as a platform/bootstrap setting:
+either configure it through the Cozystack-managed CDI chart if a safe value is
+available, or set it when KubeVirt/CDI is self-managed in the replacement
+plain Kubernetes cluster.
 
 ## Preflight Checklist
 

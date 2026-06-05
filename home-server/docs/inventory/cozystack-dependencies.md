@@ -146,9 +146,9 @@ Current PVCs are all on `replicated`.
 
 | Pattern | Current use | Target |
 | --- | --- | --- |
-| `apps.cozystack.io/v1alpha1` | Cozystack monitoring | Ordinary Helm/Kubernetes manifests |
+| `apps.cozystack.io/v1alpha1` | Retired from active GitOps manifests; may still exist live until Argo CD prunes the deleted Monitoring CR | Ordinary Helm/Kubernetes manifests |
 | `cozystack.kubevirt` / `cozystack.kubevirt-cdi` | KubeVirt/CDI control plane ownership | Self-managed KubeVirt/CDI Helm or manifests |
-| `tenant-root` | Cozystack monitoring, tenant secrets, dashboard/Grafana private routes | Dedicated namespaces |
+| `tenant-root` | Existing Cozystack tenant resources, secrets, and any live resources waiting for pruning | Dedicated namespaces |
 | `*.svc.cozy.local` | Avoided in new manifests; current cluster still uses `cozy.local` as DNS domain | Short service DNS or `*.svc.cluster.local` in future cluster |
 | `platform-apps-*` | Argo CD app names; legacy `cozystack-apps-*` names retired | Keep neutral names while workload directories move away from Cozystack |
 | VM cleanup API egress | Ordinary CiliumNetworkPolicy in the `vm` namespace | Keep as normal Kubernetes/Cilium policy; Cozystack-specific policy label retired |
@@ -163,9 +163,14 @@ affect live resources after GitOps sync.
 
 | File | Remaining assumption | Retirement path |
 | --- | --- | --- |
-| `home-server/gitops/platform/monitoring.yaml` | Cozystack `Monitoring` app in `tenant-root` | Replace with self-managed LGTM/Prometheus/Grafana manifests before deleting the Cozystack monitoring app |
 | `home-server/gitops/platform/private-traefik-ingressroutes.yaml` | Private route for the Cozystack dashboard | Replace the Cozystack dashboard with Kite/Headlamp/Rancher/Backstage/custom portal, then delete the legacy route entry |
 | `home-server/gitops/observability/lgtm-values.yaml` | Current cluster DNS domain is `cozy.local` | Use the future plain Talos cluster domain, likely `cluster.local`, during replacement-cluster bootstrap |
+
+The Cozystack Monitoring CR was removed from active GitOps manifests after LGTM
+became the monitoring replacement. After the removal is merged and synced with
+pruning, verify that the generated `tenant-root` Grafana, Alerta,
+VictoriaMetrics, VictoriaLogs, and related PVCs are deleted or intentionally
+retained according to the storage reclaim policy.
 
 The empty Argo CD Applications for `home-server/apps/databases` and
 `home-server/apps/storage` were removed because they did not manage resources

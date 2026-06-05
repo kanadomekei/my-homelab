@@ -33,7 +33,6 @@ kubectl annotate kustomization -n home-gitops home-cloud \
 
 Synced resources:
 
-- Cozystack Monitoring CR
 - Tailscale dashboard and Grafana ingresses
 - LGTM HelmRepository, HelmRelease, values ConfigMap, and Tailscale ingress
 - Beyla HelmRelease, values ConfigMap, metrics scrape resources, and Grafana dashboard

@@ -5,4 +5,5 @@ resources:
   - flux-system
   - ../../gitops/apps/kite
   - ../../gitops/network/cloudflare-tunnel
+  - ../../gitops/observability/pixie
   - ../../gitops/storage/rook-ceph-target

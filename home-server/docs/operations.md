@@ -69,6 +69,22 @@ Expected:
 - every node has `extensions.talos.dev/kata-containers=3.26.0`;
 - every node still advertises KubeVirt `kvm`, `tun`, and `vhost-net` devices.
 
+## Serverless Health
+
+```bash
+kubectl -n knative-serving get pods
+kubectl -n kourier-system get pods,svc
+kubectl -n knative-serving get cm config-network -o jsonpath='{.data.ingress-class}{"\n"}'
+flux -n flux-system get kustomizations knative-serving-crds knative-serving-core knative-kourier
+```
+
+Expected:
+
+- all Knative Serving and Kourier Pods are ready;
+- `Service/kourier` is `ClusterIP`;
+- the default ingress class is `kourier.ingress.networking.knative.dev`;
+- all Knative Flux Kustomizations are `Ready=True`.
+
 ## Public Endpoint Health
 
 ```bash

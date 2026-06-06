@@ -47,6 +47,13 @@ into Kubernetes Secrets.
 
 Vault uses manual unseal.
 
+## Serverless
+
+Knative Serving provides serverless application primitives. Kourier is the
+default Knative ingress implementation and is kept internal as a `ClusterIP`
+Service. Public access should be added through Cloudflare Tunnel when a Knative
+domain is needed.
+
 ## Virtualization
 
 KubeVirt and CDI provide VM support. KubeVirt Manager provides a UI.

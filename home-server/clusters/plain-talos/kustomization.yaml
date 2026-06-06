@@ -9,5 +9,6 @@ resources:
   - ../../gitops/observability/pixie
   - ../../gitops/security/external-secrets
   - ../../gitops/security/vault
+  - ../../gitops/serverless
   - ../../gitops/storage/rook-ceph-target
   - ../../gitops/virtualization

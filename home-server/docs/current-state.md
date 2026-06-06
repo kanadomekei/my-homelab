@@ -44,6 +44,7 @@ Checked on 2026-06-07.
   - `observability/pixie`
   - `security/external-secrets`
   - `security/vault`
+  - `serverless`
   - `storage/rook-ceph-target`
   - `virtualization`
 
@@ -60,6 +61,13 @@ Checked on 2026-06-07.
 - Pixie Vizier is installed for Pixie Cloud.
 - Hubble UI is exposed at `https://hubble.kanadome.com`.
 - Ceph dashboard is exposed at `https://ceph.kanadome.com`.
+
+## Serverless
+
+- Knative Serving: `v1.22.1`
+- Knative net-kourier: `v1.22.1`
+- Default Knative ingress class: `kourier.ingress.networking.knative.dev`
+- Kourier gateway service type: `ClusterIP`
 
 ## Virtualization
 

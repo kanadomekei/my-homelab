@@ -1,7 +1,7 @@
 # Home Server
 
-This directory is the GitOps and documentation root for the `home-cloud`
-Cozystack cluster.
+This directory is the GitOps and documentation root for the `home-cloud` plain
+Talos/Kubernetes cluster.
 
 ## Start Here
 
@@ -20,11 +20,9 @@ Cozystack cluster.
 Flux owns cluster infrastructure and shared platform services from this
 directory. Argo CD owns tenant/application resources under `apps/`.
 
-Do not manage the same Kubernetes object from both Flux and Argo CD. The VM app
-uses Argo CD pruning, but Cozystack VM custom resources may still require
-explicit cleanup after a reviewed `Delete VM` pull request is merged. Other
-persistent resource apps, such as databases and buckets, should keep
-`prune: false` unless deletion has been explicitly planned.
+Do not manage the same Kubernetes object from both Flux and Argo CD. Persistent
+resources, especially VM disks and database PVCs, should have explicit deletion
+runbooks before pruning is enabled.
 
 ## Layout
 
@@ -43,7 +41,6 @@ These live files are intentionally not committed:
 - `/home/kanadome/my-cozystack/kubeconfig`
 - `/home/kanadome/my-cozystack/talosconfig`
 - `/home/kanadome/my-cozystack/talosconfig.encrypted`
-- `/home/kanadome/my-cozystack/talm.key`
 - `/home/kanadome/my-cozystack/.tailscale-oauth.env`
 - `/home/kanadome/.config/sops/age/keys.txt`
 

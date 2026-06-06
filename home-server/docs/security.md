@@ -1,49 +1,23 @@
-# Security Notes
+# Security
 
-## Do Not Commit
+## Secrets
 
-The following files contain sensitive material:
+- Store Kubernetes Secrets as SOPS-encrypted manifests.
+- Keep Talos PKI, kubeconfigs, API tokens, and age private keys out of Git.
+- Do not paste raw secrets into runbooks or PR descriptions.
 
-- `secrets.yaml`
-- `secrets.encrypted.yaml`
-- `talm.key`
-- `talosconfig`
-- `talosconfig.encrypted`
-- `kubeconfig`
-- `.tailscale-oauth.env`
+## Exposure Policy
 
-The repository `.gitignore` excludes them.
+- Public apps use `*.kanadome.com`.
+- Private apps use `*.internal.kanadome.com`.
+- Private apps should be reachable only through Tailscale.
+- Public routes should be reviewed before merge.
 
-## Tokens
-
-Dashboard API tokens are Kubernetes service account tokens. Retrieve them only when needed:
-
-```bash
-kubectl get secret -n tenant-root tenant-root \
-  -o jsonpath='{.data.token}' | base64 -d
-```
-
-Rotate tokens if they are pasted into an unsafe place.
-
-## External Exposure
-
-The dashboard is currently exposed on the LAN through MetalLB:
+## Local Sensitive Files
 
 ```text
-192.168.11.240
+/home/kanadome/my-cozystack/.local/plain-talos-rebuild/
+/home/kanadome/my-cozystack/kubeconfig
+/home/kanadome/my-cozystack/talosconfig
+/home/kanadome/.config/sops/age/keys.txt
 ```
-
-This should be treated as LAN-accessible admin surface. Do not port-forward it from the router without adding a deliberate authentication and access policy.
-
-## Private Traefik Access
-
-Admin services are exposed inside the tailnet through Traefik:
-
-```text
-https://*.internal.kanadome.com/
-```
-
-These are not public internet endpoints. Access requires a device that is
-logged into the tailnet and allowed by the Tailscale ACL policy.
-
-Operator credentials are stored locally in `.tailscale-oauth.env` and must not be committed. If an OAuth client secret or auth key is pasted into chat, logs, or another unsafe place, revoke it in the Tailscale admin console and create a replacement.

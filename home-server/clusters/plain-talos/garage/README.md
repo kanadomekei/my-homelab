@@ -1,7 +1,6 @@
 # Plain Talos Garage Overlay
 
-This overlay adapts the current Garage GitOps base for the future plain
-Kubernetes cluster.
+This overlay adapts the Garage GitOps base for the plain Kubernetes cluster.
 
 It is not included by `../kustomization.yaml` yet. Include it only after:
 
@@ -10,9 +9,8 @@ It is not included by `../kustomization.yaml` yet. Include it only after:
 3. The public `garage.kanadome.com` entry is still wanted, or the IngressRoute
    is replaced with an internal-only route.
 
-The current base is already ordinary Kubernetes/Helm, but its active values use
-the current LINSTOR-backed `replicated` StorageClass. This overlay replaces
-that values ConfigMap with Ceph-backed values.
+The base is ordinary Kubernetes/Helm. This overlay keeps Garage on Ceph-backed
+storage when Garage is temporarily needed.
 
 Render without applying:
 

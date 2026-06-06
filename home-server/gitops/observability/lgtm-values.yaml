@@ -1,5 +1,5 @@
 global:
-  clusterDomain: cozy.local
+  clusterDomain: cluster.local
 
 grafana:
   enabled: true
@@ -20,7 +20,7 @@ grafana:
     beyla: lgtm-grafana-dashboard-beyla
   persistence:
     enabled: true
-    storageClassName: replicated
+    storageClassName: ceph-block
     size: 5Gi
   resources:
     requests:
@@ -39,7 +39,7 @@ loki:
       claims:
         - name: data
           size: 10Gi
-          storageClass: replicated
+          storageClass: ceph-block
     resources:
       requests:
         cpu: 50m
@@ -136,7 +136,7 @@ mimir:
   minio:
     enabled: true
     persistence:
-      storageClass: replicated
+      storageClass: ceph-block
       size: 20Gi
     resources:
       requests:
@@ -206,13 +206,13 @@ mimir:
 tempo:
   enabled: true
   global:
-    storageClass: replicated
+    storageClass: ceph-block
   ingester:
     replicas: 1
     persistence:
       enabled: true
       size: 10Gi
-      storageClass: replicated
+      storageClass: ceph-block
     resources:
       requests:
         cpu: 50m

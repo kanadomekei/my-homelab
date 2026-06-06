@@ -1,51 +1,39 @@
 # Access
 
-Internal service URLs are routed through Traefik and are reachable only from
-devices connected to the tailnet.
+## Public
 
-Cloudflare DNS has a DNS-only wildcard record:
+Public applications should use:
 
 ```text
-*.internal.kanadome.com -> 100.102.131.96
+https://<name>.kanadome.com
 ```
 
-Do not commit retrieved passwords or tokens to Git.
+Traffic path:
 
-## URLs
-
-| Service | URL | Login |
-| --- | --- | --- |
-| Argo CD | `https://argocd.internal.kanadome.com` | `admin` |
-| LGTM Grafana | `https://lgtm-grafana.internal.kanadome.com` | `admin` |
-| Cozystack Dashboard | `https://dashboard.internal.kanadome.com` | token |
-| Kite | `https://kite.internal.kanadome.com` | app user |
-| Traefik Dashboard | `https://traefik.internal.kanadome.com/dashboard/` | none |
-
-## Credentials
-
-Argo CD initial admin password:
-
-```bash
-kubectl get secret -n argocd argocd-initial-admin-secret \
-  -o jsonpath='{.data.password}' | base64 -d; echo
+```text
+Cloudflare -> Cloudflare Tunnel -> Traefik -> Service
 ```
 
-LGTM Grafana admin password:
+## Private
 
-```bash
-kubectl get secret -n observability lgtm-grafana \
-  -o jsonpath='{.data.admin-password}' | base64 -d; echo
+Private applications should use:
+
+```text
+https://<name>.internal.kanadome.com
 ```
 
-Cozystack Dashboard token:
+Traffic path:
 
-```bash
-kubectl get secret -n tenant-root tenant-root \
-  -o jsonpath='{.data.token}' | base64 -d; echo
+```text
+Tailscale -> Traefik -> Service
 ```
 
-Kite users are managed by Kite itself. Initial user setup is done from the
-landing page. If the password is lost, reset the Kite application user.
+## Current Internal URLs
 
-Traefik Dashboard is currently protected only by tailnet access and has no
-application-level authentication.
+Keep this list current as services are reintroduced:
+
+| Service | URL |
+| --- | --- |
+| Argo CD | `https://argocd.internal.kanadome.com` |
+| Kite | `https://kite.internal.kanadome.com` |
+| LGTM Grafana | `https://lgtm-grafana.internal.kanadome.com` |

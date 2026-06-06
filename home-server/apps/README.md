@@ -2,9 +2,7 @@
 
 Application resources live here and are managed by Argo CD.
 
-New manifests should use ordinary Kubernetes APIs where possible. Do not add new
-Cozystack-specific app APIs here unless there is no practical Kubernetes-native
-alternative.
+New manifests should use ordinary Kubernetes APIs where possible.
 
 - `vm/`: direct KubeVirt VM manifests and VM cleanup helpers.
 - `databases/`: database application resources.

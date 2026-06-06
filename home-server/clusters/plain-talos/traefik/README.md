@@ -1,7 +1,6 @@
 # Plain Talos Traefik Overlay
 
-This overlay adapts the current Traefik GitOps base for the future plain
-Kubernetes cluster.
+This overlay adapts the Traefik GitOps base for the plain Kubernetes cluster.
 
 It is not included by `../kustomization.yaml` yet. Include it only after the
 replacement-cluster secret plan is ready, because the Traefik chart values refer
@@ -11,8 +10,7 @@ to:
 traefik/traefik-cloudflare-api-token
 ```
 
-The active current-cluster Traefik values use the LINSTOR-backed `replicated`
-StorageClass for ACME persistence. This overlay replaces that with `ceph-block`.
+ACME persistence should use the Ceph-backed `ceph-block` StorageClass.
 
 Render without applying:
 

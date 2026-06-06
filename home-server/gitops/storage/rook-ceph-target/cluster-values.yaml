@@ -1,9 +1,9 @@
-# Rook/Ceph target values for the future plain Talos cluster.
-#
-# This is not the current LINSTOR-backed PoC. It expects real OSD devices or
-# partitions and must be edited before unsuspending the cluster HelmRelease.
+# Rook/Ceph target values for the plain Talos cluster.
 
 operatorNamespace: rook-ceph
+
+toolbox:
+  enabled: true
 
 cephImage:
   repository: quay.io/ceph/ceph
@@ -24,20 +24,21 @@ cephClusterSpec:
   storage:
     useAllNodes: false
     useAllDevices: false
-    nodes: []
-    # Fill this after the replacement cluster storage devices are approved.
-    #
-    # Example:
-    # nodes:
-    #   - name: talos-aaaaa
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-1
-    #   - name: talos-bbbbb
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-2
-    #   - name: talos-ccccc
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-3
+    # Target decision:
+    # - each node has a 365 GB Talos RawVolume partition;
+    # - the partition is labeled r-osd-data;
+    # - avoid "ceph" in the GPT partition label because ceph-volume treats
+    #   such partitions as legacy ceph-disk devices.
+    nodes:
+      - name: talos-70c40
+        devices:
+          - name: /dev/disk/by-partlabel/r-osd-data
+      - name: talos-1bf2c
+        devices:
+          - name: /dev/disk/by-partlabel/r-osd-data
+      - name: talos-e39bb
+        devices:
+          - name: /dev/disk/by-partlabel/r-osd-data
 
 cephBlockPools:
   - name: ceph-blockpool

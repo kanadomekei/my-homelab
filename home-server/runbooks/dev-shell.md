@@ -17,7 +17,7 @@ disabled`, enable flakes:
 ```bash
 sudo mkdir -p /etc/nix/nix.conf.d
 printf 'experimental-features = nix-command flakes\n' | \
-  sudo tee /etc/nix/nix.conf.d/home-cozystack.conf
+  sudo tee /etc/nix/nix.conf.d/home-platform.conf
 sudo systemctl restart nix-daemon
 ```
 

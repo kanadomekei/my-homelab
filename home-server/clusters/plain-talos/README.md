@@ -1,10 +1,6 @@
 # Plain Talos Cluster Overlay
 
-This is the future replacement-cluster overlay for the Cozystack retirement
-track.
-
-It is not referenced by the current cluster root. Do not apply it to the
-existing Cozystack cluster.
+This overlay is the plain Talos/Kubernetes target shape for `home-cloud`.
 
 ## Includes
 
@@ -22,8 +18,8 @@ existing Cozystack cluster.
 | `../../gitops/storage/rook-ceph-target` | Rook/Ceph target manifests with suspended HelmReleases |
 | `../../gitops/virtualization/kubevirt-cdi-self-managed` | Self-managed KubeVirt/CDI baseline with CDI scratch on `ceph-block` |
 
-Current app, ingress, Garage, backup, and observability manifests will be added
-after each one is checked for cluster-domain, namespace, secret, and
+Current app, ingress, backup, and observability manifests should be added here
+only after each one is checked for cluster-domain, namespace, secret, and
 StorageClass portability.
 
 Traefik is now included with the existing SOPS-managed Cloudflare API token
@@ -38,6 +34,6 @@ Render and scan this overlay without applying it:
 home-server/scripts/validate-plain-cluster-bootstrap.sh
 ```
 
-The validation intentionally fails if rendered manifests contain direct
-references to legacy platform assumptions such as Cozystack app APIs,
-`tenant-root`, `svc.cozy.local`, or LINSTOR CSI.
+The validation should reject product-specific app CRDs, shared tenant
+namespaces for new workloads, hardcoded cluster DNS suffixes, and non-target
+storage classes.

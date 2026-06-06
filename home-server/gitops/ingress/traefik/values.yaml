@@ -52,7 +52,7 @@ metrics:
 
 persistence:
   enabled: true
-  storageClass: replicated
+  storageClass: ceph-block
   size: 128Mi
   path: /data
 

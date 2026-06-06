@@ -1,0 +1,29 @@
+#!ipxe
+
+set base http://192.168.11.9:8080
+
+menu Plain Talos Ceph-ready destructive install
+item install-70c40 Install talos-70c40 control-plane 192.168.11.10
+item install-1bf2c Install talos-1bf2c worker 192.168.11.3
+item install-e39bb Install talos-e39bb worker 192.168.11.11
+item shell Drop to iPXE shell
+choose --timeout 30000 --default shell target || goto shell
+goto ${target}
+
+:install-70c40
+kernel ${base}/vmlinuz-amd64 initrd=initramfs-amd64.xz talos.platform=metal talos.config=${base}/talos-70c40-controlplane.yaml slab_nomerge pti=on
+initrd ${base}/initramfs-amd64.xz
+boot
+
+:install-1bf2c
+kernel ${base}/vmlinuz-amd64 initrd=initramfs-amd64.xz talos.platform=metal talos.config=${base}/talos-1bf2c-worker.yaml slab_nomerge pti=on
+initrd ${base}/initramfs-amd64.xz
+boot
+
+:install-e39bb
+kernel ${base}/vmlinuz-amd64 initrd=initramfs-amd64.xz talos.platform=metal talos.config=${base}/talos-e39bb-worker.yaml slab_nomerge pti=on
+initrd ${base}/initramfs-amd64.xz
+boot
+
+:shell
+shell

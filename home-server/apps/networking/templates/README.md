@@ -71,8 +71,7 @@ Copy the template to the app directory and rename it to show intent:
 <app>-private-ingressroute.yaml
 ```
 
-New private app routes should also use the `apps` namespace. Keep `tenant-root`
-only for existing Cozystack-owned resources that have not been migrated yet.
+New private app routes should also use the `apps` namespace.
 
 Review checklist:
 

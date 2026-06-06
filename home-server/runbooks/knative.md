@@ -77,7 +77,7 @@ test.
 Watch the autoscaler:
 
 ```bash
-kubectl get podautoscaler,revision,pods -n tenant-root -w
+kubectl get podautoscaler,revision,pods -n apps -w
 ```
 
 For a visible small-cluster test, use a service that waits about one second per

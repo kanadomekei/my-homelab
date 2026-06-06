@@ -59,7 +59,7 @@ inputs:
   storage_class:
     description: DataVolume StorageClass.
     required: true
-    default: replicated
+    default: ceph-block
   tailscale_hostname:
     description: Tailscale hostname.
     required: false

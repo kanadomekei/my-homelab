@@ -22,10 +22,10 @@ deployment:
 persistence:
   enabled: true
   meta:
-    storageClass: replicated
+    storageClass: ceph-block
     size: 1Gi
   data:
-    storageClass: replicated
+    storageClass: ceph-block
     size: 10Gi
 
 service:

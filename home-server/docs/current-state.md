@@ -67,6 +67,7 @@ Checked on 2026-06-07.
 - Knative Serving: `v1.22.1`
 - Knative net-kourier: `v1.22.1`
 - Default Knative ingress class: `kourier.ingress.networking.knative.dev`
+- Default Knative route domain: `knative.kanadome.com`
 - Kourier gateway service type: `ClusterIP`
 
 ## Virtualization

@@ -52,7 +52,7 @@ Vault uses manual unseal.
 Knative Serving provides serverless application primitives. Kourier is the
 default Knative ingress implementation and is kept internal as a `ClusterIP`
 Service. Public access should be added through Cloudflare Tunnel when a Knative
-domain is needed.
+domain is needed. Knative routes use `knative.kanadome.com` by default.
 
 ## Virtualization
 

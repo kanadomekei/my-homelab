@@ -75,6 +75,7 @@ Expected:
 kubectl -n knative-serving get pods
 kubectl -n kourier-system get pods,svc
 kubectl -n knative-serving get cm config-network -o jsonpath='{.data.ingress-class}{"\n"}'
+kubectl -n knative-serving get cm config-domain -o jsonpath='{.data.knative\.kanadome\.com}{"\n"}'
 flux -n flux-system get kustomizations knative-serving-crds knative-serving-core knative-kourier
 ```
 
@@ -83,6 +84,7 @@ Expected:
 - all Knative Serving and Kourier Pods are ready;
 - `Service/kourier` is `ClusterIP`;
 - the default ingress class is `kourier.ingress.networking.knative.dev`;
+- `knative.kanadome.com` is present in `config-domain`;
 - all Knative Flux Kustomizations are `Ready=True`.
 
 ## Public Endpoint Health

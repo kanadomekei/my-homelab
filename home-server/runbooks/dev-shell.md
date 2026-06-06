@@ -1,7 +1,7 @@
 # Development Shell
 
 This repository uses a Nix flake to provide the CLIs needed for day-to-day
-GitOps, cluster operations, secret editing, and Kairos image work.
+GitOps, cluster operations, and secret editing.
 
 ## Enter The Shell
 
@@ -74,7 +74,7 @@ sops
 age
 ```
 
-Kairos image build and object storage:
+Image and object-storage tools:
 
 ```text
 docker client
@@ -107,19 +107,6 @@ SOPS_AGE_KEY_FILE=$HOME/.config/sops/age/keys.txt
 ```
 
 These files remain local secrets and must not be committed.
-
-## Docker Note
-
-The Nix shell installs the Docker client only. Kairos image builds still need a
-working Docker daemon on the host because AuroraBoot runs with:
-
-```text
-docker run --privileged ...
-```
-
-On Linux, make sure your user can access `/var/run/docker.sock`. On macOS, run
-Docker Desktop or another compatible Docker daemon before using the image build
-workflow locally.
 
 ## Update Tool Versions
 

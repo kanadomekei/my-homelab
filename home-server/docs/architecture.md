@@ -27,8 +27,7 @@ The cluster uses three physical nodes on `192.168.11.0/24`.
 Rook/Ceph is the storage foundation. `ceph-block` should be the default
 StorageClass for PVCs and VM disks.
 
-Object storage should come from Ceph RGW when needed. Garage is not part of the
-long-term target.
+Object storage should come from Ceph RGW when needed.
 
 ## Ingress
 
@@ -43,4 +42,4 @@ Use Traefik as the routing hub.
 
 - Flux: platform infrastructure and shared services
 - Argo CD: application resources
-- GitHub Actions: optional manifest generation through pull requests
+- GitHub Actions: repository automation through pull requests

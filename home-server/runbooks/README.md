@@ -10,12 +10,9 @@ otherwise.
   resource workflow rules.
 - `gitops.md`: Flux sync and ownership.
 - `argocd.md`: Argo CD access and app boundary.
-- `garage.md`: Garage object storage for Kairos images, internal-only import,
-  image promotion/pruning, and the K8s build PoC direction.
 - `secrets.md`: SOPS + age usage.
 - `knative.md`: Knative status and smoke test.
 - `lgtm-stack.md`: LGTM stack access and notes.
 - `beyla.md`: Beyla status and dashboard.
 - `kite.md`: Kite dashboard status and access.
-- `crossplane.md`: Crossplane status and providers.
 - `cloudflare-tunnel.md`: Public ingress through Cloudflare Tunnel and Traefik.

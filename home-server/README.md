@@ -7,7 +7,6 @@ Talos/Kubernetes cluster.
 
 - Current cluster summary: `docs/current-state.md`
 - Architecture details: `docs/architecture.md`
-- Next work items: `docs/roadmap.md`
 - Daily operations: `docs/operations.md`
 - Recovery/reinstall notes: `docs/recovery.md`
 - Runbook index: `runbooks/README.md`

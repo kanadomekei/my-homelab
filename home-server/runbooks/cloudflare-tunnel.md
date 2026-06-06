@@ -18,15 +18,7 @@ Cloudflare is not the default transport for these paths:
 
 ```text
 private app:       xxx.internal.kanadome.com -> Tailscale -> Traefik
-Kairos image import:
-  vm namespace DataVolume
-    -> http://garage.garage:3900/kairos-images/...
-    -> Garage S3
 ```
-
-`https://garage.kanadome.com` may remain available for human/off-cluster
-inspection of Garage with credentials, but Kairos VM lifecycle should not depend
-on Cloudflare Tunnel availability.
 
 ## Public Flow
 

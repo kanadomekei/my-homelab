@@ -64,6 +64,9 @@ kubectl
 kustomize
 helm
 talosctl
+flux
+cloudflared
+wrangler
 ```
 
 Extra cluster tools are included when available in the selected `nixpkgs`:
@@ -80,9 +83,12 @@ stern
 The shell automatically sets these when the files exist:
 
 ```text
-KUBECONFIG=$PWD/kubeconfig
-TALOSCONFIG=$PWD/talosconfig
+KUBECONFIG=$PWD/.local/plain-talos-rebuild/kube/kubeconfig
+TALOSCONFIG=$PWD/.local/plain-talos-rebuild/talosconfig
 ```
+
+If those rebuild-local files are absent, the shell falls back to
+`$PWD/kubeconfig` and `$PWD/talosconfig`.
 
 These files remain local secrets and must not be committed.
 
@@ -99,4 +105,36 @@ Then test:
 ```bash
 nix develop -c kubectl version --client
 nix develop -c talosctl version --client
+nix develop -c flux --version
+nix develop -c cloudflared --version
+nix develop -c wrangler --version
 ```
+
+## Cloudflare CLI Access
+
+Use `wrangler` for Cloudflare API checks and `cloudflared` for Tunnel
+operations.
+
+Interactive login:
+
+```bash
+nix develop -c wrangler login
+nix develop -c wrangler whoami
+```
+
+Token-based login for automation:
+
+```bash
+export CLOUDFLARE_API_TOKEN=...
+nix develop -c wrangler whoami
+```
+
+For `kanadome.com`, the token should be scoped narrowly. Start with:
+
+```text
+Zone:Read
+DNS:Edit
+Cloudflare Tunnel:Edit
+```
+
+Add broader permissions only when a concrete workflow requires them.

@@ -60,6 +60,13 @@
             talosctl
           ];
 
+          cloudflareTools =
+            optionalPackage "cloudflared"
+            ++ optionalPackage "wrangler";
+
+          gitopsTools =
+            optionalPackage "fluxcd";
+
           ciTools = [
             pkgs.gh
             pkgs.shellcheck
@@ -79,17 +86,23 @@
             packages =
               baseTools
               ++ kubernetesTools
+              ++ cloudflareTools
+              ++ gitopsTools
               ++ ciTools
               ++ optionalClusterTools;
 
             shellHook = ''
               export PATH="$PWD/home-server/scripts:$PATH"
 
-              if [ -f "$PWD/kubeconfig" ]; then
+              if [ -f "$PWD/.local/plain-talos-rebuild/kube/kubeconfig" ]; then
+                export KUBECONFIG="$PWD/.local/plain-talos-rebuild/kube/kubeconfig"
+              elif [ -f "$PWD/kubeconfig" ]; then
                 export KUBECONFIG="$PWD/kubeconfig"
               fi
 
-              if [ -f "$PWD/talosconfig" ]; then
+              if [ -f "$PWD/.local/plain-talos-rebuild/talosconfig" ]; then
+                export TALOSCONFIG="$PWD/.local/plain-talos-rebuild/talosconfig"
+              elif [ -f "$PWD/talosconfig" ]; then
                 export TALOSCONFIG="$PWD/talosconfig"
               fi
 
@@ -101,6 +114,8 @@
               echo "  kubectl get nodes"
               echo "  kubectl -n rook-ceph get cephcluster"
               echo "  talosctl --nodes 192.168.11.10 version"
+              echo "  flux check --pre"
+              echo "  wrangler whoami"
             '';
           };
         });

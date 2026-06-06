@@ -1,9 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: argocd-apps-smoke-test
-  namespace: apps
-data:
-  status: enabled
-  managed-by: argocd
-  application: platform-apps-networking

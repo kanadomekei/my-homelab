@@ -50,13 +50,6 @@ for pattern in "${forbidden[@]}"; do
 done
 
 echo
-if grep -Eq 'scratchSpaceStorageClass: ceph-block' "$rendered"; then
-  echo "[PASS] CDI scratchSpaceStorageClass is ceph-block"
-else
-  echo "[FAIL] CDI scratchSpaceStorageClass is not rendered as ceph-block"
-  failed=true
-fi
-
 if grep -Eq 'name: ceph-block' "$rendered"; then
   echo "[PASS] ceph-block target value is rendered"
 else

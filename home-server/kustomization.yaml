@@ -2,20 +2,4 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - gitops/platform
-  - gitops/ingress
-  - secrets/cloudflared
-  - secrets/traefik
-  - gitops/argocd
-  - gitops/observability
-  - secrets/kite
-  - gitops/kite
-  - gitops/crossplane
-  - secrets/velero
-  - gitops/backup
   - gitops/storage
-  - gitops/knative
-  - gitops/garage
-  - secrets/garage
-  - gitops/actions-runner
-  - secrets/actions-runner

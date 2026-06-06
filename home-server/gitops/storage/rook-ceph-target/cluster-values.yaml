@@ -18,7 +18,8 @@ cephClusterSpec:
     count: 2
     allowMultiplePerNode: false
   dashboard:
-    enabled: false
+    enabled: true
+    ssl: false
   crashCollector:
     disable: false
   storage:

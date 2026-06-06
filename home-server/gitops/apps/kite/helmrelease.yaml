@@ -22,7 +22,7 @@ spec:
     remediation:
       retries: 3
   values:
-    host: https://kite.home-lab.kanadome.com
+    host: https://kite.kanadome.com
     anonymousUserEnabled: false
     deploymentStrategy:
       type: Recreate

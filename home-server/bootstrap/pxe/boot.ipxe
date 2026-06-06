@@ -5,6 +5,7 @@ set base http://192.168.11.9:8080
 menu Plain Talos destructive install
 item maintenance Test Talos maintenance mode, no install
 item maintenance-legacy Test Talos maintenance mode, legacy args
+item wipe-state Wipe Talos STATE/EPHEMERAL, then reboot
 item talos-70c40 Install talos-70c40 control-plane 192.168.11.10
 item talos-1bf2c Install talos-1bf2c worker 192.168.11.3
 item talos-e39bb Install talos-e39bb worker 192.168.11.11
@@ -34,6 +35,11 @@ boot
 
 :maintenance-legacy
 kernel ${base}/kernel-amd64 init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal
+initrd ${base}/initramfs-metal-amd64.xz
+boot
+
+:wipe-state
+kernel ${base}/kernel-amd64 talos.platform=metal slab_nomerge pti=on talos.experimental.wipe=system:EPHEMERAL,STATE
 initrd ${base}/initramfs-metal-amd64.xz
 boot
 

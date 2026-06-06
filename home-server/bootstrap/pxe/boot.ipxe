@@ -1,0 +1,33 @@
+#!ipxe
+
+set base http://192.168.11.9:8080
+
+iseq ${net0/mac} 1c:83:41:29:9b:e1 && goto talos-70c40 ||
+iseq ${net0/mac} 84:47:09:66:b8:f8 && goto talos-1bf2c ||
+iseq ${net0/mac} 84:47:09:66:b4:eb && goto talos-e39bb ||
+
+menu Plain Talos destructive install
+item talos-70c40 Install talos-70c40 control-plane 192.168.11.10
+item talos-1bf2c Install talos-1bf2c worker 192.168.11.3
+item talos-e39bb Install talos-e39bb worker 192.168.11.11
+item shell Drop to iPXE shell
+choose --timeout 30000 --default shell target || goto shell
+goto ${target}
+
+:talos-70c40
+kernel ${base}/kernel-amd64 init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-70c40-controlplane.yaml
+initrd ${base}/initramfs-metal-amd64.xz
+boot
+
+:talos-1bf2c
+kernel ${base}/kernel-amd64 init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-1bf2c-worker.yaml
+initrd ${base}/initramfs-metal-amd64.xz
+boot
+
+:talos-e39bb
+kernel ${base}/kernel-amd64 init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-e39bb-worker.yaml
+initrd ${base}/initramfs-metal-amd64.xz
+boot
+
+:shell
+shell

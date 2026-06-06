@@ -1,0 +1,81 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cdi-operator
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./home-server/gitops/virtualization/cdi/operator
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cdi-instance
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-operator
+  interval: 30m
+  path: ./home-server/gitops/virtualization/cdi/instance
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 10m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-operator
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./home-server/gitops/virtualization/kubevirt/operator
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-instance
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: kubevirt-operator
+  interval: 30m
+  path: ./home-server/gitops/virtualization/kubevirt/instance
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 10m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-manager
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./home-server/gitops/virtualization/kubevirt-manager
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  timeout: 5m
+  wait: true

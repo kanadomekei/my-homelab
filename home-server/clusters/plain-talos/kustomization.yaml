@@ -10,3 +10,4 @@ resources:
   - ../../gitops/security/external-secrets
   - ../../gitops/security/vault
   - ../../gitops/storage/rook-ceph-target
+  - ../../gitops/virtualization

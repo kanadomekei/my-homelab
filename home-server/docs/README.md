@@ -5,6 +5,7 @@
 - `operations.md`: Common health checks and day-to-day commands.
 - `recovery.md`: PXE, Talos reinstall, and wipe-risk notes.
 - `security.md`: Secrets, tokens, and local sensitive files.
+- `virtualization.md`: KubeVirt, KubeVirt Manager, and Kata/Cloud Hypervisor notes.
 
 Run command-oriented procedures from `runbooks/`.
 Initial install and recovery inputs live in `../bootstrap/`.

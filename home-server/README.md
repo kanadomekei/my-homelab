@@ -1,7 +1,7 @@
 # Home Server
 
-This directory is the GitOps and documentation root for the `home-cloud` plain
-Talos/Kubernetes cluster.
+This directory contains documentation and bootstrap inputs for the `home-cloud`
+plain Talos/Kubernetes cluster.
 
 ## Start Here
 
@@ -10,28 +10,26 @@ Talos/Kubernetes cluster.
 - Daily operations: `docs/operations.md`
 - Recovery/reinstall notes: `docs/recovery.md`
 - Runbook index: `runbooks/README.md`
-- Branch and PR workflow: `runbooks/branch-pr-workflow.md`
-- Secret handling: `runbooks/secrets.md`
 - Development shell: `runbooks/dev-shell.md`
 
-## GitOps Boundary
+## Current Scope
 
-Flux owns cluster infrastructure and shared platform services from this
-directory. Argo CD owns tenant/application resources under `apps/`.
+This documentation intentionally covers only the current plain Kubernetes base:
 
-Do not manage the same Kubernetes object from both Flux and Argo CD. Persistent
-resources, especially VM disks and database PVCs, should have explicit deletion
-runbooks before pruning is enabled.
+- Talos Linux bootstrap and recovery;
+- Kubernetes core status checks;
+- Cilium networking;
+- Rook/Ceph storage.
+
+Documents for services that are not currently installed have been removed.
 
 ## Layout
 
-- `apps/`: Tenant/app resources managed by Argo CD.
 - `bootstrap/`: Initial install, reinstall, and recovery inputs.
-- `docs/`: Architecture, current state, roadmap, and policy notes.
-- `gitops/`: Flux and Argo CD control-plane resources.
+- `docs/`: Current state, architecture, operations, recovery, and security notes.
+- `gitops/storage/`: Rook/Ceph target manifests.
 - `runbooks/`: Task-oriented operational procedures.
 - `scripts/`: Local helper scripts.
-- `secrets/`: SOPS-encrypted Kubernetes Secrets decrypted by Flux.
 
 ## Sensitive Local Files
 
@@ -40,7 +38,6 @@ These live files are intentionally not committed:
 - `/home/kanadome/my-cozystack/kubeconfig`
 - `/home/kanadome/my-cozystack/talosconfig`
 - `/home/kanadome/my-cozystack/talosconfig.encrypted`
-- `/home/kanadome/my-cozystack/.tailscale-oauth.env`
 - `/home/kanadome/.config/sops/age/keys.txt`
 
 Do not paste API tokens, kubeconfig contents, or private keys into these docs.

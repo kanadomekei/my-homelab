@@ -10,10 +10,9 @@ Plain Talos Linux
   -> Kubernetes
   -> Cilium
   -> Rook/Ceph
-  -> Traefik
-  -> Tailscale / Cloudflare Tunnel
-  -> Flux / Argo CD
 ```
+
+This rebuild covers the base cluster only.
 
 ## Nodes
 
@@ -42,8 +41,6 @@ These files contain Talos PKI and must not be committed.
 5. Bootstrap the control plane.
 6. Install Cilium with kube-proxy retained.
 7. Install Rook/Ceph and confirm `ceph-block`.
-8. Bootstrap GitOps.
-9. Restore selected workloads intentionally.
 
 ## Current Rook/Ceph Status
 
@@ -58,7 +55,6 @@ Checked on 2026-06-06:
 - all PGs are `active+clean`;
 - `ceph-block` is available as the target StorageClass;
 - Cilium is installed with kube-proxy retained;
-- Hubble is intentionally not installed.
 
 ## Validation
 

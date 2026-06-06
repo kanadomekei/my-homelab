@@ -1,6 +1,5 @@
 # This file is a planning profile, not a Kubernetes or Talos API object.
-# It documents the future plain Talos cluster target so the migration can be
-# reviewed before any destructive reinstall.
+# It records the current plain Talos base-cluster shape.
 cluster:
   name: home-cloud
   endpoint: https://192.168.11.10:6443
@@ -18,17 +17,10 @@ talos:
   requiredCapabilities:
     - Kubernetes control plane
     - Cilium-compatible networking
-    - KubeVirt host virtualization support
     - Rook/Ceph privileged storage workloads
 
 networking:
   cni: cilium
-  ingress:
-    public: cloudflare-tunnel-to-traefik
-    private: tailscale-to-traefik
-  loadBalancer:
-    current: metallb-lan
-    target: explicit-vip-or-metallb
 
 storage:
   target: rook-ceph
@@ -45,34 +37,3 @@ storage:
   gates:
     - backup-and-restore-tested
     - physical-osd-target-approved
-
-virtualization:
-  vmWorkloads: direct-kubevirt
-  controlPlane: self-managed-kubevirt-cdi
-  dataImport:
-    storageClass: ceph-block
-    scratchSpaceStorageClass: ceph-block
-    imageStore: ceph-rgw-or-internal-http
-  namespaces:
-    controlPlane: kubevirt
-    workloads: vm
-
-objectStorage:
-  target: ceph-rgw
-  retired:
-    - garage
-  notes:
-    - Garage is intentionally not part of the plain Kubernetes target.
-    - Use Ceph RGW when S3-compatible object storage is required.
-    - Use internal HTTP only for narrowly scoped image distribution if RGW is not yet bootstrapped.
-
-gitops:
-  source: ssh://git@github.com/kanadomekei/my-cozystack.git
-  flux:
-    role: bootstrap-platform-components
-  argocd:
-    role: app-control-plane
-  avoid:
-    - product-specific-app-crds
-    - shared-tenant-namespaces-for-new-workloads
-    - hardcoded-cluster-dns-suffixes

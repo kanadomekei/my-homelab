@@ -7,10 +7,9 @@ Talos Linux
   -> Kubernetes
   -> Cilium
   -> Rook/Ceph
-  -> Traefik
-  -> Tailscale / Cloudflare Tunnel
-  -> Flux / Argo CD
 ```
+
+This document describes the currently installed plain Kubernetes base.
 
 ## Nodes
 
@@ -25,21 +24,6 @@ The cluster uses three physical nodes on `192.168.11.0/24`.
 ## Storage
 
 Rook/Ceph is the storage foundation. `ceph-block` should be the default
-StorageClass for PVCs and VM disks.
+StorageClass for PVCs.
 
 Object storage should come from Ceph RGW when needed.
-
-## Ingress
-
-Use Traefik as the routing hub.
-
-- Public apps: `*.kanadome.com`
-- Private apps: `*.internal.kanadome.com`
-- Public path: Cloudflare Tunnel -> Traefik
-- Private path: Tailscale -> Traefik
-
-## Ownership
-
-- Flux: platform infrastructure and shared services
-- Argo CD: application resources
-- GitHub Actions: repository automation through pull requests

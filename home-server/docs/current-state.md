@@ -20,9 +20,6 @@ Checked on 2026-06-06.
 
 - CNI: Cilium
 - kube-proxy: retained
-- Hubble: intentionally not installed
-- Public ingress target: Cloudflare Tunnel to Traefik
-- Private ingress target: Tailscale to Traefik
 
 ## Storage
 
@@ -32,9 +29,3 @@ Checked on 2026-06-06.
 - Ceph status: `HEALTH_OK`
 - OSDs: 3 up/in
 - PGs: `active+clean`
-
-## GitOps
-
-- Flux owns platform infrastructure under `home-server/gitops`.
-- Argo CD owns application resources under `home-server/apps`.
-- Avoid double ownership of the same Kubernetes object.

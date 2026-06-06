@@ -1,7 +1,7 @@
 # Development Shell
 
 This repository uses a Nix flake to provide the CLIs needed for day-to-day
-cluster operations and secret editing.
+plain Kubernetes cluster operations.
 
 ## Enter The Shell
 
@@ -66,20 +66,6 @@ helm
 talosctl
 ```
 
-Secrets:
-
-```text
-sops
-age
-```
-
-Image and storage inspection tools:
-
-```text
-docker client
-qemu-img
-```
-
 Extra cluster tools are included when available in the selected `nixpkgs`:
 
 ```text
@@ -96,7 +82,6 @@ The shell automatically sets these when the files exist:
 ```text
 KUBECONFIG=$PWD/kubeconfig
 TALOSCONFIG=$PWD/talosconfig
-SOPS_AGE_KEY_FILE=$HOME/.config/sops/age/keys.txt
 ```
 
 These files remain local secrets and must not be committed.
@@ -114,6 +99,4 @@ Then test:
 ```bash
 nix develop -c kubectl version --client
 nix develop -c talosctl version --client
-nix develop -c sops --version
-nix develop -c qemu-img --version
 ```

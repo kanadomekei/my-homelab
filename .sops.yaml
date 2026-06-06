@@ -1,4 +1,0 @@
-creation_rules:
-  - path_regex: home-server/secrets/.*\.enc\.ya?ml$
-    encrypted_regex: ^(data|stringData)$
-    age: age1kdkp9tmeuq8lcleudr0z2kuaypvh2srf0y35pakz5d6danxs2fysp3jpts

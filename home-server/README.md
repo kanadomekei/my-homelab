@@ -38,6 +38,5 @@ These live files are intentionally not committed:
 - `/home/kanadome/my-cozystack/kubeconfig`
 - `/home/kanadome/my-cozystack/talosconfig`
 - `/home/kanadome/my-cozystack/talosconfig.encrypted`
-- `/home/kanadome/.config/sops/age/keys.txt`
 
 Do not paste API tokens, kubeconfig contents, or private keys into these docs.

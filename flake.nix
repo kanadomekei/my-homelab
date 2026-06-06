@@ -1,5 +1,5 @@
 {
-  description = "Development shell for the my-cozystack home-server GitOps repository.";
+  description = "Development shell for the plain Talos/Kubernetes home-server repository.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -53,23 +53,11 @@
             zip
           ];
 
-          gitOpsTools = with pkgs; [
-            argocd
-            fluxcd
+          kubernetesTools = with pkgs; [
             kubectl
             kubernetes-helm
             kustomize
-          ];
-
-          secretTools = with pkgs; [
-            age
-            sops
-          ];
-
-          imageTools = with pkgs; [
-            awscli2
-            docker-client
-            qemu
+            talosctl
           ];
 
           ciTools = [
@@ -81,24 +69,16 @@
           ];
 
           optionalClusterTools =
-            optionalPackage "cloudflared"
-            ++ optionalPackage "kubectx"
+            optionalPackage "kubectx"
             ++ optionalPackage "kubectl-neat"
             ++ optionalPackage "kubeconform"
-            ++ optionalPackage "kubevirt"
-            ++ optionalPackage "stern"
-            ++ optionalPackage "tailscale"
-            ++ optionalPackage "talosctl"
-            ++ optionalPackage "velero"
-            ++ optionalPackage "virtctl";
+            ++ optionalPackage "stern";
         in
         {
           default = pkgs.mkShell {
             packages =
               baseTools
-              ++ gitOpsTools
-              ++ secretTools
-              ++ imageTools
+              ++ kubernetesTools
               ++ ciTools
               ++ optionalClusterTools;
 
@@ -113,20 +93,14 @@
                 export TALOSCONFIG="$PWD/talosconfig"
               fi
 
-              if [ -f "$HOME/.config/sops/age/keys.txt" ]; then
-                export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
-              fi
-
               echo "my-cozystack dev shell"
               echo "  KUBECONFIG=''${KUBECONFIG:-unset}"
               echo "  TALOSCONFIG=''${TALOSCONFIG:-unset}"
-              echo "  SOPS_AGE_KEY_FILE=''${SOPS_AGE_KEY_FILE:-unset}"
               echo
               echo "Common commands:"
               echo "  kubectl get nodes"
-              echo "  flux get kustomizations -A"
-              echo "  argocd app list"
-              echo "  gh workflow list"
+              echo "  kubectl -n rook-ceph get cephcluster"
+              echo "  talosctl --nodes 192.168.11.10 version"
             '';
           };
         });

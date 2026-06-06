@@ -96,6 +96,19 @@ Current Vault-backed Secrets:
 - `kite-system/kite-config` from `secret/data/kite/config`
 - `kite-system/kite-runtime` from `secret/data/kite/runtime`
 
+Secrets intentionally not backed by Vault:
+
+- Helm release state Secrets such as `sh.helm.release.v1.*`
+- Operator-generated Rook/Ceph Secrets
+- Cilium and Hubble generated CA/TLS Secrets
+- Pixie/Vizier generated cluster, deploy, and TLS Secrets
+- External Secrets webhook TLS Secret
+- Flux bootstrap Secret
+- Kubernetes bootstrap token Secrets
+
+Do not move controller-generated Secrets into Vault unless the owning controller supports that lifecycle.
+Do not move the Flux bootstrap Secret into Vault while Flux is responsible for installing Vault and External Secrets Operator, because that creates a bootstrap dependency loop.
+
 ## Local Sensitive Files
 
 ```text

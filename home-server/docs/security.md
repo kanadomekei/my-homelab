@@ -49,6 +49,22 @@ export VAULT_TOKEN="$(jq -r '.root_token' .local/vault-init.json)"
 kubectl -n vault exec vault-0 -- vault audit enable file file_path=/vault/audit/vault_audit.log
 ```
 
+Enable a KV v2 mount and Kubernetes auth for External Secrets Operator:
+
+```bash
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault secrets enable -path=secret kv-v2
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault auth enable kubernetes
+
+KUBE_HOST="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.server}')"
+KUBE_CA_CERT="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d)"
+TOKEN_REVIEWER_JWT="$(kubectl -n vault create token vault --duration=8760h)"
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault write auth/kubernetes/config \
+  token_reviewer_jwt="$TOKEN_REVIEWER_JWT" \
+  kubernetes_host="$KUBE_HOST" \
+  kubernetes_ca_cert="$KUBE_CA_CERT"
+```
+
 ## Local Sensitive Files
 
 ```text

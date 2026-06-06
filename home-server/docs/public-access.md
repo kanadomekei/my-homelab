@@ -9,10 +9,15 @@ hostname ingress rules are remote-managed in Cloudflare.
 | Hostname | Origin service |
 | --- | --- |
 | `kite.kanadome.com` | `http://kite.kite-system.svc.cluster.local:8080` |
-| `kite.home-lab.kanadome.com` | `http://kite.kite-system.svc.cluster.local:8080` |
 | `hubble.kanadome.com` | `http://hubble-ui.kube-system.svc.cluster.local:80` |
 | `ceph.kanadome.com` | `http://rook-ceph-mgr-dashboard.rook-ceph.svc.cluster.local:7000` |
 | `kubevirt-manager.kanadome.com` | `http://kubevirt-manager.kubevirt-manager.svc.cluster.local:8080` |
+
+The tunnel also has a rule for `kite.home-lab.kanadome.com`, but DNS is not
+currently configured for that hostname.
+
+The fallback route is `http_status:404`. There is no Traefik fallback route in
+the current tunnel configuration.
 
 ## Management Boundary
 
@@ -35,8 +40,8 @@ nix develop -c wrangler whoami
 nix develop -c wrangler tunnel list
 ```
 
-The tunnel may still contain legacy fallback hostnames. Confirm the remote
-configuration before deleting fallback rules, especially wildcard routes.
+Confirm the remote configuration before changing fallback rules, especially
+wildcard routes.
 
 ## Health Check
 
@@ -50,3 +55,5 @@ do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"
 done
 ```
+
+Expected: `200` for every listed URL.

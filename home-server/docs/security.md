@@ -66,7 +66,32 @@ kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault write auth
   token_reviewer_jwt="$TOKEN_REVIEWER_JWT" \
   kubernetes_host="$KUBE_HOST" \
   kubernetes_ca_cert="$KUBE_CA_CERT"
+
+kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault policy write external-secrets - <<'POLICY'
+path "secret/data/*" {
+  capabilities = ["read"]
+}
+
+path "secret/metadata/*" {
+  capabilities = ["read", "list"]
+}
+POLICY
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault write auth/kubernetes/role/external-secrets \
+  bound_service_account_names=external-secrets \
+  bound_service_account_namespaces=external-secrets \
+  policies=external-secrets \
+  ttl=24h
 ```
+
+## External Secrets
+
+External Secrets Operator reads from the `vault` `ClusterSecretStore`.
+Application manifests should reference ordinary Kubernetes Secrets, while `ExternalSecret` resources define how those Secrets are materialized from Vault.
+
+Current Vault-backed Secrets:
+
+- `pl/pixie-deploy-key` from `secret/data/pixie/deploy-key`
 
 ## Local Sensitive Files
 

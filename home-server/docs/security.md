@@ -4,11 +4,56 @@
 
 - Keep Talos PKI, kubeconfigs, and API tokens out of Git.
 - Do not paste raw secrets into runbooks or PR descriptions.
+- Manage long-lived application and integration secrets in Vault.
+- Keep Vault root tokens, unseal keys, and recovery keys out of Git and chat logs.
+- Use External Secrets Operator to materialize Kubernetes Secrets from Vault when an app still expects native Kubernetes Secret objects.
+
+## Vault
+
+Vault is deployed by Flux into the `vault` namespace with integrated Raft storage on `ceph-block`.
+The Vault UI service is ClusterIP-only by default.
+Do not expose it publicly unless Cloudflare Access and Vault policies are configured first.
+
+Initial setup is intentionally manual because it creates root and unseal material.
+Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
+
+```bash
+export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
+
+kubectl -n vault exec vault-0 -- vault operator init -format=json > .local/vault-init.json
+chmod 0600 .local/vault-init.json
+
+jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
+jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
+jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
+```
+
+After `vault-0` is unsealed, join and unseal the other Raft members:
+
+```bash
+kubectl -n vault exec vault-1 -- vault operator raft join http://vault-0.vault-internal:8200
+jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
+jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
+jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
+
+kubectl -n vault exec vault-2 -- vault operator raft join http://vault-0.vault-internal:8200
+jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
+jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
+jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
+```
+
+Enable audit logging after login:
+
+```bash
+export VAULT_TOKEN="$(jq -r '.root_token' .local/vault-init.json)"
+kubectl -n vault exec vault-0 -- vault audit enable file file_path=/vault/audit/vault_audit.log
+```
 
 ## Local Sensitive Files
 
 ```text
 /home/kanadome/my-cozystack/.local/plain-talos-rebuild/
+/home/kanadome/my-cozystack/.local/vault-init.json
 /home/kanadome/my-cozystack/kubeconfig
 /home/kanadome/my-cozystack/talosconfig
 ```

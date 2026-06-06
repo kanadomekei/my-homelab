@@ -6,4 +6,6 @@ resources:
   - ../../gitops/apps/kite
   - ../../gitops/network/cloudflare-tunnel
   - ../../gitops/observability/pixie
+  - ../../gitops/security/external-secrets
+  - ../../gitops/security/vault
   - ../../gitops/storage/rook-ceph-target

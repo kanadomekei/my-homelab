@@ -45,6 +45,19 @@ customization:
       - siderolabs/kata-containers
 ```
 
+The schematic is tracked at `../bootstrap/plain-talos/kata-containers-schematic.yaml`.
+The Image Factory schematic ID is:
+
+```text
+3da7f440f279f4814fa73bdf83c84710a8e93c40a4a3cbba4d969f14afb96298
+```
+
+The Talos `v1.12.6` installer image for this cluster is:
+
+```text
+factory.talos.dev/metal-installer/3da7f440f279f4814fa73bdf83c84710a8e93c40a4a3cbba4d969f14afb96298:v1.12.6
+```
+
 Then roll the Talos nodes one at a time with the generated installer image, verifying after each node:
 
 ```bash
@@ -53,4 +66,4 @@ talosctl -n <node-ip> ls /dev/kvm
 kubectl get nodes
 ```
 
-Only after the extension is present should a Kubernetes `RuntimeClass` for Kata be added.
+The Kubernetes `RuntimeClass/kata` is managed by GitOps, but workloads using `runtimeClassName: kata` will only run after the Talos extension is installed on the target node.

@@ -16,17 +16,17 @@ goto ${target}
 
 :talos-70c40
 kernel ${base}/kernel-amd64 initrd=initramfs-metal-amd64.xz init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-70c40-controlplane.yaml
-initrd ${base}/initramfs-metal-amd64.xz
+initrd ${base}/initramfs-metal-amd64.xz initramfs-metal-amd64.xz
 boot
 
 :talos-1bf2c
 kernel ${base}/kernel-amd64 initrd=initramfs-metal-amd64.xz init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-1bf2c-worker.yaml
-initrd ${base}/initramfs-metal-amd64.xz
+initrd ${base}/initramfs-metal-amd64.xz initramfs-metal-amd64.xz
 boot
 
 :talos-e39bb
 kernel ${base}/kernel-amd64 initrd=initramfs-metal-amd64.xz init_on_alloc=1 slab_nomerge pti=on console=tty0 printk.devkmsg=on talos.platform=metal talos.config=${base}/talos-e39bb-worker.yaml
-initrd ${base}/initramfs-metal-amd64.xz
+initrd ${base}/initramfs-metal-amd64.xz initramfs-metal-amd64.xz
 boot
 
 :shell

@@ -23,7 +23,6 @@ Plain Talos Linux
   -> KubeVirt/CDI self-managed
   -> Traefik
   -> Tailscale
-  -> Garage
   -> Argo CD / Flux with explicit boundaries
 ```
 
@@ -37,7 +36,7 @@ Plain Talos Linux
 | Storage device | `r-linstor-data` ZFS partition | Dedicated Ceph OSD partition or disk |
 | VM control plane | Cozystack-managed KubeVirt/CDI | Self-managed KubeVirt/CDI |
 | VM workloads | Direct KubeVirt manifests | Direct KubeVirt manifests |
-| App namespace | Mixed, including `tenant-root` | Dedicated namespaces such as `apps`, `garage`, `observability`, `vm` |
+| App namespace | Mixed, including `tenant-root` | Dedicated namespaces such as `apps`, `observability`, `vm` |
 | GitOps bootstrap | Cozystack Flux plus Argo CD apps | Explicit Flux/Argo CD split |
 
 ## Rebuild Gate
@@ -45,7 +44,7 @@ Plain Talos Linux
 Do not rebuild the current nodes until all gates pass:
 
 1. Velero restore tests cover critical namespaces and PVC data.
-2. Garage image artifacts are recoverable.
+2. Required image artifacts are recoverable from Ceph RGW or another temporary source.
 3. Rook/Ceph has been validated on disposable storage or a separate cluster.
 4. The Ceph OSD target is chosen and explicitly approved.
 5. The `r-linstor-data` wipe/reassignment plan is reviewed.
@@ -79,6 +78,9 @@ checkpoint for:
 - Rook/Ceph as the target storage layer;
 - self-managed KubeVirt/CDI;
 - CDI scratch storage on `ceph-block`.
+
+Garage is not part of this target. The replacement cluster should use Rook/Ceph
+for block storage and, when object storage is required, Ceph RGW.
 
 Render and scan it with:
 

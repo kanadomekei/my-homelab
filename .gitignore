@@ -26,3 +26,7 @@ my-cozystack/.tailscale-oauth.env
 .direnv/
 result
 result-*
+
+# Local generated bootstrap artifacts. These may contain Talos PKI,
+# kubeconfigs, and other non-committable secrets.
+.local/

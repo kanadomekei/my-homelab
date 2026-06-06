@@ -40,6 +40,13 @@ storage:
   osdTarget:
     mode: dedicated-partition-or-disk
     useAllDevices: false
+    selectedPartition: /dev/nvme0n1p5
+    currentPartitionLabel: r-linstor-data
+    targetPartitionLabel: ceph-osd-data
+    nodes:
+      - talos-70c40
+      - talos-1bf2c
+      - talos-e39bb
   gates:
     - backup-and-restore-tested
     - disposable-ceph-test-passed
@@ -52,10 +59,19 @@ virtualization:
   dataImport:
     storageClass: ceph-block
     scratchSpaceStorageClass: ceph-block
-    imageStore: garage
+    imageStore: ceph-rgw-or-internal-http
   namespaces:
     controlPlane: kubevirt
     workloads: vm
+
+objectStorage:
+  target: ceph-rgw
+  retired:
+    - garage
+  notes:
+    - Garage is intentionally not part of the plain Kubernetes target.
+    - Use Ceph RGW when S3-compatible object storage is required.
+    - Use internal HTTP only for narrowly scoped image distribution if RGW is not yet bootstrapped.
 
 gitops:
   source: ssh://git@github.com/kanadomekei/my-cozystack.git
@@ -67,4 +83,3 @@ gitops:
     - cozystack-specific-app-crds
     - tenant-root-for-new-workloads
     - svc.cozy.local-hardcoding
-

@@ -24,20 +24,24 @@ cephClusterSpec:
   storage:
     useAllNodes: false
     useAllDevices: false
-    nodes: []
-    # Fill this after the replacement cluster storage devices are approved.
+    # Target decision for the in-place rebuild path:
     #
-    # Example:
-    # nodes:
-    #   - name: talos-aaaaa
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-1
-    #   - name: talos-bbbbb
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-2
-    #   - name: talos-ccccc
-    #     devices:
-    #       - name: /dev/disk/by-id/nvme-example-osd-3
+    # - each current node has /dev/nvme0n1p5, 365 GB, partition label
+    #   r-linstor-data, currently containing LINSTOR/ZFS data;
+    # - that partition becomes the production Ceph OSD target only after
+    #   Velero restore testing, workload migration, LINSTOR retirement, wipe,
+    #   and relabel to ceph-osd-data;
+    # - do not point this at /dev/disk/by-partlabel/r-linstor-data.
+    nodes:
+      - name: talos-70c40
+        devices:
+          - name: /dev/disk/by-partlabel/ceph-osd-data
+      - name: talos-1bf2c
+        devices:
+          - name: /dev/disk/by-partlabel/ceph-osd-data
+      - name: talos-e39bb
+        devices:
+          - name: /dev/disk/by-partlabel/ceph-osd-data
 
 cephBlockPools:
   - name: ceph-blockpool

@@ -1,0 +1,9 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: kite
+  namespace: kite-system
+spec:
+  interval: 1h
+  type: oci
+  url: oci://ghcr.io/kite-org/charts

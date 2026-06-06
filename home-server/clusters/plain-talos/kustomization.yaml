@@ -3,4 +3,6 @@ kind: Kustomization
 
 resources:
   - flux-system
+  - ../../gitops/apps/kite
+  - ../../gitops/network/cloudflare-tunnel
   - ../../gitops/storage/rook-ceph-target

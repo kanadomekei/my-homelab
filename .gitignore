@@ -10,6 +10,7 @@ kubeconfig
 .tailscale-oauth.env
 my-cozystack/.tailscale-oauth.env
 .flux/
+.wrangler/
 
 # Legacy local bootstrap experiments.
 /Chart.yaml

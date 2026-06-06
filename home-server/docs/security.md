@@ -14,7 +14,10 @@ Vault is deployed by Flux into the `vault` namespace with integrated Raft storag
 The Vault UI service is ClusterIP-only by default.
 Do not expose it publicly unless Cloudflare Access and Vault policies are configured first.
 
-Initial setup is intentionally manual because it creates root and unseal material.
+Vault intentionally uses manual unseal.
+Do not add a Vault `seal` stanza for cloud KMS or Transit auto-unseal unless this operating decision is changed.
+
+Initial setup is manual because it creates root and unseal material.
 Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
 
 ```bash
@@ -23,23 +26,23 @@ export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/ku
 kubectl -n vault exec vault-0 -- vault operator init -format=json > .local/vault-init.json
 chmod 0600 .local/vault-init.json
 
-jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
-jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
-jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-0 -- vault operator unseal -
+kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
+kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
+kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
 ```
 
 After `vault-0` is unsealed, join and unseal the other Raft members:
 
 ```bash
 kubectl -n vault exec vault-1 -- vault operator raft join http://vault-0.vault-internal:8200
-jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
-jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
-jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-1 -- vault operator unseal -
+kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
+kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
+kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
 
 kubectl -n vault exec vault-2 -- vault operator raft join http://vault-0.vault-internal:8200
-jq -r '.unseal_keys_b64[0]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
-jq -r '.unseal_keys_b64[1]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
-jq -r '.unseal_keys_b64[2]' .local/vault-init.json | kubectl -n vault exec -i vault-2 -- vault operator unseal -
+kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
+kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
+kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
 ```
 
 Enable audit logging after login:

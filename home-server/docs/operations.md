@@ -12,6 +12,8 @@ export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosc
 ```bash
 kubectl get nodes -o wide
 kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
+flux -n kube-system get helmrelease cilium
+cilium status
 kubectl -n rook-ceph get cephcluster rook-ceph
 ```
 

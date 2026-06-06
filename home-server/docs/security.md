@@ -92,6 +92,9 @@ Application manifests should reference ordinary Kubernetes Secrets, while `Exter
 Current Vault-backed Secrets:
 
 - `pl/pixie-deploy-key` from `secret/data/pixie/deploy-key`
+- `cloudflare-tunnel/home-lab-tunnel-token` from `secret/data/cloudflare/home-lab-tunnel`
+- `kite-system/kite-config` from `secret/data/kite/config`
+- `kite-system/kite-runtime` from `secret/data/kite/runtime`
 
 ## Local Sensitive Files
 

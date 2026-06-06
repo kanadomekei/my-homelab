@@ -4,7 +4,7 @@
 - `architecture.md`: Hardware, network, storage, and platform layout.
 - `operations.md`: Common health checks and day-to-day commands.
 - `recovery.md`: PXE, Talos reinstall, and wipe-risk notes.
-- `security.md`: Secrets, tokens, and exposure policy.
+- `security.md`: Secrets, tokens, and local sensitive files.
 
 Run command-oriented procedures from `runbooks/`.
 Initial install and recovery inputs live in `../bootstrap/`.

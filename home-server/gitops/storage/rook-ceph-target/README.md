@@ -49,7 +49,7 @@ Current rebuild status checked on 2026-06-06:
 
 | StorageClass | Backend | Intended use |
 | --- | --- | --- |
-| `ceph-block` | RBD | Default PVCs, databases, Garage, KubeVirt disks |
+| `ceph-block` | RBD | Default PVCs and databases |
 
 CephFS and RGW are intentionally disabled initially. Add them only when a
 specific workload needs RWX or Ceph object buckets.

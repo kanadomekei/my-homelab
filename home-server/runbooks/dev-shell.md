@@ -1,7 +1,7 @@
 # Development Shell
 
 This repository uses a Nix flake to provide the CLIs needed for day-to-day
-GitOps, cluster operations, and secret editing.
+cluster operations and secret editing.
 
 ## Enter The Shell
 
@@ -57,14 +57,13 @@ ripgrep
 python with PyYAML
 ```
 
-Kubernetes and GitOps:
+Kubernetes:
 
 ```text
 kubectl
 kustomize
 helm
-flux
-argocd
+talosctl
 ```
 
 Secrets:
@@ -74,26 +73,20 @@ sops
 age
 ```
 
-Image and object-storage tools:
+Image and storage inspection tools:
 
 ```text
 docker client
 qemu-img
-aws
 ```
 
 Extra cluster tools are included when available in the selected `nixpkgs`:
 
 ```text
-cloudflared
 kubectx
 kubectl-neat
 kubeconform
 stern
-tailscale
-talosctl
-velero
-virtctl
 ```
 
 ## Local Environment Defaults
@@ -120,7 +113,7 @@ Then test:
 
 ```bash
 nix develop -c kubectl version --client
+nix develop -c talosctl version --client
 nix develop -c sops --version
 nix develop -c qemu-img --version
-nix develop -c aws --version
 ```

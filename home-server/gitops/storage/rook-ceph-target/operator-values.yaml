@@ -1,4 +1,4 @@
-# Rook/Ceph operator target values for the future plain cluster.
+# Rook/Ceph operator values for the plain cluster.
 crds:
   enabled: true
 

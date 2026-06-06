@@ -1,6 +1,6 @@
 # Current State
 
-Checked on 2026-06-06.
+Checked on 2026-06-07.
 
 ## Cluster
 
@@ -20,6 +20,8 @@ Checked on 2026-06-06.
 
 - CNI: Cilium
 - kube-proxy: retained
+- Hubble: enabled
+- Cilium HelmRelease: managed by Flux
 
 ## Storage
 
@@ -29,3 +31,42 @@ Checked on 2026-06-06.
 - Ceph status: `HEALTH_OK`
 - OSDs: 3 up/in
 - PGs: `active+clean`
+- Ceph dashboard: exposed through Cloudflare Tunnel
+
+## GitOps
+
+- Flux manages the cluster from `home-server/clusters/plain-talos`.
+- The main reconciliation source is the `main` branch of this repository.
+- Current add-on areas:
+  - `apps/kite`
+  - `network/cilium`
+  - `network/cloudflare-tunnel`
+  - `observability/pixie`
+  - `security/external-secrets`
+  - `security/vault`
+  - `storage/rook-ceph-target`
+  - `virtualization`
+
+## Security
+
+- Vault is deployed in HA mode with integrated Raft storage on `ceph-block`.
+- Vault uses manual unseal.
+- External Secrets Operator reads application secrets from Vault.
+- Current Vault-backed application secrets are documented in `security.md`.
+
+## Observability And UI
+
+- Kite is installed and exposed at `https://kite.kanadome.com`.
+- Pixie Vizier is installed for Pixie Cloud.
+- Hubble UI is exposed at `https://hubble.kanadome.com`.
+- Ceph dashboard is exposed at `https://ceph.kanadome.com`.
+
+## Virtualization
+
+- KubeVirt: `v1.8.3`
+- CDI: `v1.65.0`
+- KubeVirt Manager: deployed from bundled upstream manifest
+- KubeVirt Manager URL: `https://kubevirt-manager.kanadome.com`
+- Kata Containers: installed on all nodes through the Talos `kata-containers` system extension
+- Kata extension version: `3.26.0`
+- `RuntimeClass/kata`: managed by GitOps

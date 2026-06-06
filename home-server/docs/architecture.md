@@ -5,11 +5,14 @@
 ```text
 Talos Linux
   -> Kubernetes
+  -> Flux
   -> Cilium
   -> Rook/Ceph
+  -> Vault + External Secrets Operator
+  -> Apps, observability, and virtualization add-ons
 ```
 
-This document describes the currently installed plain Kubernetes base.
+This document describes the currently installed plain Kubernetes homelab.
 
 ## Nodes
 
@@ -27,3 +30,26 @@ Rook/Ceph is the storage foundation. `ceph-block` should be the default
 StorageClass for PVCs.
 
 Object storage should come from Ceph RGW when needed.
+
+## Network Access
+
+Cilium provides pod networking with kube-proxy retained. Hubble is enabled.
+
+Public HTTP access is handled by Cloudflare Tunnel. The in-cluster cloudflared
+Deployment is managed by GitOps, while DNS and tunnel ingress rules are managed
+remotely in Cloudflare.
+
+## Secret Management
+
+Vault is deployed in HA mode with integrated Raft storage on `ceph-block`.
+External Secrets Operator materializes selected application secrets from Vault
+into Kubernetes Secrets.
+
+Vault uses manual unseal.
+
+## Virtualization
+
+KubeVirt and CDI provide VM support. KubeVirt Manager provides a UI.
+
+Kata Containers is available through the Talos `kata-containers` system
+extension on every node and the GitOps-managed `RuntimeClass/kata`.

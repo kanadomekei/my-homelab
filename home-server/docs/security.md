@@ -17,6 +17,9 @@ Do not expose it publicly unless Cloudflare Access and Vault policies are config
 Vault intentionally uses manual unseal.
 Do not add a Vault `seal` stanza for cloud KMS or Transit auto-unseal unless this operating decision is changed.
 
+For routine unseal after node or Pod restarts, use
+`../runbooks/vault-manual-unseal.md`.
+
 Initial setup is manual because it creates root and unseal material.
 Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
 

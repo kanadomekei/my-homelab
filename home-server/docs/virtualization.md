@@ -21,6 +21,7 @@ kubectl -n kubevirt-manager get pods,svc
 ```
 
 The default VM storage class is `ceph-block`.
+KubeVirt Manager is exposed at `https://kubevirt-manager.kanadome.com`.
 
 ## Kata Containers And Cloud Hypervisor
 
@@ -30,13 +31,17 @@ This is not a Kubernetes-only change.
 Current state:
 
 ```bash
-talosctl -n 192.168.11.10 get extensions
+export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosconfig
+
+talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 get extensions
 ```
 
-The expected current result before node image work is no installed extensions.
+Expected: every node reports `kata-containers 3.26.0` and schematic
+`3da7f440f279f4814fa73bdf83c84710a8e93c40a4a3cbba4d969f14afb96298`.
 
-Talos system extensions are activated by booting or upgrading nodes with a Talos image that includes the extension.
-For this cluster, build a Talos Image Factory schematic that includes:
+Talos system extensions are activated by booting or upgrading nodes with a
+Talos image that includes the extension. The schematic tracked for this cluster
+includes:
 
 ```yaml
 customization:
@@ -58,7 +63,8 @@ The Talos `v1.12.6` installer image for this cluster is:
 factory.talos.dev/metal-installer/3da7f440f279f4814fa73bdf83c84710a8e93c40a4a3cbba4d969f14afb96298:v1.12.6
 ```
 
-Then roll the Talos nodes one at a time with the generated installer image, verifying after each node:
+The nodes were rolled one at a time with that generated installer image.
+When repeating this operation, verify after each node:
 
 ```bash
 talosctl -n <node-ip> get extensions
@@ -66,4 +72,75 @@ talosctl -n <node-ip> ls /dev/kvm
 kubectl get nodes
 ```
 
-The Kubernetes `RuntimeClass/kata` is managed by GitOps, but workloads using `runtimeClassName: kata` will only run after the Talos extension is installed on the target node.
+The Kubernetes `RuntimeClass/kata` is managed by GitOps.
+
+Smoke test:
+
+```bash
+kubectl create namespace kata-smoke
+kubectl -n kata-smoke apply -f - <<'EOF'
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kata-smoke
+spec:
+  runtimeClassName: kata
+  restartPolicy: Never
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: smoke
+      image: busybox:1.36.1
+      command: ["sh", "-c", "echo kata-smoke-ok; uname -a; sleep 10"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        capabilities:
+          drop: ["ALL"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+EOF
+kubectl -n kata-smoke wait pod/kata-smoke --for=condition=Ready --timeout=3m
+kubectl -n kata-smoke logs kata-smoke
+kubectl delete namespace kata-smoke --wait=true
+```
+
+Expected output includes `kata-smoke-ok`. The guest kernel seen in the last
+smoke test was `6.18.5`.
+
+## Updating Vendored Manifests
+
+KubeVirt and CDI upstream manifests are vendored into Git so Flux can apply
+them without fetching remote YAML at reconciliation time.
+
+When updating, record the source version and regenerate these directories:
+
+- `gitops/virtualization/kubevirt/operator`
+- `gitops/virtualization/kubevirt/instance`
+- `gitops/virtualization/cdi/operator`
+- `gitops/virtualization/cdi/instance`
+- `gitops/virtualization/kubevirt-manager`
+
+After updating manifests:
+
+```bash
+kubectl kustomize home-server/gitops/virtualization/kubevirt/operator >/dev/null
+kubectl kustomize home-server/gitops/virtualization/kubevirt/instance >/dev/null
+kubectl kustomize home-server/gitops/virtualization/cdi/operator >/dev/null
+kubectl kustomize home-server/gitops/virtualization/cdi/instance >/dev/null
+kubectl kustomize home-server/gitops/virtualization/kubevirt-manager >/dev/null
+```
+
+Then reconcile and verify:
+
+```bash
+flux -n flux-system reconcile kustomization kubevirt-operator --with-source
+flux -n flux-system reconcile kustomization cdi-operator --with-source
+kubectl -n kubevirt get kubevirt kubevirt
+kubectl -n cdi get cdi cdi
+```

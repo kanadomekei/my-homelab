@@ -17,6 +17,13 @@ cilium status
 kubectl -n rook-ceph get cephcluster rook-ceph
 ```
 
+Expected:
+
+- all nodes are `Ready`;
+- Cilium, Cilium Envoy, and kube-proxy are ready on all three nodes;
+- Flux-managed resources are `Ready=True`;
+- Ceph reports `HEALTH_OK`.
+
 ## Ceph Health
 
 ```bash
@@ -30,3 +37,55 @@ Expected:
 - `HEALTH_OK`
 - 3 OSDs up/in
 - `ceph-block` is available
+
+## Vault Health
+
+Vault uses manual unseal. After node or Pod restarts, check every Vault Pod:
+
+```bash
+kubectl -n vault get pods -o wide
+kubectl -n vault exec vault-0 -- vault status
+kubectl -n vault exec vault-1 -- vault status
+kubectl -n vault exec vault-2 -- vault status
+```
+
+Use `../runbooks/vault-manual-unseal.md` when any Pod reports `Sealed true`.
+
+## Virtualization Health
+
+```bash
+kubectl -n kubevirt get kubevirt kubevirt
+kubectl -n kubevirt get pods
+kubectl -n cdi get cdi cdi
+kubectl -n cdi get pods
+kubectl get runtimeclass kata
+kubectl get nodes -o custom-columns='NAME:.metadata.name,KATA:.metadata.labels.extensions\.talos\.dev/kata-containers,KVM:.status.allocatable.devices\.kubevirt\.io/kvm,TUN:.status.allocatable.devices\.kubevirt\.io/tun,VHOSTNET:.status.allocatable.devices\.kubevirt\.io/vhost-net'
+```
+
+Expected:
+
+- KubeVirt is `Deployed`;
+- KubeVirt conditions show `Available=True` and `Degraded=False`;
+- every node has `extensions.talos.dev/kata-containers=3.26.0`;
+- every node still advertises KubeVirt `kvm`, `tun`, and `vhost-net` devices.
+
+## Public Endpoint Health
+
+```bash
+for url in \
+  https://kite.kanadome.com \
+  https://hubble.kanadome.com \
+  https://ceph.kanadome.com \
+  https://kubevirt-manager.kanadome.com
+do
+  curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"
+done
+```
+
+Expected: `200` for every URL.
+
+## Fixed Control Plane Address
+
+Cilium is configured with `k8sServiceHost: 192.168.11.10`.
+If the control-plane IP changes, update `gitops/network/cilium/helmrelease.yaml`
+before reconciling Cilium.

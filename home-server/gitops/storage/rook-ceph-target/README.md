@@ -24,7 +24,7 @@ Before enabling this target:
 
 ## Selected OSD Target
 
-Live Talos inventory checked on 2026-06-06:
+Live Talos inventory checked on 2026-06-07:
 
 | Node | Current partition | Size | Current content | Target label for Rook |
 | --- | --- | ---: | --- | --- |
@@ -34,7 +34,7 @@ Live Talos inventory checked on 2026-06-06:
 
 All three nodes have been relabeled and consumed by Rook/Ceph.
 
-Current rebuild status checked on 2026-06-06:
+Current rebuild status checked on 2026-06-07:
 
 - `rook-ceph-osd-0` is running on `talos-70c40`.
 - `rook-ceph-osd-1` is running on `talos-e39bb`.

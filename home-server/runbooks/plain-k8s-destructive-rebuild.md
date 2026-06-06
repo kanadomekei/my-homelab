@@ -12,7 +12,8 @@ Plain Talos Linux
   -> Rook/Ceph
 ```
 
-This rebuild covers the base cluster only.
+This rebuild covers the base cluster first. After the base is healthy, Flux
+reconciles the installed add-ons from `home-server/clusters/plain-talos`.
 
 ## Nodes
 
@@ -44,7 +45,7 @@ These files contain Talos PKI and must not be committed.
 
 ## Current Rook/Ceph Status
 
-Checked on 2026-06-06:
+Checked on 2026-06-07:
 
 - all three nodes are `Ready`;
 - `/dev/nvme0n1p5` is labeled `r-osd-data` on all three nodes;
@@ -55,6 +56,10 @@ Checked on 2026-06-06:
 - all PGs are `active+clean`;
 - `ceph-block` is available as the target StorageClass;
 - Cilium is installed with kube-proxy retained;
+- Flux reconciles Vault, External Secrets Operator, Kite, Pixie, Cilium,
+  Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata
+  RuntimeClass;
+- Talos nodes are currently running the `kata-containers` system extension.
 
 ## Validation
 

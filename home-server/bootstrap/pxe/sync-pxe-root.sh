@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-pxe_root="${PXE_ROOT:-/home/kanadome/cozystack-pxe}"
+pxe_root="${PXE_ROOT:-/home/kanadome/plain-talos-pxe}"
 generated_root="${GENERATED_TALOS_ROOT:-${repo_root}/.local/plain-talos-rebuild/http}"
 
 declare -a configs=(
@@ -28,7 +28,7 @@ for config in "${configs[@]}"; do
   fi
 done
 
-for asset in ipxe.efi kernel-amd64 initramfs-metal-amd64.xz; do
+for asset in ipxe.efi vmlinuz-amd64 initramfs-amd64.xz; do
   if [[ ! -f "${pxe_root}/${asset}" ]]; then
     echo "missing PXE asset: ${pxe_root}/${asset}" >&2
     exit 1

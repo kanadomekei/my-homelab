@@ -1,7 +1,7 @@
 # Plain Kubernetes Destructive Rebuild
 
-This runbook is for intentionally destroying the current Cozystack/LINSTOR
-cluster and rebuilding the same three Talos nodes as a plain Kubernetes cluster.
+This runbook is for intentionally reinstalling the three Talos nodes and
+rebuilding `home-cloud` as a plain Kubernetes cluster.
 
 ## Target
 
@@ -10,17 +10,10 @@ Plain Talos Linux
   -> Kubernetes
   -> Cilium
   -> Rook/Ceph
-     -> RBD: default PVC and KubeVirt disk storage
-     -> RGW: S3-compatible object storage when needed
-  -> self-managed KubeVirt/CDI
   -> Traefik
-  -> Tailscale
-  -> cloudflared
-  -> Argo CD / Flux
+  -> Tailscale / Cloudflare Tunnel
+  -> Flux / Argo CD
 ```
-
-Garage is intentionally not part of the target. Object storage should be
-provided by Ceph RGW when required.
 
 ## Nodes
 
@@ -29,10 +22,6 @@ provided by Ceph RGW when required.
 | control plane | `talos-70c40` | `192.168.11.10` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
 | worker | `talos-1bf2c` | `192.168.11.3` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
 | worker | `talos-e39bb` | `192.168.11.11` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-
-`/dev/nvme0n1p5` currently contains LINSTOR/ZFS data with partition label
-`r-linstor-data`. Rebuild treats that data as disposable and reuses the
-partition for Ceph.
 
 ## Local Generated Files
 
@@ -46,66 +35,36 @@ These files contain Talos PKI and must not be committed.
 
 ## Procedure
 
-1. Generate plain Talos machine configs.
-2. Reset the current nodes into maintenance mode.
-3. Apply the new plain Talos machine config with `--insecure`.
-4. Bootstrap the control plane.
-5. Install Cilium.
-6. Bootstrap GitOps from `home-server/clusters/plain-talos`.
-7. Wipe or relabel the old LINSTOR partition for Ceph as `ceph-osd-data`.
-8. Unsuspend/install Rook/Ceph target.
-9. Install self-managed KubeVirt/CDI.
-10. Restore selected workloads only.
+1. Generate or update plain Talos machine configs.
+2. PXE boot the target node.
+3. Select the matching plain Talos install entry.
+4. Apply the matching machine config if needed.
+5. Bootstrap the control plane.
+6. Install Cilium with kube-proxy retained.
+7. Install Rook/Ceph and confirm `ceph-block`.
+8. Bootstrap GitOps.
+9. Restore selected workloads intentionally.
 
-## Breakage Expected
+## Current Rook/Ceph Status
 
-During this rebuild, the following are expected to disappear until recreated:
+Checked on 2026-06-06:
 
-- Cozystack dashboard and app CRDs
-- `tenant-root`
-- LINSTOR-backed PVCs
-- old KubeVirt/CDI control plane
-- Garage
-- existing Traefik/Tailscale/cloudflared endpoints
-- current Argo CD and Flux state
+- all three nodes are `Ready`;
+- `/dev/nvme0n1p5` is labeled `r-osd-data` on all three nodes;
+- `rook-ceph-osd-0` runs on `talos-70c40`;
+- `rook-ceph-osd-1` runs on `talos-e39bb`;
+- `rook-ceph-osd-2` runs on `talos-1bf2c`;
+- Ceph health is `HEALTH_OK`;
+- all PGs are `active+clean`;
+- `ceph-block` is available as the target StorageClass;
+- Cilium is installed with kube-proxy retained;
+- Hubble is intentionally not installed.
 
-## Recovery Boundary
-
-The old cluster is not expected to recover after reset. Recovery means applying
-the newly generated Talos config and rebuilding from GitOps.
-
-## 2026-06-06 Worker Reset Finding
-
-Resetting worker nodes with:
+## Validation
 
 ```bash
-talosctl reset --graceful=false --reboot \
-  --system-labels-to-wipe STATE,EPHEMERAL
-```
-
-made the workers unreachable through the Talos API. ICMP continued to respond,
-but port `50000` was closed and Kubernetes reported the nodes as
-`NodeStatusUnknown`.
-
-Treat this as an expected destructive-rebuild failure mode. Do not reset the
-last control-plane node until at least one of the following is available:
-
-- physical console access;
-- power-cycle access plus a known Talos installer/maintenance boot path;
-- IPMI/AMT or another out-of-band management path;
-- a prepared USB/ISO reinstall path.
-
-The generated replacement configs are local-only under:
-
-```text
-.local/plain-talos-rebuild/nodes/
-```
-
-After the node is back in Talos maintenance mode, apply the matching config:
-
-```bash
-talosctl apply-config --insecure \
-  -e <node-ip> \
-  -n <node-ip> \
-  -f .local/plain-talos-rebuild/nodes/<node-config>.yaml
+kubectl get nodes -o wide
+kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
+kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph status
+kubectl get storageclass
 ```

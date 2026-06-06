@@ -95,7 +95,7 @@ data:
         <div class="ok"><span class="dot"></span>Public ingress is online</div>
         <h1>home-cloud</h1>
         <p>
-          This page is served from the Cozystack cluster through Cloudflare Tunnel,
+          This page is served from the home-cloud cluster through Cloudflare Tunnel,
           cloudflared, Traefik, and a Kubernetes Service.
         </p>
         <dl>

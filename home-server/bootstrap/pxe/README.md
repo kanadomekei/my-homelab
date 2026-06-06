@@ -6,7 +6,7 @@ plain Kubernetes rebuild.
 The runtime PXE HTTP/TFTP root is:
 
 ```text
-/home/kanadome/cozystack-pxe
+/home/kanadome/plain-talos-pxe
 ```
 
 The repository intentionally does not store these files:
@@ -39,7 +39,7 @@ home-server/bootstrap/pxe/sync-pxe-root.sh
 ```
 
 This copies `boot.ipxe` and generated node configs into
-`/home/kanadome/cozystack-pxe`, validates the configs with `talosctl`, and
+`/home/kanadome/plain-talos-pxe`, validates the configs with `talosctl`, and
 prints checks for required PXE assets.
 
 ## Runtime services

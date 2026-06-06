@@ -1,23 +1,8 @@
 # Self-Managed KubeVirt/CDI
 
-This is the future plain Kubernetes virtualization control plane skeleton.
-
-Do not apply it to the current Cozystack cluster. The current cluster already
-has Cozystack-owned KubeVirt/CDI:
-
-```text
-cozy-kubevirt/kubevirt
-cozy-kubevirt-cdi/kubevirt-cdi
-cozy-kubevirt-cdi/kubevirt-cdi-operator
-```
-
-Applying this directory to the same cluster would create a second ownership path
-for cluster-scoped virtualization resources and is not a supported transition.
+This is the plain Kubernetes virtualization control plane skeleton.
 
 ## Source Versions
-
-The initial pinned versions match the currently running Cozystack-managed
-components so the later migration starts from a known-good baseline:
 
 ```text
 KubeVirt: v1.6.3
@@ -31,26 +16,19 @@ Official install references:
 - CDI operator and `CDI` CR:
   https://kubevirt.io/user-guide/storage/containerized_data_importer/
 
-## Target Differences From Current Cozystack Install
+## Target Shape
 
-| Area | Current Cozystack install | Target self-managed install |
-| --- | --- | --- |
-| KubeVirt namespace | `cozy-kubevirt` | `kubevirt` |
-| CDI namespace | `cozy-kubevirt-cdi` | Upstream default from CDI operator |
-| VM workload namespace | `vm` | `vm` |
-| CDI scratch StorageClass | Effective `replicated` | Explicit `ceph-block` |
-| Monitoring namespace | `tenant-root` | Do not hardcode `tenant-root`; integrate later with the selected observability stack |
-| Owner | Cozystack Package -> Flux HelmRelease | Plain platform GitOps |
+| Area | Target |
+| --- | --- |
+| KubeVirt namespace | `kubevirt` |
+| CDI namespace | Upstream default from CDI operator |
+| VM workload namespace | `vm` |
+| CDI scratch StorageClass | Explicit `ceph-block` |
+| Owner | Plain platform GitOps |
 
 ## Cutover Gate
 
-Use this only after one of these is true:
-
-1. A separate plain Kubernetes cluster exists.
-2. The current Cozystack-managed KubeVirt/CDI installation has been intentionally
-   removed and there are no live VMs/DataVolumes depending on it.
-
-Before cutover:
+Before enabling:
 
 1. Stop or migrate all live VMs.
 2. Back up VM manifests and important disks.
@@ -67,7 +45,7 @@ For a future cluster, render this directory with:
 kubectl kustomize home-server/gitops/virtualization/kubevirt-cdi-self-managed
 ```
 
-Then apply only in a cluster where Cozystack is not managing KubeVirt/CDI:
+Then apply after the virtualization ownership boundary is clear:
 
 ```bash
 kubectl apply -k home-server/gitops/virtualization/kubevirt-cdi-self-managed
@@ -75,4 +53,3 @@ kubectl apply -k home-server/gitops/virtualization/kubevirt-cdi-self-managed
 
 The `kustomization.yaml` references the upstream release manifests and local CRs
 that encode the desired home-cloud defaults.
-

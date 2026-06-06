@@ -4,7 +4,6 @@ kind: Kustomization
 resources:
   - gitops/platform
   - gitops/ingress
-  - secrets/tenant-root
   - secrets/cloudflared
   - secrets/traefik
   - gitops/argocd

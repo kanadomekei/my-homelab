@@ -3,12 +3,8 @@
 This directory contains files used for initial cluster creation, reinstall, or
 disaster recovery. These files are not part of the active Flux Kustomization.
 
-- `talm/`: Talos/talm chart and rendered node configuration snapshots.
-- `cozystack/`: Cozystack platform, MetalLB, and LINSTOR reference manifests
-  used during bootstrap or recovery.
-- `plain-talos/`: Future plain Talos + Rook/Ceph + self-managed KubeVirt/CDI
-  bootstrap plan. This is design material only and is not used by the current
-  cluster.
+- `plain-talos/`: Plain Talos + Rook/Ceph bootstrap plan and cluster profile.
+- `pxe/`: iPXE/Talos network boot helpers for destructive reinstall work.
 - `flux/`: Flux GitRepository/Kustomization bootstrap manifest for syncing this
   repository.
 

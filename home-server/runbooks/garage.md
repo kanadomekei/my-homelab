@@ -373,7 +373,7 @@ spec:
       url: http://garage.garage:3900/kairos-images/kairos/ubuntu/24.04-v3.7.2-k8s-internal.6/ubuntu-24.04-v3.7.2-k8s-internal.6.qcow2
       secretRef: garage-kairos-cdi-s3-credentials
   storage:
-    storageClassName: replicated
+    storageClassName: ceph-block
     resources:
       requests:
         storage: 20Gi

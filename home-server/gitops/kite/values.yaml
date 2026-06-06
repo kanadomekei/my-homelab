@@ -14,7 +14,7 @@ db:
     persistence:
       pvc:
         enabled: true
-        storageClass: replicated
+        storageClass: ceph-block
         accessModes:
           - ReadWriteOnce
         size: 1Gi
@@ -34,7 +34,7 @@ config:
   enabled: true
   clusters:
     - name: home-cloud
-      description: Home Cozystack cluster
+      description: Home Kubernetes cluster
       inCluster: true
       prometheusURL: http://lgtm-mimir-nginx.observability.svc/prometheus
       default: true

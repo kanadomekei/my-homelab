@@ -33,25 +33,18 @@ networking:
 storage:
   target: rook-ceph
   defaultStorageClass: ceph-block
-  currentStorageClassToRetire: replicated
-  currentDeviceToRetire:
-    label: r-linstor-data
-    content: LINSTOR/ZFS
   osdTarget:
     mode: dedicated-partition-or-disk
     useAllDevices: false
     selectedPartition: /dev/nvme0n1p5
-    currentPartitionLabel: r-linstor-data
-    targetPartitionLabel: ceph-osd-data
+    targetPartitionLabel: r-osd-data
     nodes:
       - talos-70c40
       - talos-1bf2c
       - talos-e39bb
   gates:
     - backup-and-restore-tested
-    - disposable-ceph-test-passed
     - physical-osd-target-approved
-    - linstor-data-migrated-or-intentionally-discarded
 
 virtualization:
   vmWorkloads: direct-kubevirt
@@ -80,6 +73,6 @@ gitops:
   argocd:
     role: app-control-plane
   avoid:
-    - cozystack-specific-app-crds
-    - tenant-root-for-new-workloads
-    - svc.cozy.local-hardcoding
+    - product-specific-app-crds
+    - shared-tenant-namespaces-for-new-workloads
+    - hardcoded-cluster-dns-suffixes

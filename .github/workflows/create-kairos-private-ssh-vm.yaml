@@ -83,7 +83,6 @@ on:
         type: choice
         options:
           - ceph-block
-          - replicated
       tailscale_hostname:
         description: Tailscale hostname. Defaults to VM name.
         required: false

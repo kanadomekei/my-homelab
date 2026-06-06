@@ -106,10 +106,9 @@ of manually editing generated files:
 - `Delete Kairos VM`
 - `Cleanup deleted VM live resources`
 
-The old Cozystack VM creation workflows were removed because they generated
-`VMDisk` / `VMInstance` resources. New VM work should use direct KubeVirt
-manifests. Review the generated PR body for connection commands, import URLs,
-expiration labels, and cleanup notes before merging.
+New VM work should use direct KubeVirt manifests. Review the generated PR body
+for connection commands, import URLs, expiration labels, and cleanup notes
+before merging.
 
 ## Merge Flow
 

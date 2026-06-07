@@ -1,128 +1,97 @@
 # Security
 
-## Secrets
+This page records security boundaries and operating decisions. Use
+`runbooks/vault-manual-unseal.md` for Vault commands.
 
-- Keep Talos PKI, kubeconfigs, and API tokens out of Git.
-- Do not paste raw secrets into runbooks or PR descriptions.
-- Manage long-lived application and integration secrets in Vault.
-- Keep Vault root tokens, unseal keys, and recovery keys out of Git and chat logs.
-- Use External Secrets Operator to materialize Kubernetes Secrets from Vault when an app still expects native Kubernetes Secret objects.
+## Rules
+
+- Keep Talos PKI, kubeconfigs, Vault material, R2 credentials, and API tokens
+  out of Git.
+- Do not paste raw secrets into docs, runbooks, PR descriptions, issues,
+  terminal transcripts, or chat logs.
+- Store long-lived application and integration secrets in Vault.
+- Use External Secrets Operator when an application still needs a native
+  Kubernetes Secret.
+- Treat Vault root token use as break-glass administration only.
 
 ## Vault
 
-Vault is deployed by Flux into the `vault` namespace with integrated Raft storage on `ceph-block`.
-The Vault UI service is ClusterIP-only by default.
-Do not expose it publicly unless Cloudflare Access and Vault policies are configured first.
+Vault is deployed by Flux into the `vault` namespace.
 
-Vault intentionally uses manual unseal.
-Do not add a Vault `seal` stanza for cloud KMS or Transit auto-unseal unless this operating decision is changed.
+| Item | Current Setting |
+| --- | --- |
+| Storage | Integrated Raft |
+| PVC storage class | `ceph-block` |
+| Unseal model | Shamir manual unseal |
+| UI exposure | ClusterIP-only by default |
+| Routine procedure | `runbooks/vault-manual-unseal.md` |
 
-For routine unseal after node or Pod restarts, use
-`runbooks/vault-manual-unseal.md`.
+Manual unseal is an intentional operating decision. Do not add a Vault `seal`
+stanza for cloud KMS or Transit auto-unseal unless that decision changes.
 
-Root token use is break-glass only. Prefer scoped Vault policies for routine
-work. If the root token is used to update an ESO-backed secret, unset it from
-the shell immediately after use.
+The Vault UI should not be exposed publicly unless Cloudflare Access, Vault
+policies, and the intended operational workflow are designed first.
 
-Raft snapshots are sensitive because they contain secret data. Store local
-snapshots only under the ignored `.local/vault-snapshots/` directory with file
-mode `0600`, then copy them to encrypted off-machine storage. Do not rely on
-Velero alone for Vault recovery; keep both unseal material and a recent Raft
-snapshot available outside the cluster.
+## Vault Recovery Material
 
-Initial setup is manual because it creates root and unseal material.
-Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
+Vault recovery depends on material that must exist outside the cluster:
 
-```bash
-export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
+- unseal keys;
+- root token for break-glass tasks;
+- recent Vault Raft snapshot;
+- knowledge of the current Vault generation and restore target.
 
-kubectl -n vault exec vault-0 -- vault operator init -format=json > .local/vault-init.json
-chmod 0600 .local/vault-init.json
+Repo-local working copies belong under ignored paths only:
 
-kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
-kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
-kubectl -n vault exec vault-0 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
+```text
+.local/vault-init.json
+.local/vault-snapshots/
 ```
 
-After `vault-0` is unsealed, join and unseal the other Raft members:
+Use restrictive permissions:
 
-```bash
-kubectl -n vault exec vault-1 -- vault operator raft join http://vault-0.vault-internal:8200
-kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
-kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
-kubectl -n vault exec vault-1 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
+- `.local/vault-init.json`: `0600`
+- `.local/vault-snapshots/`: `0700`
+- snapshot files: `0600`
 
-kubectl -n vault exec vault-2 -- vault operator raft join http://vault-0.vault-internal:8200
-kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[0]' .local/vault-init.json)"
-kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[1]' .local/vault-init.json)"
-kubectl -n vault exec vault-2 -- vault operator unseal "$(jq -r '.unseal_keys_b64[2]' .local/vault-init.json)"
-```
-
-Enable audit logging after login:
-
-```bash
-export VAULT_TOKEN="$(jq -r '.root_token' .local/vault-init.json)"
-kubectl -n vault exec vault-0 -- vault audit enable file file_path=/vault/audit/vault_audit.log
-```
-
-Enable a KV v2 mount and Kubernetes auth for External Secrets Operator:
-
-```bash
-kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault secrets enable -path=secret kv-v2
-kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault auth enable kubernetes
-
-KUBE_HOST="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.server}')"
-KUBE_CA_CERT="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d)"
-TOKEN_REVIEWER_JWT="$(kubectl -n vault create token vault --duration=8760h)"
-
-kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault write auth/kubernetes/config \
-  token_reviewer_jwt="$TOKEN_REVIEWER_JWT" \
-  kubernetes_host="$KUBE_HOST" \
-  kubernetes_ca_cert="$KUBE_CA_CERT"
-
-kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault policy write external-secrets - <<'POLICY'
-path "secret/data/*" {
-  capabilities = ["read"]
-}
-
-path "secret/metadata/*" {
-  capabilities = ["read", "list"]
-}
-POLICY
-
-kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault write auth/kubernetes/role/external-secrets \
-  bound_service_account_names=external-secrets \
-  bound_service_account_namespaces=external-secrets \
-  policies=external-secrets \
-  ttl=24h
-```
+Copy Vault init material and Raft snapshots to encrypted off-machine storage.
+Do not rely on Velero alone for Vault recovery.
 
 ## External Secrets
 
 External Secrets Operator reads from the `vault` `ClusterSecretStore`.
-Application manifests should reference ordinary Kubernetes Secrets, while `ExternalSecret` resources define how those Secrets are materialized from Vault.
+Application manifests should reference ordinary Kubernetes Secrets while
+`ExternalSecret` resources define how those Secrets are materialized from
+Vault.
 
 Current Vault-backed Secrets:
 
-- `velero/velero-cloud-credentials` from `secret/data/velero/cloudflare-r2`
-- `cloudflare-tunnel/home-lab-tunnel-token` from `secret/data/cloudflare/home-lab-tunnel`
-- `kite-system/kite-config` from `secret/data/kite/config`
-- `kite-system/kite-runtime` from `secret/data/kite/runtime`
-- `monitoring/grafana-admin-credentials` from `secret/data/grafana/admin`
+| Kubernetes Secret | Vault Path |
+| --- | --- |
+| `velero/velero-cloud-credentials` | `secret/data/velero/cloudflare-r2` |
+| `cloudflare-tunnel/home-lab-tunnel-token` | `secret/data/cloudflare/home-lab-tunnel` |
+| `kite-system/kite-config` | `secret/data/kite/config` |
+| `kite-system/kite-runtime` | `secret/data/kite/runtime` |
+| `monitoring/grafana-admin-credentials` | `secret/data/grafana/admin` |
 
 Secrets intentionally not backed by Vault:
 
-- Helm release state Secrets such as `sh.helm.release.v1.*`
-- Operator-generated Rook/Ceph Secrets
-- Cilium and Hubble generated CA/TLS Secrets
-- External Secrets webhook TLS Secret
-- Flux bootstrap Secret
-- Kubernetes bootstrap token Secrets
+- Helm release state Secrets such as `sh.helm.release.v1.*`;
+- operator-generated Rook/Ceph Secrets;
+- Cilium and Hubble generated CA/TLS Secrets;
+- External Secrets webhook TLS Secret;
+- Flux bootstrap Secret;
+- Kubernetes bootstrap token Secrets.
 
-Do not move controller-generated Secrets into Vault unless the owning controller supports that lifecycle.
-Do not move the Flux bootstrap Secret into Vault while Flux is responsible for installing Vault and External Secrets Operator, because that creates a bootstrap dependency loop.
+Do not move controller-generated Secrets into Vault unless the owning
+controller supports that lifecycle. Do not move the Flux bootstrap Secret into
+Vault while Flux is responsible for installing Vault and External Secrets
+Operator; that creates a bootstrap dependency loop.
 
 ## Local Sensitive Files
+
+These files or directories may contain credentials, private keys, or cluster
+admin material:
 
 ```text
 /home/kanadome/my-cozystack/.local/plain-talos-rebuild/
@@ -130,4 +99,14 @@ Do not move the Flux bootstrap Secret into Vault while Flux is responsible for i
 /home/kanadome/my-cozystack/.local/vault-snapshots/
 /home/kanadome/my-cozystack/kubeconfig
 /home/kanadome/my-cozystack/talosconfig
+/home/kanadome/my-cozystack/talosconfig.encrypted
 ```
+
+Validate local handling with:
+
+```bash
+home-server/scripts/vault-material-status.py
+```
+
+CI runs the same policy in restricted mode through
+`home-server/scripts/gitops-preflight.sh offline`.

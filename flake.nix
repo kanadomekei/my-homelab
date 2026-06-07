@@ -80,6 +80,13 @@
             ++ optionalPackage "kubectl-neat"
             ++ optionalPackage "kubeconform"
             ++ optionalPackage "stern";
+
+          operationsTools =
+            optionalPackage "velero"
+            ++ optionalPackage "cilium-cli"
+            ++ optionalPackage "ceph"
+            ++ optionalPackage "sops"
+            ++ optionalPackage "age";
         in
         {
           default = pkgs.mkShell {
@@ -89,7 +96,8 @@
               ++ cloudflareTools
               ++ gitopsTools
               ++ ciTools
-              ++ optionalClusterTools;
+              ++ optionalClusterTools
+              ++ operationsTools;
 
             shellHook = ''
               export PATH="$PWD/home-server/scripts:$PATH"
@@ -116,6 +124,9 @@
               echo "  talosctl --nodes 192.168.11.10 version"
               echo "  flux check --pre"
               echo "  wrangler whoami"
+              echo "  velero backup get"
+              echo "  cilium status"
+              echo "  ceph status"
             '';
           };
         });

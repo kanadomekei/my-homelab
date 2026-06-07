@@ -129,13 +129,16 @@ for url in \
   https://hubble.kanadome.com \
   https://ceph.kanadome.com \
   https://flux.kanadome.com \
+  https://prometheus.kanadome.com \
+  https://grafana.kanadome.com \
   https://kubevirt-manager.kanadome.com
 do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"
 done
 ```
 
-Expected: `200` for every URL.
+Expected: `200` for public services or `302` when Cloudflare Access redirects
+to authentication.
 
 ## Weekly Checks
 

@@ -319,6 +319,8 @@ check_public_endpoints() {
 		https://hubble.kanadome.com \
 		https://ceph.kanadome.com \
 		https://flux.kanadome.com \
+		https://prometheus.kanadome.com \
+		https://grafana.kanadome.com \
 		https://kubevirt-manager.kanadome.com; do
 		code="$(
 			curl -k -sS \
@@ -329,8 +331,8 @@ check_public_endpoints() {
 				-w '%{http_code}' \
 				"$url" || true
 		)"
-		if [[ "$code" == "200" ]]; then
-			pass "$url returned 200"
+		if [[ "$code" == "200" || "$code" == "302" ]]; then
+			pass "$url returned $code"
 		else
 			fail "$url returned ${code:-curl-error}"
 		fi

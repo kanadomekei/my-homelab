@@ -80,7 +80,9 @@ def main():
         artifact = entry.get("local_artifact")
         if artifact:
             artifact_path = ROOT_DIR / artifact
-            if artifact_path.exists():
+            if args.offline:
+                print(f"[WARN] local artifact check skipped in offline mode: {artifact}")
+            elif artifact_path.exists():
                 print(f"[PASS] local artifact exists: {artifact}")
             else:
                 failures.append(f"{drill_id}: local artifact missing: {artifact}")

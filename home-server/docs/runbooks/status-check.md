@@ -121,6 +121,26 @@ Expected:
 - every node has `KATA=3.26.0`;
 - KubeVirt device plugins expose `kvm`, `tun`, and `vhost-net`.
 
+## Platform API
+
+```bash
+flux -n crossplane-system get helmrelease crossplane
+kubectl -n crossplane-system get deploy,pods
+flux -n crossview get helmrelease crossview
+kubectl -n crossview get deploy,pods,svc,pvc
+kubectl api-resources --api-group=pkg.crossplane.io
+```
+
+Expected:
+
+- the Crossplane HelmRelease is `Ready=True`;
+- `Deployment/crossplane` is ready;
+- `Deployment/crossplane-rbac-manager` is ready;
+- `Deployment/crossview` is ready;
+- `Deployment/crossview-postgres` is ready;
+- Crossview PVC is bound;
+- Crossplane package API resources are registered.
+
 ## Public Endpoints
 
 ```bash

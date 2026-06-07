@@ -9,6 +9,7 @@ Talos Linux
   -> Cilium
   -> Rook/Ceph
   -> Vault + External Secrets Operator
+  -> Crossplane
   -> Apps, observability, and virtualization add-ons
 ```
 
@@ -46,6 +47,17 @@ External Secrets Operator materializes selected application secrets from Vault
 into Kubernetes Secrets.
 
 Vault uses manual unseal.
+
+## Platform API
+
+Crossplane provides the control plane for future self-service platform
+resources. It should define higher-level APIs for resources such as databases,
+VM requests, and application environments, while Flux remains the GitOps
+source-of-truth reconciler.
+
+The current installation is the Crossplane control plane only. Providers,
+Compositions, and Claims should be added incrementally after the first concrete
+service API is designed.
 
 ## Serverless
 

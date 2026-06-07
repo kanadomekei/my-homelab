@@ -1,0 +1,79 @@
+# Platform API
+
+Crossplane provides the platform API layer for future self-service resources.
+It is installed as a Flux-managed Helm release in `crossplane-system`.
+
+## Current State
+
+| Item | Value |
+| --- | --- |
+| Namespace | `crossplane-system` |
+| Helm chart | `crossplane-stable/crossplane` |
+| Chart version | `2.3.1` |
+| App version | `2.3.1` |
+| GitOps path | `gitops/platform/crossplane` |
+| Metrics | enabled |
+
+No Providers, Functions, Configurations, XRDs, Compositions, or Claims are
+installed yet. This first step installs the Crossplane control plane only.
+
+## Crossview
+
+Crossview provides a dashboard for Crossplane resources.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `crossview` |
+| Helm chart | `crossview/crossview` |
+| Chart version | `4.4.0` |
+| App version | `v4.4.0` |
+| GitOps path | `gitops/platform/crossview` |
+| URL | `https://crossview.kanadome.com` |
+| Origin service | `http://crossview-service.crossview.svc.cluster.local:80` |
+
+Crossview credentials are stored in Vault at
+`secret/data/crossview/config` and materialized by External Secrets Operator as
+`crossview/crossview-secrets`.
+
+Required Vault keys:
+
+- `admin-username`
+- `admin-password`
+- `db-password`
+- `session-secret`
+
+Crossview should remain protected by Cloudflare Access because it exposes
+cluster and Crossplane operational state.
+
+## Intended Use
+
+Crossplane should be used to define higher-level platform resources, such as:
+
+- application PostgreSQL instances;
+- VM request abstractions backed by KubeVirt;
+- application environments that combine namespace, database, secrets,
+  monitoring, backup labels, and public access configuration.
+
+Flux remains the source-of-truth reconciler. The expected flow is:
+
+```text
+Git
+  -> Flux applies Crossplane Claims or Composite Resources
+    -> Crossplane expands them into concrete Kubernetes resources
+```
+
+## Design Rules
+
+- Start with one narrow Composition before building a broad platform API.
+- Prefer GitOps-managed Claims over ad-hoc `kubectl apply`.
+- Keep Provider credentials in Vault and materialize them with External Secrets.
+- Do not let Crossplane manage Flux bootstrap, Vault bootstrap, or other
+  resources that Crossplane itself depends on.
+- Keep generated user-facing APIs small: use sizes such as `small`, `medium`,
+  and `large` rather than exposing every backend field.
+
+## Next Candidate
+
+The first useful Composition should likely be PostgreSQL backed by
+CloudNativePG, once that database operator is installed and its backup model is
+settled.

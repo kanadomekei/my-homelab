@@ -44,6 +44,7 @@ Checked on 2026-06-07.
   - `apps/wasmcloud`
   - `network/cilium`
   - `network/cloudflare-tunnel`
+  - `platform/crossplane`
   - `security/external-secrets`
   - `security/vault`
   - `serverless`
@@ -56,6 +57,17 @@ Checked on 2026-06-07.
 - Vault uses manual unseal.
 - External Secrets Operator reads application secrets from Vault.
 - Current Vault-backed application secrets are documented in `security.md`.
+
+## Platform API
+
+- Crossplane: `v2.3.1`
+- Crossplane namespace: `crossplane-system`
+- Crossplane HelmRelease: managed by Flux
+- Crossview: `v4.4.0`
+- Crossview namespace: `crossview`
+- Crossview URL: `https://crossview.kanadome.com`
+- Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
+  installed yet
 
 ## Observability And UI
 

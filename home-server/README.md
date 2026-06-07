@@ -21,6 +21,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 - Cilium networking and Hubble;
 - Rook/Ceph storage and dashboard;
 - Vault and External Secrets Operator;
+- Crossplane platform API foundation;
 - Kite;
 - KubeVirt, CDI, KubeVirt Manager, and Kata Containers.
 
@@ -31,6 +32,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 - `gitops/apps/`: User-facing applications.
 - `gitops/network/`: Cilium and Cloudflare Tunnel.
 - `gitops/observability/`: Observability integrations.
+- `gitops/platform/`: Crossplane and future platform API resources.
 - `gitops/security/`: Vault and External Secrets Operator.
 - `gitops/storage/`: Rook/Ceph target manifests.
 - `gitops/virtualization/`: KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.

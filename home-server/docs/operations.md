@@ -147,6 +147,8 @@ flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get pods
 flux -n cnpg-system get helmrelease cloudnative-pg
 kubectl -n cnpg-system get pods
+kubectl -n postgres-smoke get cluster smoke-pg
+kubectl -n postgres-smoke get pods,pvc,secret
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get pods,svc,pvc
 kubectl api-resources | grep crossplane
@@ -159,6 +161,8 @@ Expected:
 - Crossplane and RBAC Manager Pods are running;
 - the CloudNativePG HelmRelease is `Ready=True`;
 - the CloudNativePG operator Pod is running;
+- `postgres-smoke/smoke-pg` is healthy;
+- the smoke cluster PVC is bound;
 - the Crossview HelmRelease is `Ready=True`;
 - Crossview app and PostgreSQL Pods are running;
 - Crossview PVC is bound;

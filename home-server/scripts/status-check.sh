@@ -313,7 +313,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready cnpg_ready crossview_ready crossview_db_ready crossview_pvc
+	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -333,6 +333,20 @@ check_platform_api() {
 		pass "CloudNativePG deployment ready $cnpg_ready"
 	else
 		fail "CloudNativePG deployment ready ${cnpg_ready:-missing}"
+	fi
+
+	smoke_cluster_ready="$(kubectl -n postgres-smoke get cluster smoke-pg -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
+	if [[ "$smoke_cluster_ready" == "True" ]]; then
+		pass "CloudNativePG smoke cluster is Ready"
+	else
+		fail "CloudNativePG smoke cluster Ready condition is ${smoke_cluster_ready:-missing}"
+	fi
+
+	smoke_pvc="$(kubectl -n postgres-smoke get pvc smoke-pg-1 -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$smoke_pvc" == "Bound" ]]; then
+		pass "CloudNativePG smoke cluster PVC is Bound"
+	else
+		fail "CloudNativePG smoke cluster PVC phase is ${smoke_pvc:-missing}"
 	fi
 
 	crossview_ready="$(kubectl -n crossview get deploy crossview -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"

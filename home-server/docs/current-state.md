@@ -69,6 +69,8 @@ Checked on 2026-06-07.
 - CloudNativePG operator: `v1.29.1`
 - CloudNativePG namespace: `cnpg-system`
 - CloudNativePG scope: cluster-wide
+- PostgreSQL smoke cluster: `postgres-smoke/smoke-pg`, 1 instance, `1Gi` on
+  `ceph-block`
 - Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
   installed yet
 

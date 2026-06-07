@@ -1,0 +1,237 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+  namespace: monitoring
+spec:
+  interval: 30m
+  releaseName: kube-prometheus-stack
+  targetNamespace: monitoring
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: 86.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: monitoring
+      interval: 1h
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: kube-prometheus-stack
+    kubeEtcd:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    windowsMonitoring:
+      enabled: false
+    grafana:
+      enabled: true
+      persistence:
+        enabled: true
+        storageClassName: ceph-block
+        size: 5Gi
+      defaultDashboardsTimezone: Asia/Tokyo
+    alertmanager:
+      enabled: true
+      alertmanagerSpec:
+        storage:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ceph-block
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 2Gi
+      config:
+        global:
+          resolve_timeout: 5m
+        route:
+          group_by:
+            - alertname
+            - namespace
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 12h
+          receiver: "null"
+          routes:
+            - receiver: "null"
+              matchers:
+                - alertname = "Watchdog"
+        receivers:
+          - name: "null"
+    prometheus:
+      prometheusSpec:
+        retention: 7d
+        retentionSize: 8GB
+        ruleSelectorNilUsesHelmValues: false
+        serviceMonitorSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ceph-block
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 20Gi
+        additionalScrapeConfigs:
+          - job_name: rook-ceph-mgr
+            static_configs:
+              - targets:
+                  - rook-ceph-mgr.rook-ceph.svc:9283
+          - job_name: velero
+            metrics_path: /metrics
+            static_configs:
+              - targets:
+                  - velero.velero.svc:8085
+      additionalPodMonitors:
+        - name: flux-system
+          namespaceSelector:
+            matchNames:
+              - flux-system
+          selector:
+            matchLabels:
+              app.kubernetes.io/part-of: flux
+          podMetricsEndpoints:
+            - port: http-prom
+              path: /metrics
+              interval: 30s
+      additionalServiceMonitors:
+        - name: vault
+          jobLabel: app.kubernetes.io/name
+          namespaceSelector:
+            matchNames:
+              - vault
+          selector:
+            matchLabels:
+              app.kubernetes.io/instance: vault
+              app.kubernetes.io/name: vault
+              component: server
+              vault-active: "true"
+          endpoints:
+            - port: http
+              path: /v1/sys/metrics
+              params:
+                format:
+                  - prometheus
+              interval: 30s
+              scrapeTimeout: 10s
+    kube-state-metrics:
+      prometheus:
+        monitor:
+          enabled: true
+    prometheus-node-exporter:
+      prometheus:
+        monitor:
+          enabled: true
+    additionalPrometheusRulesMap:
+      home-lab-platform:
+        groups:
+          - name: home-lab.flux
+            rules:
+              - alert: FluxReconciliationNotReady
+                expr: gotk_reconcile_condition{type="Ready",status="False"} == 1
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Flux resource is not ready
+                  description: '{{ $labels.kind }}/{{ $labels.name }} in {{ $labels.namespace }} has Ready=False for more than 15 minutes.'
+              - alert: FluxResourceSuspended
+                expr: gotk_suspend_status == 1
+                for: 30m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Flux resource is suspended
+                  description: '{{ $labels.kind }}/{{ $labels.name }} in {{ $labels.namespace }} has been suspended for more than 30 minutes.'
+          - name: home-lab.velero
+            rules:
+              - alert: VeleroBackupFailed
+                expr: increase(velero_backup_failure_total[15m]) > 0
+                for: 5m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Velero backup failed
+                  description: 'Velero backup failures increased for schedule {{ $labels.schedule }}.'
+              - alert: VeleroBackupPartiallyFailed
+                expr: increase(velero_backup_partial_failure_total[15m]) > 0
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Velero backup partially failed
+                  description: 'Velero partial backup failures increased for schedule {{ $labels.schedule }}.'
+              - alert: VeleroRestorePartiallyFailed
+                expr: increase(velero_restore_partial_failure_total[15m]) > 0
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Velero restore partially failed
+                  description: 'Velero restore partial failures increased.'
+          - name: home-lab.vault
+            rules:
+              - alert: VaultSealed
+                expr: vault_core_unsealed == 0
+                for: 2m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Vault is sealed
+                  description: 'Vault metrics report sealed state. Manual unseal is required.'
+              - alert: VaultMetricsMissing
+                expr: absent(up{job="vault"} == 1)
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Vault metrics are missing
+                  description: 'Prometheus is not scraping the active Vault metrics endpoint.'
+          - name: home-lab.ceph
+            rules:
+              - alert: CephHealthNotOk
+                expr: ceph_health_status != 0
+                for: 5m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Ceph health is not OK
+                  description: 'Ceph health status is {{ $value }}. Check ceph health detail.'
+              - alert: CephOsdDown
+                expr: ceph_osd_up == 0
+                for: 5m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: Ceph OSD is down
+                  description: '{{ $labels.ceph_daemon }} is down.'
+              - alert: CephOsdOut
+                expr: ceph_osd_in == 0
+                for: 10m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Ceph OSD is out
+                  description: '{{ $labels.ceph_daemon }} is out.'
+              - alert: CephClusterNearFull
+                expr: ceph_cluster_total_used_bytes / ceph_cluster_total_bytes > 0.80
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: Ceph cluster is near full
+                  description: 'Ceph cluster usage is above 80%.'

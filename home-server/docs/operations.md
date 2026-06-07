@@ -38,6 +38,24 @@ Expected:
 - 3 OSDs up/in
 - `ceph-block` is available
 
+## Monitoring And Alerting
+
+```bash
+kubectl -n monitoring get pods,pvc
+flux -n monitoring get helmrelease kube-prometheus-stack
+kubectl -n monitoring get prometheus,alertmanager
+```
+
+Expected:
+
+- monitoring Pods are running;
+- Prometheus, Alertmanager, and Grafana PVCs are bound;
+- the HelmRelease is `Ready=True`.
+
+Alert state is visible in Prometheus and Alertmanager. External notifications
+are not enabled yet; Alertmanager uses a `null` receiver until the notification
+destination is chosen.
+
 ## Vault Health
 
 Vault uses manual unseal. After node or Pod restarts, check every Vault Pod:

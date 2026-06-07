@@ -60,6 +60,11 @@ Checked on 2026-06-07.
 
 ## Observability And UI
 
+- Prometheus, Alertmanager, Grafana, kube-state-metrics, and node-exporter are
+  installed through kube-prometheus-stack in the `monitoring` namespace.
+- Alert rules cover Flux, Velero, Vault sealed state, and Ceph health.
+- Alertmanager currently uses a local `null` receiver until an external
+  notification target is chosen.
 - Kite is installed and exposed at `https://kite.kanadome.com`.
 - Flux Operator Web UI is installed and exposed at `https://flux.kanadome.com`.
 - Pixie Vizier is installed for Pixie Cloud.

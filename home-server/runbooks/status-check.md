@@ -69,6 +69,21 @@ Expected:
 - schedules are `Enabled`;
 - the latest scheduled backups are `Completed`.
 
+## Monitoring
+
+```bash
+kubectl -n monitoring get pods,pvc
+flux -n monitoring get helmrelease kube-prometheus-stack
+kubectl -n monitoring get prometheus,alertmanager
+```
+
+Expected:
+
+- monitoring Pods are running;
+- PVCs are `Bound`;
+- the HelmRelease is `Ready=True`;
+- Prometheus and Alertmanager resources are available.
+
 ## Virtualization
 
 ```bash

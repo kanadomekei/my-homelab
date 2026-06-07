@@ -24,7 +24,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 - Cilium networking and Hubble;
 - Rook/Ceph storage and dashboard;
 - Vault and External Secrets Operator;
-- Kite and Pixie;
+- Kite;
 - KubeVirt, CDI, KubeVirt Manager, and Kata Containers.
 
 ## Layout

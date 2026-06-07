@@ -105,7 +105,6 @@ Application manifests should reference ordinary Kubernetes Secrets, while `Exter
 Current Vault-backed Secrets:
 
 - `velero/velero-cloud-credentials` from `secret/data/velero/cloudflare-r2`
-- `pl/pixie-deploy-key` from `secret/data/pixie/deploy-key`
 - `cloudflare-tunnel/home-lab-tunnel-token` from `secret/data/cloudflare/home-lab-tunnel`
 - `kite-system/kite-config` from `secret/data/kite/config`
 - `kite-system/kite-runtime` from `secret/data/kite/runtime`
@@ -116,7 +115,6 @@ Secrets intentionally not backed by Vault:
 - Helm release state Secrets such as `sh.helm.release.v1.*`
 - Operator-generated Rook/Ceph Secrets
 - Cilium and Hubble generated CA/TLS Secrets
-- Pixie/Vizier generated cluster, deploy, and TLS Secrets
 - External Secrets webhook TLS Secret
 - Flux bootstrap Secret
 - Kubernetes bootstrap token Secrets

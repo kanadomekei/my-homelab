@@ -91,7 +91,7 @@ Checked on 2026-06-07:
 - all PGs are `active+clean`;
 - `ceph-block` is available as the target StorageClass;
 - Cilium is installed with kube-proxy retained;
-- Flux reconciles Vault, External Secrets Operator, Kite, Pixie, Cilium,
+- Flux reconciles Vault, External Secrets Operator, Kite, Cilium,
   Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata
   RuntimeClass;
 - Talos nodes are currently running the `kata-containers` system extension.

@@ -44,7 +44,6 @@ Checked on 2026-06-07.
   - `apps/wasmcloud`
   - `network/cilium`
   - `network/cloudflare-tunnel`
-  - `observability/pixie`
   - `security/external-secrets`
   - `security/vault`
   - `serverless`
@@ -69,7 +68,6 @@ Checked on 2026-06-07.
 - Flux Operator Web UI is installed and exposed at `https://flux.kanadome.com`.
 - Prometheus is exposed at `https://prometheus.kanadome.com`.
 - Grafana is exposed at `https://grafana.kanadome.com`.
-- Pixie Vizier is installed for Pixie Cloud.
 - Hubble UI is exposed at `https://hubble.kanadome.com`.
 - Ceph dashboard is exposed at `https://ceph.kanadome.com`.
 

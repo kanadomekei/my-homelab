@@ -27,50 +27,6 @@
           optionalPackage = name:
             lib.optional (builtins.hasAttr name pkgs) (builtins.getAttr name pkgs);
 
-          pixieCliSources = {
-            x86_64-linux = {
-              url = "https://storage.googleapis.com/pixie-dev-public/cli/0.8.8/cli_linux_amd64";
-              hash = "sha256-EEJd0MPKi8CrdrLk4sL1J8lGC1vCTS8M1zyObKbRyE8=";
-            };
-            x86_64-darwin = {
-              url = "https://storage.googleapis.com/pixie-dev-public/cli/0.8.8/cli_darwin_universal";
-              hash = "sha256-V597ZnIEowrHrqzZSA3DTjXLsnZN+cpYvVZ+487tgLY=";
-            };
-            aarch64-darwin = {
-              url = "https://storage.googleapis.com/pixie-dev-public/cli/0.8.8/cli_darwin_universal";
-              hash = "sha256-V597ZnIEowrHrqzZSA3DTjXLsnZN+cpYvVZ+487tgLY=";
-            };
-          };
-
-          pixieCli =
-            if builtins.hasAttr system pixieCliSources then
-              let
-                source = builtins.getAttr system pixieCliSources;
-              in
-              pkgs.stdenvNoCC.mkDerivation {
-                pname = "pixie-cli";
-                version = "0.8.8";
-
-                src = pkgs.fetchurl source;
-                dontUnpack = true;
-
-                installPhase = ''
-                  runHook preInstall
-                  install -Dm755 "$src" "$out/bin/px"
-                  runHook postInstall
-                '';
-
-                meta = {
-                  description = "Pixie CLI for managing and querying Pixie Vizier";
-                  homepage = "https://docs.px.dev/installing-pixie/install-schemes/cli/";
-                  license = lib.licenses.asl20;
-                  mainProgram = "px";
-                  platforms = builtins.attrNames pixieCliSources;
-                };
-              }
-            else
-              null;
-
           python = pkgs.python3.withPackages (ps: [
             ps.pyyaml
           ]);
@@ -111,9 +67,6 @@
           gitopsTools =
             optionalPackage "fluxcd";
 
-          pixieTools =
-            lib.optional (pixieCli != null) pixieCli;
-
           ciTools = [
             pkgs.gh
             pkgs.shellcheck
@@ -135,7 +88,6 @@
               ++ kubernetesTools
               ++ cloudflareTools
               ++ gitopsTools
-              ++ pixieTools
               ++ ciTools
               ++ optionalClusterTools;
 
@@ -164,7 +116,6 @@
               echo "  talosctl --nodes 192.168.11.10 version"
               echo "  flux check --pre"
               echo "  wrangler whoami"
-              echo "  px version"
             '';
           };
         });

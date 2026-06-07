@@ -67,7 +67,7 @@ kubectl -n vault exec vault-1 -- vault status
 kubectl -n vault exec vault-2 -- vault status
 ```
 
-Use `../runbooks/vault-manual-unseal.md` when any Pod reports `Sealed true`.
+Use `runbooks/vault-manual-unseal.md` when any Pod reports `Sealed true`.
 
 ## Virtualization Health
 

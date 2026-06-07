@@ -221,6 +221,6 @@ For a destructive rebuild, restore in this order:
 6. Restore application namespaces from Velero.
 7. Reconcile Flux and compare restored state with Git desired state.
 
-Use `../runbooks/plain-k8s-destructive-rebuild.md` for the full tabletop and
+Use `runbooks/plain-k8s-destructive-rebuild.md` for the full tabletop and
 destructive rebuild order. The current tabletop evidence includes successful
 namespace, Kite PVC, KubeVirt VM PVC, and Vault Raft snapshot drills.

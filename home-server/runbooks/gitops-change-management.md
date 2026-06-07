@@ -27,6 +27,8 @@ changes should use PRs.
 git diff --check
 kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
 nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
+nix develop -c python -m py_compile home-server/scripts/*.py
+nix develop -c python home-server/scripts/restore-drill-status.py --offline
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
@@ -102,6 +104,11 @@ CI enforces the repository-visible part of this rule for HelmRelease
 `values.credentials.existingSecret`: if a rendered HelmRelease references an
 existing Secret there must be a matching ExternalSecret target in the same
 namespace.
+
+CI also compiles repository Python scripts and validates
+`restore-drill-evidence.json` offline so broken restore evidence updates fail
+before merge. Live Velero Backup/Restore checks still require running
+`home-server/scripts/restore-drill-status.py` against the cluster.
 
 ## Critical Change Checklist
 

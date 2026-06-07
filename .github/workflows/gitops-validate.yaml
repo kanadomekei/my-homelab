@@ -40,3 +40,11 @@ jobs:
         run: |
           nix develop -c shfmt -d home-server/scripts
           find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 nix develop -c shellcheck
+
+      - name: Check Python scripts
+        run: |
+          find home-server/scripts -type f -name '*.py' -print0 | xargs -0 nix develop -c python -m py_compile
+
+      - name: Validate restore drill evidence
+        run: |
+          nix develop -c python home-server/scripts/restore-drill-status.py --offline

@@ -32,6 +32,10 @@ jobs:
         run: |
           nix develop -c home-server/scripts/validate-plain-cluster-bootstrap.sh
 
+      - name: Validate GitOps policy
+        run: |
+          nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
+
       - name: Check shell scripts
         run: |
           nix develop -c shfmt -d home-server/scripts

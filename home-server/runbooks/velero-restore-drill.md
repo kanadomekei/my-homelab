@@ -27,6 +27,17 @@ Expected:
 - `VolumeSnapshotClass/ceph-block` exists;
 - all schedules are `Enabled`.
 
+## Cadence
+
+| Drill | Cadence | Notes |
+| --- | --- | --- |
+| Namespace restore smoke test | Monthly | Safe to run any time |
+| CSI PVC snapshot smoke test | Monthly | Validates Ceph RBD snapshot and restore |
+| Kite PVC restore drill | Quarterly or before large Kite changes | Restore into `kite-restore-drill` only |
+| Vault restore tabletop | Quarterly | Do not overwrite production Vault |
+| KubeVirt VM PVC snapshot drill | After creating important VMs, then quarterly | Stop the VM first |
+| Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
+
 ## Namespace Restore Smoke Test
 
 This is safe to run any time.
@@ -122,6 +133,35 @@ Clean up:
 ```bash
 kubectl delete namespace kite-restore-drill --wait=true
 ```
+
+## Vault Restore Tabletop
+
+Do not restore over the production `vault` namespace during a routine drill.
+This tabletop makes sure the required inputs and order are known before an
+incident.
+
+```bash
+kubectl -n vault get pods,pvc
+kubectl -n velero get backup --sort-by=.metadata.creationTimestamp | tail -20
+kubectl -n velero describe backup <completed-app-data-backup>
+kubectl -n vault get externalsecret 2>/dev/null || true
+kubectl get clustersecretstore vault
+```
+
+Confirm and record:
+
+- the selected backup includes the `vault` namespace and PVC data;
+- all unseal shares are available outside the cluster;
+- the root token is available only for break-glass recovery;
+- Vault writers would be stopped before any real restore;
+- restored Vault Pods would be unsealed before ESO-dependent apps are expected
+  to recover;
+- restoring Vault to an older point in time also rolls back every Vault-backed
+  secret.
+
+For a real restore, use a maintenance window and prefer restoring into an
+isolated cluster or lab namespace first. Restoring Vault PVCs in place is a
+destructive point-in-time rollback.
 
 ## CSI PVC Snapshot Smoke Test
 
@@ -323,3 +363,19 @@ Record the following in an ops note or issue:
 - R2 `BackupStorageLocation` phase;
 - `VolumeSnapshotClass/ceph-block` status;
 - any warnings and whether they are acceptable.
+
+Use this template:
+
+```text
+Date:
+Operator:
+Drill:
+Backup:
+Restore:
+Namespaces:
+PVCs:
+Result:
+Warnings:
+Cleanup completed:
+Follow-up:
+```

@@ -26,6 +26,7 @@ changes should use PRs.
 ```bash
 git diff --check
 kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
+nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
@@ -96,3 +97,20 @@ kubectl -n <namespace> get secret <expected-secret>
 ```
 
 This avoids failed installs caused by missing Vault-backed Secrets.
+
+CI enforces the repository-visible part of this rule for HelmRelease
+`values.credentials.existingSecret`: if a rendered HelmRelease references an
+existing Secret there must be a matching ExternalSecret target in the same
+namespace.
+
+## Critical Change Checklist
+
+Use this extra checklist for Cilium, Rook/Ceph, Vault, KubeVirt, and Velero:
+
+- confirm the resource is not already suspended;
+- run `flux diff kustomization flux-system` before merge when the live cluster
+  is reachable;
+- confirm required ExternalSecrets are `Ready=True`;
+- reconcile only the changed component first when possible;
+- watch Pods and events for at least one controller interval after reconcile;
+- record rollback or suspend commands in the PR.

@@ -141,3 +141,25 @@ Review Rook/Ceph capacity:
 kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph df
 kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph health detail
 ```
+
+## Monthly Checks
+
+Run and record these drills:
+
+- namespace restore smoke test;
+- CSI PVC snapshot smoke test;
+- Vault restore tabletop.
+
+Follow:
+
+```bash
+home-server/runbooks/velero-restore-drill.md
+```
+
+## Quarterly Checks
+
+Run and record these larger drills:
+
+- Kite PVC restore drill;
+- KubeVirt VM PVC snapshot drill after important VMs exist;
+- destructive rebuild tabletop.

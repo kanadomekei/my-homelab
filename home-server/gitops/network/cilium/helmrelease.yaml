@@ -4,6 +4,7 @@ metadata:
   name: cilium
   namespace: kube-system
 spec:
+  suspend: false
   interval: 30m
   releaseName: cilium
   targetNamespace: kube-system

@@ -4,6 +4,7 @@ metadata:
   name: rook-ceph
   namespace: rook-ceph
 spec:
+  suspend: false
   interval: 30m
   releaseName: rook-ceph
   targetNamespace: rook-ceph

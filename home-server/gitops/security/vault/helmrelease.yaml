@@ -4,6 +4,7 @@ metadata:
   name: vault
   namespace: vault
 spec:
+  suspend: false
   interval: 30m
   releaseName: vault
   targetNamespace: vault

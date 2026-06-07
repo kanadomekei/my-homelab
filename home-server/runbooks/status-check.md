@@ -166,6 +166,18 @@ Run and record these larger drills:
   stopped-VM drill when no production VM exists;
 - destructive rebuild tabletop.
 
+For the destructive rebuild tabletop, verify:
+
+```bash
+test -f .local/plain-talos-rebuild/kube/kubeconfig
+test -f .local/plain-talos-rebuild/talosconfig
+test -f .local/vault-init.json
+ls -lh .local/vault-snapshots
+flux get all -A --status-selector ready=false
+kubectl -n velero get backupstoragelocation r2
+kubectl -n velero get schedule
+```
+
 For GitOps-managed namespaces, restore drills must exclude Flux and External
 Secrets resources unless the drill is intentionally testing controller recovery.
 See `home-server/runbooks/velero-restore-drill.md`.

@@ -132,6 +132,10 @@ kubectl -n postgres-smoke get cluster smoke-pg
 kubectl -n postgres-smoke get pods,pvc,secret
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get deploy,pods,svc,pvc
+flux -n vcluster-platform get helmrelease vcluster-platform
+kubectl -n vcluster-platform get deploy,pods,svc,pvc,externalsecret
+flux -n vcluster-dev get helmrelease dev-vcluster
+kubectl -n vcluster-dev get statefulset,pods,svc,pvc
 kubectl api-resources --api-group=pkg.crossplane.io
 kubectl api-resources --api-group=postgresql.cnpg.io
 ```
@@ -147,6 +151,10 @@ Expected:
 - `Deployment/crossview` is ready;
 - `Deployment/crossview-postgres` is ready;
 - Crossview PVC is bound;
+- `Deployment/loft` is ready;
+- `PVC/loft-audit` is bound;
+- `StatefulSet/dev-vcluster` is ready;
+- the development vCluster PVC is bound;
 - Crossplane package API resources are registered.
 - CloudNativePG PostgreSQL API resources are registered.
 

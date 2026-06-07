@@ -15,8 +15,7 @@ off-cluster object store.
 - Credentials source: Vault path `secret/data/velero/cloudflare-r2`
 - Kubernetes Secret materialized by ESO: `velero/velero-cloud-credentials`
 
-The HelmRelease is intentionally staged with `spec.suspend: true` until the R2
-S3 API credentials exist in Vault.
+The HelmRelease is enabled after the R2 S3 API credentials are stored in Vault.
 
 ## Store R2 Credentials
 
@@ -34,12 +33,11 @@ kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault kv put \
   secret_access_key="<R2_SECRET_ACCESS_KEY>"
 ```
 
-## Enable Velero
+## Reconcile Velero
 
-After ESO creates `velero/velero-cloud-credentials`, unsuspend the HelmRelease:
+After ESO creates `velero/velero-cloud-credentials`, reconcile the HelmRelease:
 
 ```bash
-flux -n velero resume helmrelease velero
 flux -n velero reconcile helmrelease velero --with-source
 ```
 

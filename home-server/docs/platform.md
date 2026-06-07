@@ -83,6 +83,52 @@ storage path.
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
 
+## vCluster Platform
+
+vCluster Platform provides the UI and management plane for creating and
+operating virtual Kubernetes clusters.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `vcluster-platform` |
+| Helm chart | `loft/vcluster-platform` |
+| Chart version | `4.9.1` |
+| GitOps path | `gitops/platform/vcluster-platform` |
+| URL | `https://vcluster.kanadome.com` |
+| Origin service | `http://loft.vcluster-platform.svc.cluster.local:80` |
+| Storage | `10Gi` on `ceph-block` |
+| Cost control | disabled |
+
+The admin password is stored in Vault at
+`secret/data/vcluster-platform/admin`, materialized by External Secrets
+Operator as `vcluster-platform/vcluster-platform-admin`, and injected into the
+Helm release with `valuesFrom`.
+
+vCluster Platform should remain protected by Cloudflare Access because it can
+create and manage tenant-like Kubernetes environments.
+
+The built-in cost control dashboard is disabled. It otherwise provisions
+Platform-managed Prometheus instances with large persistent volumes, while this
+cluster already runs kube-prometheus-stack.
+
+## Development vCluster
+
+A small OSS vCluster instance validates the virtual cluster path before adding
+self-service templates.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `vcluster-dev` |
+| Helm chart | `loft/vcluster` |
+| Chart version | `0.34.1` |
+| Release | `dev-vcluster` |
+| GitOps path | `gitops/platform/dev-vcluster` |
+| Storage | `5Gi` on `ceph-block` |
+
+This virtual cluster is for platform validation and development workflows. Do
+not treat it as a production tenant until backup, quota, network policy, and
+identity boundaries are defined.
+
 ## Intended Use
 
 Crossplane should be used to define higher-level platform resources, such as:

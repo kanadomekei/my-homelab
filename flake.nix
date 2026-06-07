@@ -86,7 +86,8 @@
             ++ optionalPackage "cilium-cli"
             ++ optionalPackage "ceph"
             ++ optionalPackage "sops"
-            ++ optionalPackage "age";
+            ++ optionalPackage "age"
+            ++ optionalPackage "vcluster";
         in
         {
           default = pkgs.mkShell {
@@ -127,6 +128,7 @@
               echo "  velero backup get"
               echo "  cilium status"
               echo "  ceph status"
+              echo "  vcluster list"
             '';
           };
         });

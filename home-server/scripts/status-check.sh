@@ -313,7 +313,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc
+	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -370,6 +370,34 @@ check_platform_api() {
 		fail "Crossview PostgreSQL PVC phase is ${crossview_pvc:-missing}"
 	fi
 
+	loft_ready="$(kubectl -n vcluster-platform get deploy loft -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$loft_ready"; then
+		pass "vCluster Platform deployment ready $loft_ready"
+	else
+		fail "vCluster Platform deployment ready ${loft_ready:-missing}"
+	fi
+
+	loft_pvc="$(kubectl -n vcluster-platform get pvc loft-audit -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$loft_pvc" == "Bound" ]]; then
+		pass "vCluster Platform audit PVC is Bound"
+	else
+		fail "vCluster Platform audit PVC phase is ${loft_pvc:-missing}"
+	fi
+
+	dev_vcluster_ready="$(kubectl -n vcluster-dev get statefulset dev-vcluster -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$dev_vcluster_ready"; then
+		pass "development vCluster StatefulSet ready $dev_vcluster_ready"
+	else
+		fail "development vCluster StatefulSet ready ${dev_vcluster_ready:-missing}"
+	fi
+
+	dev_vcluster_pvc="$(kubectl -n vcluster-dev get pvc data-dev-vcluster-0 -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$dev_vcluster_pvc" == "Bound" ]]; then
+		pass "development vCluster PVC is Bound"
+	else
+		fail "development vCluster PVC phase is ${dev_vcluster_pvc:-missing}"
+	fi
+
 	if kubectl api-resources --api-group=pkg.crossplane.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
 		pass "Crossplane package API resources are registered"
 	else
@@ -395,6 +423,7 @@ check_public_endpoints() {
 		https://prometheus.kanadome.com \
 		https://grafana.kanadome.com \
 		https://crossview.kanadome.com \
+		https://vcluster.kanadome.com \
 		https://kubevirt-manager.kanadome.com; do
 		code="$(
 			curl -k -sS \

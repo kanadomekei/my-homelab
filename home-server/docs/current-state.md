@@ -71,6 +71,12 @@ Checked on 2026-06-07.
 - CloudNativePG scope: cluster-wide
 - PostgreSQL smoke cluster: `postgres-smoke/smoke-pg`, 1 instance, `1Gi` on
   `ceph-block`
+- vCluster Platform: `v4.9.1`
+- vCluster Platform namespace: `vcluster-platform`
+- vCluster Platform URL: `https://vcluster.kanadome.com`
+- Development vCluster: `v0.34.1`
+- Development vCluster namespace: `vcluster-dev`
+- Development vCluster release: `dev-vcluster`, `5Gi` on `ceph-block`
 - Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
   installed yet
 

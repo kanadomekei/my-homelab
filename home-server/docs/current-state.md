@@ -39,6 +39,7 @@ Checked on 2026-06-07.
 - The main reconciliation source is the `main` branch of this repository.
 - Current add-on areas:
   - `apps/kite`
+  - `apps/wasmcloud`
   - `network/cilium`
   - `network/cloudflare-tunnel`
   - `observability/pixie`
@@ -61,6 +62,14 @@ Checked on 2026-06-07.
 - Pixie Vizier is installed for Pixie Cloud.
 - Hubble UI is exposed at `https://hubble.kanadome.com`.
 - Ceph dashboard is exposed at `https://ceph.kanadome.com`.
+
+## WebAssembly
+
+- wasmCloud runtime operator: `v2.2.0`
+- wasmCloud namespace: `wasmcloud`
+- wasmCloud host group: `default`, 3 replicas
+- wasmCloud runtime gateway: disabled
+- wasmCloud host HTTP service: `ClusterIP` port `80`
 
 ## Serverless
 

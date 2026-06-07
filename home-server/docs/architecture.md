@@ -54,6 +54,13 @@ default Knative ingress implementation and is kept internal as a `ClusterIP`
 Service. Public access should be added through Cloudflare Tunnel when a Knative
 domain is needed. Knative routes use `knative.kanadome.com` by default.
 
+## WebAssembly
+
+wasmCloud runs WebAssembly workloads through the `runtime-operator` Helm chart.
+The chart deploys NATS, the wasmCloud operator, CRDs, and a default host group.
+The deprecated runtime gateway is disabled; HTTP traffic should be exposed
+through workload-owned Kubernetes Services and Cloudflare Tunnel when needed.
+
 ## Virtualization
 
 KubeVirt and CDI provide VM support. KubeVirt Manager provides a UI.

@@ -91,6 +91,20 @@ Cloudflare Tunnel routes `*.knative.kanadome.com` to Kourier. HTTP reaches
 Knative routes through the tunnel; HTTPS needs Cloudflare edge certificate
 coverage for the nested wildcard.
 
+## WebAssembly Health
+
+```bash
+flux -n wasmcloud get helmrelease wasmcloud
+kubectl -n wasmcloud get pods,svc
+kubectl api-resources | grep wasmcloud
+```
+
+Expected:
+
+- the wasmCloud HelmRelease is `Ready=True`;
+- NATS, the runtime operator, and default host Pods are ready;
+- wasmCloud CRDs are registered.
+
 ## Public Endpoint Health
 
 ```bash

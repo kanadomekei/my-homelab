@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - flux-system
   - ../../gitops/apps/kite
+  - ../../gitops/apps/wasmcloud
   - ../../gitops/network/cilium
   - ../../gitops/network/cloudflare-tunnel
   - ../../gitops/observability/pixie

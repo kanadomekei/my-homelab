@@ -46,8 +46,6 @@ spec:
                     no_tls: true
                   }
 
-                  no_auth_user: "wasmcloud-operator"
-
                   tls {
                     cert_file: /nats-cert/tls.crt
                     key_file: /nats-cert/tls.key
@@ -56,6 +54,7 @@ spec:
                   }
 
                   authorization {
+                    no_auth_user: "wasmcloud-operator"
                     users = [
                       { user: "wasmcloud-operator" },
                       { user: "wasmcloud-runtime" },

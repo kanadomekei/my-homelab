@@ -24,6 +24,12 @@ Root token use is break-glass only. Prefer scoped Vault policies for routine
 work. If the root token is used to update an ESO-backed secret, unset it from
 the shell immediately after use.
 
+Raft snapshots are sensitive because they contain secret data. Store local
+snapshots only under the ignored `.local/vault-snapshots/` directory with file
+mode `0600`, then copy them to encrypted off-machine storage. Do not rely on
+Velero alone for Vault recovery; keep both unseal material and a recent Raft
+snapshot available outside the cluster.
+
 Initial setup is manual because it creates root and unseal material.
 Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
 
@@ -122,6 +128,7 @@ Do not move the Flux bootstrap Secret into Vault while Flux is responsible for i
 ```text
 /home/kanadome/my-cozystack/.local/plain-talos-rebuild/
 /home/kanadome/my-cozystack/.local/vault-init.json
+/home/kanadome/my-cozystack/.local/vault-snapshots/
 /home/kanadome/my-cozystack/kubeconfig
 /home/kanadome/my-cozystack/talosconfig
 ```

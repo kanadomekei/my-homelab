@@ -148,7 +148,7 @@ Run and record these drills:
 
 - namespace restore smoke test;
 - CSI PVC snapshot smoke test;
-- Vault restore tabletop.
+- Vault Raft snapshot backup and restore tabletop.
 
 Follow:
 

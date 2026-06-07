@@ -34,7 +34,7 @@ Expected:
 | Namespace restore smoke test | Monthly | Safe to run any time |
 | CSI PVC snapshot smoke test | Monthly | Validates Ceph RBD snapshot and restore |
 | Kite PVC restore drill | Quarterly or before large Kite changes | Restore into `kite-restore-drill` only |
-| Vault restore tabletop | Quarterly | Do not overwrite production Vault |
+| Vault Raft snapshot backup and restore tabletop | Monthly snapshot, quarterly tabletop | Do not overwrite production Vault |
 | KubeVirt VM PVC snapshot drill | After creating important VMs, then quarterly | Stop the VM first |
 | Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
 
@@ -212,7 +212,7 @@ kubectl -n kite-system get pvc,pods,svc
 curl -k -sS -o /dev/null -w 'https://kite.kanadome.com %{http_code}\n' https://kite.kanadome.com
 ```
 
-## Vault Restore Tabletop
+## Vault Raft Snapshot And Restore Tabletop
 
 Do not restore over the production `vault` namespace during a routine drill.
 This tabletop makes sure the required inputs and order are known before an
@@ -220,6 +220,9 @@ incident.
 
 ```bash
 kubectl -n vault get pods,pvc
+export VAULT_TOKEN="$(jq -r '.root_token' .local/vault-init.json)"
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" vault operator raft list-peers
+unset VAULT_TOKEN
 kubectl -n velero get backup --sort-by=.metadata.creationTimestamp | tail -20
 kubectl -n velero describe backup <completed-app-data-backup>
 kubectl -n vault get externalsecret 2>/dev/null || true
@@ -229,6 +232,7 @@ kubectl get clustersecretstore vault
 Confirm and record:
 
 - the selected backup includes the `vault` namespace and PVC data;
+- a recent Raft snapshot exists in encrypted off-machine storage;
 - all unseal shares are available outside the cluster;
 - the root token is available only for break-glass recovery;
 - Vault writers would be stopped before any real restore;

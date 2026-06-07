@@ -308,6 +308,16 @@ check_vault_recovery_material() {
 	fi
 }
 
+check_monitoring_runtime() {
+	section "Monitoring runtime"
+
+	if python "${ROOT_DIR}/home-server/scripts/monitoring-status.py"; then
+		pass "monitoring runtime checks passed"
+	else
+		fail "monitoring runtime check failed"
+	fi
+}
+
 usage() {
 	cat <<EOF
 Usage: $0 [daily|weekly|quarterly]
@@ -350,6 +360,7 @@ if [[ "$failed" == false ]]; then
 
 	if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 		check_public_endpoints
+		check_monitoring_runtime
 		section "Cloudflare inventory"
 		if run_capture python "${ROOT_DIR}/home-server/scripts/cloudflare-inventory.py"; then
 			pass "Cloudflare inventory matches expected ingress"

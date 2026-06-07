@@ -51,6 +51,12 @@ Custom rules are installed through `additionalPrometheusRulesMap`:
 - `CephOsdOut`
 - `CephClusterNearFull`
 
+Validate loaded rules and scrape health with:
+
+```bash
+home-server/scripts/monitoring-status.py
+```
+
 ## Vault Metrics
 
 Vault metrics require both:

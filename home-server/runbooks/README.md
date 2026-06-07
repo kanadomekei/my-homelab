@@ -3,7 +3,9 @@
 Run commands from `/home/kanadome/my-cozystack` unless a runbook says
 otherwise.
 
-- `status-check.md`: Quick cluster health checks.
+- `status-check.md`: daily and weekly cluster health checks.
+- `vault-manual-unseal.md`: manual unseal and Vault secret update procedures.
+- `velero-restore-drill.md`: recurring Velero backup and restore validation.
+- `gitops-change-management.md`: validation, diff, suspend/resume, and rollout procedure.
 - `dev-shell.md`: Nix development shell and required CLI tools.
 - `plain-k8s-destructive-rebuild.md`: Talos reinstall and base cluster rebuild.
-- `vault-manual-unseal.md`: Manual Vault unseal after Pod or node restarts.

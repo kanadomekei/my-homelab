@@ -10,15 +10,18 @@ export TALOSCONFIG=.local/plain-talos-rebuild/talosconfig
 
 ```bash
 kubectl get nodes -o wide
+kubectl get pods -A --field-selector=status.phase!=Running
+kubectl get events -A --sort-by=.lastTimestamp | tail -80
 kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
-flux -n flux-system get kustomizations
+flux get all -A
 ```
 
 Expected:
 
 - all nodes are `Ready`;
+- no unexpected non-running Pods;
 - Cilium, Cilium Envoy, and kube-proxy are `3/3`.
-- Flux Kustomizations are `Ready=True`.
+- Flux Kustomizations, HelmReleases, and sources are `Ready=True`.
 
 ## Rook/Ceph
 
@@ -49,6 +52,23 @@ Expected:
 - all Vault Pods are `1/1 Running`;
 - `sealed` is `false` for every Pod.
 
+## Velero
+
+```bash
+kubectl -n velero get pods
+kubectl -n velero get backupstoragelocation
+kubectl -n velero get schedules
+kubectl -n velero get backup --sort-by=.metadata.creationTimestamp | tail -20
+```
+
+Expected:
+
+- Velero server is `1/1 Running`;
+- `node-agent` is `3/3`;
+- `BackupStorageLocation/r2` is `Available`;
+- schedules are `Enabled`;
+- the latest scheduled backups are `Completed`.
+
 ## Virtualization
 
 ```bash
@@ -72,6 +92,7 @@ for url in \
   https://kite.kanadome.com \
   https://hubble.kanadome.com \
   https://ceph.kanadome.com \
+  https://flux.kanadome.com \
   https://kubevirt-manager.kanadome.com
 do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"
@@ -79,3 +100,25 @@ done
 ```
 
 Expected: `200` for every URL.
+
+## Weekly Checks
+
+Run the Velero restore drill at least monthly and after backup or storage
+changes. Follow:
+
+```bash
+home-server/runbooks/velero-restore-drill.md
+```
+
+Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
+
+```bash
+nix develop -c wrangler tunnel list
+```
+
+Review Rook/Ceph capacity:
+
+```bash
+kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph df
+kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph health detail
+```

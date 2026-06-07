@@ -20,6 +20,10 @@ Do not add a Vault `seal` stanza for cloud KMS or Transit auto-unseal unless thi
 For routine unseal after node or Pod restarts, use
 `../runbooks/vault-manual-unseal.md`.
 
+Root token use is break-glass only. Prefer scoped Vault policies for routine
+work. If the root token is used to update an ESO-backed secret, unset it from
+the shell immediately after use.
+
 Initial setup is manual because it creates root and unseal material.
 Store the generated init material somewhere outside Git, preferably under the repo-local ignored `.local/` directory and a separate password manager.
 

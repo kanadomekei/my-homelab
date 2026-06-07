@@ -105,6 +105,11 @@ CI enforces the repository-visible part of this rule for HelmRelease
 existing Secret there must be a matching ExternalSecret target in the same
 namespace.
 
+CI also enforces `spec.suspend: false` for critical HelmReleases and Flux
+Kustomizations that manage Cilium, Rook/Ceph, Vault, Velero, KubeVirt/CDI, and
+Knative/Kourier. Use explicit suspend/resume commands during maintenance rather
+than committing a long-lived suspended state.
+
 CI also compiles repository Python scripts and validates
 `restore-drill-evidence.json` offline so broken restore evidence updates fail
 before merge. Live Velero Backup/Restore checks still require running

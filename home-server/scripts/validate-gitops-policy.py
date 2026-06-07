@@ -13,6 +13,17 @@ CRITICAL_HELMRELEASES = {
     ("velero", "velero"),
 }
 
+CRITICAL_KUSTOMIZATIONS = {
+    ("flux-system", "cdi-operator"),
+    ("flux-system", "cdi-instance"),
+    ("flux-system", "kubevirt-operator"),
+    ("flux-system", "kubevirt-instance"),
+    ("flux-system", "kubevirt-manager"),
+    ("flux-system", "knative-serving-crds"),
+    ("flux-system", "knative-serving-core"),
+    ("flux-system", "knative-kourier"),
+}
+
 EXPECTED_VELERO_SCHEDULES = {
     "cluster-resources-daily": ("168h", False),
     "app-data-daily": ("168h", True),
@@ -61,11 +72,17 @@ def main():
         externalsecret_targets.add((namespace, target_name))
 
     for document in rendered:
+        namespace, name = metadata_key(document)
+        spec = document.get("spec", {})
+
+        if document.get("kind") == "Kustomization":
+            if (namespace, name) in CRITICAL_KUSTOMIZATIONS and spec.get("suspend") is not False:
+                failures.append(f"critical Kustomization {namespace}/{name} must declare spec.suspend: false")
+            continue
+
         if document.get("kind") != "HelmRelease":
             continue
 
-        namespace, name = metadata_key(document)
-        spec = document.get("spec", {})
         values = spec.get("values", {})
 
         if (namespace, name) in CRITICAL_HELMRELEASES and spec.get("suspend") is not False:

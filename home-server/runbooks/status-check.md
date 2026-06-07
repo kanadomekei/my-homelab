@@ -187,6 +187,7 @@ For the destructive rebuild tabletop, verify:
 
 ```bash
 home-server/scripts/status-check.sh quarterly
+home-server/scripts/vault-material-status.py
 test -f .local/plain-talos-rebuild/kube/kubeconfig
 test -f .local/plain-talos-rebuild/talosconfig
 test -f .local/vault-init.json

@@ -29,6 +29,7 @@ kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.ya
 nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
 nix develop -c python -m py_compile home-server/scripts/*.py
 nix develop -c python home-server/scripts/restore-drill-status.py --offline
+nix develop -c python home-server/scripts/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
@@ -114,6 +115,11 @@ CI also compiles repository Python scripts and validates
 `restore-drill-evidence.json` offline so broken restore evidence updates fail
 before merge. Live Velero Backup/Restore checks still require running
 `home-server/scripts/restore-drill-status.py` against the cluster.
+
+CI also validates Vault recovery material handling in repository-safe mode:
+`.local/vault-init.json` and `.local/vault-snapshots/` must be ignored by Git
+and must not be tracked. The full local check additionally verifies local file
+presence and restrictive permissions.
 
 ## Critical Change Checklist
 

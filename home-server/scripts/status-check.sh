@@ -298,6 +298,16 @@ check_restore_drill_evidence() {
 	fi
 }
 
+check_vault_recovery_material() {
+	section "Vault recovery material"
+
+	if python "${ROOT_DIR}/home-server/scripts/vault-material-status.py"; then
+		pass "Vault recovery material handling is valid"
+	else
+		fail "Vault recovery material check failed"
+	fi
+}
+
 usage() {
 	cat <<EOF
 Usage: $0 [daily|weekly|quarterly]
@@ -350,6 +360,7 @@ if [[ "$failed" == false ]]; then
 
 	if [[ "$MODE" == "quarterly" ]]; then
 		check_restore_drill_evidence
+		check_vault_recovery_material
 		check_rebuild_tabletop_inputs
 	fi
 fi

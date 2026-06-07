@@ -48,3 +48,7 @@ jobs:
       - name: Validate restore drill evidence
         run: |
           nix develop -c python home-server/scripts/restore-drill-status.py --offline
+
+      - name: Validate Vault material handling
+        run: |
+          nix develop -c python home-server/scripts/vault-material-status.py --ci

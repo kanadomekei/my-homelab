@@ -22,6 +22,17 @@ export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/ku
 - Do not paste unseal keys, root tokens, or Vault snapshot files into chat, PRs,
   issues, shell history, terminal transcripts, or unencrypted storage.
 
+Validate the repository and local file handling:
+
+```bash
+home-server/scripts/vault-material-status.py
+```
+
+CI runs the same check in `--ci` mode to make sure sensitive local Vault
+material is ignored by Git and not tracked. The full local check also verifies
+that `.local/vault-init.json` and Raft snapshots are present with restrictive
+permissions.
+
 ## Check Status
 
 ```bash

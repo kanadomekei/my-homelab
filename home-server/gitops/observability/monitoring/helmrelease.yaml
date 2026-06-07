@@ -101,6 +101,14 @@ spec:
             static_configs:
               - targets:
                   - velero.velero.svc:8085
+          - job_name: vault
+            metrics_path: /v1/sys/metrics
+            params:
+              format:
+                - prometheus
+            static_configs:
+              - targets:
+                  - vault-active.vault.svc:8200
       additionalPodMonitors:
         - name: flux-system
           namespaceSelector:
@@ -113,25 +121,6 @@ spec:
             - port: http-prom
               path: /metrics
               interval: 30s
-      additionalServiceMonitors:
-        - name: vault
-          jobLabel: app.kubernetes.io/name
-          namespaceSelector:
-            matchNames:
-              - vault
-          selector:
-            matchLabels:
-            app.kubernetes.io/instance: vault
-            app.kubernetes.io/name: vault
-            vault-active: "true"
-          endpoints:
-            - port: http
-              path: /v1/sys/metrics
-              params:
-                format:
-                  - prometheus
-              interval: 30s
-              scrapeTimeout: 10s
     kube-state-metrics:
       prometheus:
         monitor:

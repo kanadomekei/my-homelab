@@ -23,6 +23,24 @@ changes should use PRs.
 
 ## Local Validation
 
+Run the offline preflight before opening a PR:
+
+```bash
+nix develop -c home-server/scripts/gitops-preflight.sh offline
+```
+
+Run the live preflight before merging or applying risky changes when the
+cluster is reachable:
+
+```bash
+nix develop -c home-server/scripts/gitops-preflight.sh live
+```
+
+The live preflight includes server dry-run, ExternalSecret readiness checks,
+and `flux diff kustomization flux-system`.
+
+The individual commands are:
+
 ```bash
 git diff --check
 kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
@@ -49,7 +67,7 @@ validate the root kustomization after Flux has created it.
 Before applying a risky change:
 
 ```bash
-flux -n flux-system diff kustomization flux-system --path ./home-server/clusters/plain-talos
+nix develop -c home-server/scripts/gitops-preflight.sh live
 ```
 
 After merge:

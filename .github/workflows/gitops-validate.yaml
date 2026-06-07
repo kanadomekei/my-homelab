@@ -16,39 +16,6 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v31
 
-      - name: Render root kustomization
+      - name: GitOps offline preflight
         run: |
-          nix develop -c kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
-
-      - name: Validate Kubernetes schemas
-        run: |
-          nix develop -c kubeconform \
-            -summary \
-            -ignore-missing-schemas \
-            -kubernetes-version 1.34.0 \
-            /tmp/plain-talos-rendered.yaml
-
-      - name: Validate bootstrap assumptions
-        run: |
-          nix develop -c home-server/scripts/validate-plain-cluster-bootstrap.sh
-
-      - name: Validate GitOps policy
-        run: |
-          nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
-
-      - name: Check shell scripts
-        run: |
-          nix develop -c shfmt -d home-server/scripts
-          find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 nix develop -c shellcheck
-
-      - name: Check Python scripts
-        run: |
-          find home-server/scripts -type f -name '*.py' -print0 | xargs -0 nix develop -c python -m py_compile
-
-      - name: Validate restore drill evidence
-        run: |
-          nix develop -c python home-server/scripts/restore-drill-status.py --offline
-
-      - name: Validate Vault material handling
-        run: |
-          nix develop -c python home-server/scripts/vault-material-status.py --ci
+          nix develop -c home-server/scripts/gitops-preflight.sh offline

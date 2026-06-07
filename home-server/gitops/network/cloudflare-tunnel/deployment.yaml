@@ -17,6 +17,16 @@ spec:
         - name: cloudflared
           image: cloudflare/cloudflared:2026.5.0
           imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
           args:
             - tunnel
             - --no-autoupdate

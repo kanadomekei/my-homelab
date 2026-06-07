@@ -46,6 +46,8 @@ home-server/scripts/restore-drill-status.py
 
 This checks drill cadence, live Velero Backup/Restore phases when applicable,
 and local Vault Raft snapshot artifacts without printing secret contents.
+CI runs the same script in `--offline` mode, which validates cadence and ledger
+structure but skips local `.local/` artifact existence checks.
 
 ## Namespace Restore Smoke Test
 

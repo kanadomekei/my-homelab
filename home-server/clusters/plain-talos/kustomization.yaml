@@ -14,5 +14,5 @@ resources:
   - ../../gitops/security/external-secrets
   - ../../gitops/security/vault
   - ../../gitops/serverless
-  - ../../gitops/storage/rook-ceph-target
+  - ../../gitops/storage
   - ../../gitops/virtualization

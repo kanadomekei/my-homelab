@@ -79,7 +79,13 @@ Expected:
 - Velero server is `1/1 Running`;
 - `node-agent` is `3/3`;
 - `BackupStorageLocation/r2` is `Available`;
-- schedules are `Enabled`;
+- schedules are `Enabled` and match the production retention policy:
+  - daily resource and app-data backups: `168h`;
+  - weekly resource and app-data backups: `672h`;
+  - monthly resource and app-data backups: `2160h`;
+  - app-data schedules use filesystem backup;
+  - resource schedules do not use filesystem backup;
+  - all schedules write to `BackupStorageLocation/r2`;
 - the latest scheduled backups are `Completed`.
 - `snapshot-controller` is available;
 - `VolumeSnapshotClass/ceph-block` exists.
@@ -143,9 +149,15 @@ home-server/runbooks/velero-restore-drill.md
 Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
 
 ```bash
+nix develop -c wrangler r2 bucket lifecycle list home-lab-backup
 nix develop -c wrangler tunnel list
 nix develop -c python home-server/scripts/cloudflare-inventory.py
 ```
+
+Expected R2 lifecycle:
+
+- incomplete multipart uploads are aborted after 7 days;
+- objects under `velero/plain-talos/` expire after 120 days.
 
 Review Rook/Ceph capacity:
 

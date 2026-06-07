@@ -170,6 +170,19 @@ check_velero() {
 		fail "paused Velero schedules: $disabled_schedules"
 	fi
 
+	local schedules_json
+	schedules_json="$(kubectl -n velero get schedules -o json 2>/dev/null || true)"
+	if [[ -z "$schedules_json" ]]; then
+		fail "Velero schedules are missing or unreadable"
+	else
+		check_velero_schedule "$schedules_json" velero-cluster-resources-daily "0 18 * * *" 168h false
+		check_velero_schedule "$schedules_json" velero-app-data-daily "30 18 * * *" 168h true
+		check_velero_schedule "$schedules_json" velero-cluster-resources-weekly "0 19 * * 0" 672h false
+		check_velero_schedule "$schedules_json" velero-app-data-weekly "30 19 * * 0" 672h true
+		check_velero_schedule "$schedules_json" velero-cluster-resources-monthly "0 20 1 * *" 2160h false
+		check_velero_schedule "$schedules_json" velero-app-data-monthly "30 20 1 * *" 2160h true
+	fi
+
 	local latest_failed
 	latest_failed="$(
 		kubectl -n velero get backup \
@@ -182,6 +195,63 @@ check_velero() {
 		pass "latest Velero backups are Completed"
 	else
 		fail "latest Velero backups not Completed: $latest_failed"
+	fi
+}
+
+check_velero_schedule() {
+	local schedules_json="$1"
+	local name="$2"
+	local expected_schedule="$3"
+	local expected_ttl="$4"
+	local expected_fs_backup="$5"
+	local schedule
+	local phase
+	local ttl
+	local fs_backup
+	local storage_location
+
+	schedule="$(
+		jq -r --arg name "$name" \
+			'.items[] | select(.metadata.name == $name) | .spec.schedule // ""' \
+			<<<"$schedules_json"
+	)"
+	phase="$(
+		jq -r --arg name "$name" \
+			'.items[] | select(.metadata.name == $name) | .status.phase // ""' \
+			<<<"$schedules_json"
+	)"
+	ttl="$(
+		jq -r --arg name "$name" \
+			'.items[] | select(.metadata.name == $name) | .spec.template.ttl // ""' \
+			<<<"$schedules_json"
+	)"
+	fs_backup="$(
+		jq -r --arg name "$name" \
+			'.items[] | select(.metadata.name == $name) | (.spec.template.defaultVolumesToFsBackup | tostring)' \
+			<<<"$schedules_json"
+	)"
+	storage_location="$(
+		jq -r --arg name "$name" \
+			'.items[] | select(.metadata.name == $name) | .spec.template.storageLocation // ""' \
+			<<<"$schedules_json"
+	)"
+
+	if [[ -z "$schedule" ]]; then
+		fail "Velero schedule $name is missing"
+		return
+	fi
+	if [[ "$phase" != "Enabled" ]]; then
+		fail "Velero schedule $name phase is ${phase:-missing}"
+	elif [[ "$schedule" != "$expected_schedule" ]]; then
+		fail "Velero schedule $name cron is $schedule expected $expected_schedule"
+	elif [[ "$ttl" != "$expected_ttl" ]]; then
+		fail "Velero schedule $name ttl is $ttl expected $expected_ttl"
+	elif [[ "$fs_backup" != "$expected_fs_backup" ]]; then
+		fail "Velero schedule $name defaultVolumesToFsBackup is $fs_backup expected $expected_fs_backup"
+	elif [[ "$storage_location" != "r2" ]]; then
+		fail "Velero schedule $name storageLocation is ${storage_location:-missing} expected r2"
+	else
+		pass "Velero schedule $name is Enabled with ttl=$expected_ttl fsBackup=$expected_fs_backup"
 	fi
 }
 
@@ -267,6 +337,30 @@ check_public_endpoints() {
 	done
 }
 
+check_r2_lifecycle() {
+	section "R2 lifecycle"
+
+	local lifecycle
+	if ! lifecycle="$(wrangler r2 bucket lifecycle list home-lab-backup 2>&1)"; then
+		printf '%s\n' "$lifecycle"
+		fail "unable to list R2 lifecycle rules"
+		return
+	fi
+
+	if grep -q 'Abort incomplete multipart uploads after 7 days' <<<"$lifecycle"; then
+		pass "R2 aborts incomplete multipart uploads after 7 days"
+	else
+		fail "R2 multipart abort lifecycle rule is missing"
+	fi
+
+	if grep -q 'prefix:   velero/plain-talos/' <<<"$lifecycle" &&
+		grep -q 'Expire objects after 120 days' <<<"$lifecycle"; then
+		pass "R2 expires velero/plain-talos objects after 120 days"
+	else
+		fail "R2 velero/plain-talos 120-day expiration rule is missing"
+	fi
+}
+
 check_rebuild_tabletop_inputs() {
 	section "Rebuild tabletop inputs"
 
@@ -313,7 +407,7 @@ usage() {
 Usage: $0 [daily|weekly|quarterly]
 
 daily      Kubernetes, Flux, Ceph, Vault, Velero, snapshots, virtualization
-weekly     daily checks plus public endpoints and Cloudflare tunnel inventory
+weekly     daily checks plus public endpoints, R2 lifecycle, and Cloudflare inventory
 quarterly  weekly checks plus local rebuild tabletop inputs
 EOF
 }
@@ -337,6 +431,7 @@ require_command jq
 if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 	require_command curl
 	require_command python
+	require_command wrangler
 fi
 
 if [[ "$failed" == false ]]; then
@@ -350,6 +445,7 @@ if [[ "$failed" == false ]]; then
 
 	if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 		check_public_endpoints
+		check_r2_lifecycle
 		section "Cloudflare inventory"
 		if run_capture python "${ROOT_DIR}/home-server/scripts/cloudflare-inventory.py"; then
 			pass "Cloudflare inventory matches expected ingress"

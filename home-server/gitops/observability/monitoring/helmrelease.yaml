@@ -32,6 +32,11 @@ spec:
       enabled: false
     kubeScheduler:
       enabled: false
+    kubeProxy:
+      enabled: false
+    defaultRules:
+      rules:
+        kubeProxy: false
     windowsMonitoring:
       enabled: false
     grafana:
@@ -116,10 +121,9 @@ spec:
               - vault
           selector:
             matchLabels:
-              app.kubernetes.io/instance: vault
-              app.kubernetes.io/name: vault
-              component: server
-              vault-active: "true"
+            app.kubernetes.io/instance: vault
+            app.kubernetes.io/name: vault
+            vault-active: "true"
           endpoints:
             - port: http
               path: /v1/sys/metrics
@@ -141,22 +145,22 @@ spec:
         groups:
           - name: home-lab.flux
             rules:
-              - alert: FluxReconciliationNotReady
-                expr: gotk_reconcile_condition{type="Ready",status="False"} == 1
-                for: 15m
+              - alert: FluxControllerReconcileErrors
+                expr: increase(controller_runtime_reconcile_total{namespace="flux-system",result="error"}[10m]) > 0
+                for: 5m
                 labels:
                   severity: warning
                 annotations:
-                  summary: Flux resource is not ready
-                  description: '{{ $labels.kind }}/{{ $labels.name }} in {{ $labels.namespace }} has Ready=False for more than 15 minutes.'
-              - alert: FluxResourceSuspended
-                expr: gotk_suspend_status == 1
-                for: 30m
+                  summary: Flux controller reconciliation errors
+                  description: 'Flux controller {{ $labels.controller }} has reconciliation errors.'
+              - alert: FluxControllerReconcilePanics
+                expr: increase(controller_runtime_reconcile_panics_total{namespace="flux-system"}[10m]) > 0
+                for: 5m
                 labels:
-                  severity: warning
+                  severity: critical
                 annotations:
-                  summary: Flux resource is suspended
-                  description: '{{ $labels.kind }}/{{ $labels.name }} in {{ $labels.namespace }} has been suspended for more than 30 minutes.'
+                  summary: Flux controller reconciliation panic
+                  description: 'Flux controller {{ $labels.controller }} reported reconciliation panics.'
           - name: home-lab.velero
             rules:
               - alert: VeleroBackupFailed

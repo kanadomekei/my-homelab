@@ -39,8 +39,8 @@ metrics endpoints are explicitly configured.
 
 Custom rules are installed through `additionalPrometheusRulesMap`:
 
-- `FluxReconciliationNotReady`
-- `FluxResourceSuspended`
+- `FluxControllerReconcileErrors`
+- `FluxControllerReconcilePanics`
 - `VeleroBackupFailed`
 - `VeleroBackupPartiallyFailed`
 - `VeleroRestorePartiallyFailed`

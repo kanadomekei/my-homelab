@@ -102,6 +102,12 @@ smoke test.
 
 Use a maintenance window. Restore into a temporary namespace first.
 
+Kite is GitOps-managed. Do not restore Flux or ESO controller resources into
+the drill namespace. A plain namespace-mapped restore can recreate
+`HelmRelease` objects that still target `kite-system`, and deleting the drill
+namespace can then remove production Helm-managed resources. Exclude Flux and
+External Secrets resources during the drill.
+
 ```bash
 BACKUP_NAME="<completed-app-data-backup>"
 RESTORE_NAME="kite-restore-drill-$(date +%Y%m%d%H%M%S)"
@@ -119,6 +125,13 @@ spec:
   namespaceMapping:
     kite-system: kite-restore-drill
   restorePVs: true
+  excludedResources:
+    - helmreleases.helm.toolkit.fluxcd.io
+    - helmcharts.source.toolkit.fluxcd.io
+    - helmrepositories.source.toolkit.fluxcd.io
+    - gitrepositories.source.toolkit.fluxcd.io
+    - kustomizations.kustomize.toolkit.fluxcd.io
+    - externalsecrets.external-secrets.io
 EOF
 
 kubectl -n velero wait restore/${RESTORE_NAME} \
@@ -126,12 +139,77 @@ kubectl -n velero wait restore/${RESTORE_NAME} \
   --timeout=20m
 
 kubectl -n kite-restore-drill get pvc,pods,svc
+kubectl -n velero get podvolumerestore -l velero.io/restore-name=${RESTORE_NAME}
 ```
 
 Clean up:
 
 ```bash
 kubectl delete namespace kite-restore-drill --wait=true
+```
+
+After cleanup, verify production Kite was not affected:
+
+```bash
+kubectl -n kite-system get pvc,pods,svc
+flux -n kite-system get helmrelease kite
+curl -k -sS -o /dev/null -w 'https://kite.kanadome.com %{http_code}\n' https://kite.kanadome.com
+```
+
+Expected:
+
+- restored `kite-restore-drill/kite-storage` is `Bound`;
+- the matching `PodVolumeRestore` is `Completed`;
+- production `kite-system/kite-storage` remains `Bound`;
+- production Kite Pod remains `1/1 Running`;
+- `https://kite.kanadome.com` returns `200`.
+
+## Kite Production PVC Recovery
+
+Use this only if production Kite PVC data must be restored. This is disruptive.
+
+```bash
+BACKUP_NAME="<completed-kite-backup>"
+RESTORE_NAME="kite-prod-data-restore-$(date +%Y%m%d%H%M%S)"
+
+flux -n kite-system suspend helmrelease kite
+
+kubectl -n kite-system delete deploy/kite svc/kite pvc/kite-storage \
+  --ignore-not-found \
+  --wait=true
+
+cat <<EOF | kubectl apply -f -
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: ${RESTORE_NAME}
+  namespace: velero
+spec:
+  backupName: ${BACKUP_NAME}
+  includedNamespaces:
+    - kite-system
+  restorePVs: true
+  excludedResources:
+    - helmreleases.helm.toolkit.fluxcd.io
+    - helmcharts.source.toolkit.fluxcd.io
+    - helmrepositories.source.toolkit.fluxcd.io
+    - gitrepositories.source.toolkit.fluxcd.io
+    - kustomizations.kustomize.toolkit.fluxcd.io
+    - externalsecrets.external-secrets.io
+EOF
+
+kubectl -n velero wait restore/${RESTORE_NAME} \
+  --for=jsonpath='{.status.phase}'=Completed \
+  --timeout=20m
+
+kubectl -n velero get podvolumerestore -l velero.io/restore-name=${RESTORE_NAME}
+kubectl -n kite-system wait deploy/kite --for=condition=Available --timeout=5m
+
+flux -n kite-system resume helmrelease kite
+flux -n kite-system reconcile helmrelease kite --with-source
+
+kubectl -n kite-system get pvc,pods,svc
+curl -k -sS -o /dev/null -w 'https://kite.kanadome.com %{http_code}\n' https://kite.kanadome.com
 ```
 
 ## Vault Restore Tabletop

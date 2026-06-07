@@ -163,3 +163,7 @@ Run and record these larger drills:
 - Kite PVC restore drill;
 - KubeVirt VM PVC snapshot drill after important VMs exist;
 - destructive rebuild tabletop.
+
+For GitOps-managed namespaces, restore drills must exclude Flux and External
+Secrets resources unless the drill is intentionally testing controller recovery.
+See `home-server/runbooks/velero-restore-drill.md`.

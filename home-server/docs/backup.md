@@ -164,6 +164,8 @@ Expected output: `velero-r2-ok`.
 
 Run this only during a maintenance window. It restores into a temporary
 namespace first so the production `kite-system` namespace is not overwritten.
+Exclude Flux and External Secrets resources; restoring those into the drill
+namespace can still target production Helm releases.
 
 ```bash
 export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
@@ -184,6 +186,13 @@ spec:
   namespaceMapping:
     kite-system: kite-restore-drill
   restorePVs: true
+  excludedResources:
+    - helmreleases.helm.toolkit.fluxcd.io
+    - helmcharts.source.toolkit.fluxcd.io
+    - helmrepositories.source.toolkit.fluxcd.io
+    - gitrepositories.source.toolkit.fluxcd.io
+    - kustomizations.kustomize.toolkit.fluxcd.io
+    - externalsecrets.external-secrets.io
 EOF
 
 kubectl -n velero wait restore/${RESTORE_NAME} \
@@ -191,6 +200,7 @@ kubectl -n velero wait restore/${RESTORE_NAME} \
   --timeout=20m
 
 kubectl -n kite-restore-drill get pvc,pods,svc
+kubectl -n velero get podvolumerestore -l velero.io/restore-name=${RESTORE_NAME}
 ```
 
 After inspection, delete the drill namespace:

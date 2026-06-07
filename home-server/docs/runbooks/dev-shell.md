@@ -65,6 +65,7 @@ kustomize
 helm
 talosctl
 flux
+px
 cloudflared
 wrangler
 ```
@@ -106,6 +107,7 @@ Then test:
 nix develop -c kubectl version --client
 nix develop -c talosctl version --client
 nix develop -c flux --version
+nix develop -c px version
 nix develop -c cloudflared --version
 nix develop -c wrangler --version
 ```

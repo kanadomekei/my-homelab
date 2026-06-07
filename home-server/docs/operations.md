@@ -105,6 +105,17 @@ Expected:
 - NATS, the runtime operator, and default host Pods are ready;
 - wasmCloud CRDs are registered.
 
+Dashboard checks:
+
+```bash
+kubectl -n wasmcloud port-forward svc/wasmcloud-dashboard 3030:3030
+kubectl -n wasmcloud port-forward svc/nats 4223:4223
+```
+
+Open `http://localhost:3030` from a browser on the same machine. The dashboard
+uses the NATS websocket listener on port `4223`; this listener is intended for
+local port-forward access, not public exposure.
+
 ## Public Endpoint Health
 
 ```bash

@@ -90,7 +90,6 @@ Expected:
 kubectl -n monitoring get pods,pvc
 flux -n monitoring get helmrelease kube-prometheus-stack
 kubectl -n monitoring get prometheus,alertmanager
-home-server/scripts/monitoring-status.py
 ```
 
 Expected:
@@ -99,8 +98,6 @@ Expected:
 - PVCs are `Bound`;
 - the HelmRelease is `Ready=True`;
 - Prometheus and Alertmanager resources are available.
-- home-lab alert rules are loaded and Flux, Velero, Vault, and Rook/Ceph
-  metrics queries return data.
 
 ## Virtualization
 

@@ -22,24 +22,6 @@ Expected:
 
 ## Alert State
 
-Run the scripted runtime check:
-
-```bash
-home-server/scripts/monitoring-status.py
-```
-
-Expected:
-
-- home-lab alert rules are loaded in Prometheus;
-- Flux, Velero, Vault, and Rook/Ceph metrics queries return data;
-- warning/critical firing alerts are printed as warnings for triage.
-
-To make any current warning/critical firing alert fail the check:
-
-```bash
-home-server/scripts/monitoring-status.py --fail-on-firing-alerts
-```
-
 ```bash
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
 ```

@@ -37,9 +37,10 @@ spec:
     credentials:
       existingSecret: velero-cloud-credentials
     backupsEnabled: true
-    snapshotsEnabled: false
+    snapshotsEnabled: true
     deployNodeAgent: true
     configuration:
+      features: EnableCSI
       uploaderType: kopia
       defaultVolumesToFsBackup: false
       backupStorageLocation:

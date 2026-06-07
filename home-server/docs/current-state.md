@@ -76,6 +76,10 @@ Checked on 2026-06-07.
 - Velero is configured for Cloudflare R2 bucket `home-lab-backup`.
 - Backup object prefix: `velero/plain-talos`.
 - Velero is enabled after storing R2 S3 credentials in Vault.
+- CSI snapshot controller is installed.
+- `VolumeSnapshotClass/ceph-block` is the default snapshot class for Ceph RBD.
+- Scheduled app-data backups use filesystem backup; VM PVC snapshots are manual
+  and should be taken while the VM is stopped.
 
 ## WebAssembly
 

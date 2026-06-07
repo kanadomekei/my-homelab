@@ -15,6 +15,9 @@ off-cluster object store.
 - Credentials source: Vault path `secret/data/velero/cloudflare-r2`
 - Kubernetes Secret materialized by ESO: `velero/velero-cloud-credentials`
 - R2 lifecycle safety rule: expire `velero/plain-talos/` objects after 120 days
+- CSI snapshot controller: installed
+- Default VolumeSnapshotClass: `ceph-block`
+- Velero CSI support: enabled with `EnableCSI`
 
 The HelmRelease is enabled after the R2 S3 API credentials are stored in Vault.
 
@@ -48,6 +51,8 @@ Check status:
 kubectl -n velero get pods
 kubectl -n velero get backupstoragelocation
 kubectl -n velero get schedules
+kubectl -n kube-system get deploy snapshot-controller
+kubectl get volumesnapshotclass
 ```
 
 ## Backup Schedules
@@ -72,12 +77,13 @@ The app-data schedules include:
 - `kubevirt-manager`
 - `wasmcloud`
 
-KubeVirt VM disks are not yet covered with crash-consistent snapshots. Until
-CSI snapshots are installed and tested, stop important VMs before taking a
-manual filesystem backup of their PVC namespace.
+KubeVirt VM disks are not treated as crash-consistent while the guest is
+running. Stop important VMs before taking a manual CSI snapshot backup of their
+PVC namespace.
 
-CSI volume snapshots are not enabled yet because the cluster does not currently
-have the Kubernetes VolumeSnapshot CRDs and classes installed.
+The scheduled app-data backups still use Velero filesystem backup. This is
+intentional: Vault, databases, and running VM disks should not be treated as
+crash-consistent just because the CSI snapshot API exists.
 
 ## R2 Lifecycle
 

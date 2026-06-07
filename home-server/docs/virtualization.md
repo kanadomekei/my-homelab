@@ -23,6 +23,30 @@ kubectl -n kubevirt-manager get pods,svc
 The default VM storage class is `ceph-block`.
 KubeVirt Manager is exposed at `https://kubevirt-manager.kanadome.com`.
 
+## VM Disk Backup
+
+Ceph RBD CSI snapshots are available through `VolumeSnapshotClass/ceph-block`,
+and Velero has CSI support enabled. For now, take VM disk snapshot backups
+manually and stop the VM first. This avoids relying on a crash-consistent
+snapshot of a running guest filesystem.
+
+Stop a VM before the backup:
+
+```bash
+virtctl -n <vm-namespace> stop <vm-name>
+kubectl -n <vm-namespace> wait vmi/<vm-name> --for=delete --timeout=5m
+```
+
+If `virtctl` is not available:
+
+```bash
+kubectl -n <vm-namespace> patch vm <vm-name> --type merge -p '{"spec":{"running":false}}'
+```
+
+Then run a Velero backup with `snapshotVolumes: true` and
+`defaultVolumesToFsBackup: false` for the VM namespace. Restore into a separate
+namespace first, inspect the PVCs, and only then start the restored VM.
+
 ## Kata Containers And Cloud Hypervisor
 
 Kata Containers with Cloud Hypervisor requires the Talos `kata-containers` system extension on every node.

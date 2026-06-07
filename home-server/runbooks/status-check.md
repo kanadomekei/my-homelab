@@ -59,6 +59,8 @@ kubectl -n velero get pods
 kubectl -n velero get backupstoragelocation
 kubectl -n velero get schedules
 kubectl -n velero get backup --sort-by=.metadata.creationTimestamp | tail -20
+kubectl -n kube-system get deploy snapshot-controller
+kubectl get volumesnapshotclass
 ```
 
 Expected:
@@ -68,6 +70,8 @@ Expected:
 - `BackupStorageLocation/r2` is `Available`;
 - schedules are `Enabled`;
 - the latest scheduled backups are `Completed`.
+- `snapshot-controller` is available;
+- `VolumeSnapshotClass/ceph-block` exists.
 
 ## Monitoring
 

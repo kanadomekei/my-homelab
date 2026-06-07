@@ -133,6 +133,7 @@ Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
 
 ```bash
 nix develop -c wrangler tunnel list
+nix develop -c python home-server/scripts/cloudflare-inventory.py
 ```
 
 Review Rook/Ceph capacity:

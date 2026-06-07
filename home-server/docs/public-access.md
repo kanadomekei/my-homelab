@@ -45,10 +45,24 @@ Use `wrangler` from the Nix dev shell for Cloudflare API checks:
 ```bash
 nix develop -c wrangler whoami
 nix develop -c wrangler tunnel list
+nix develop -c python home-server/scripts/cloudflare-inventory.py
 ```
 
 Confirm the remote configuration before changing fallback rules, especially
 wildcard routes.
+
+Last checked remote tunnel state:
+
+- `Home-lab` is healthy.
+- Fallback is `http_status:404`.
+- No `traefik`, `cozy.local`, or `svc.cozy.local` origin service exists in the
+  `Home-lab` tunnel config.
+- Stale down tunnel candidates exist: `accounting-app` and `my-tunnel`.
+
+The current Wrangler OAuth token can read tunnels but may not be able to read
+Access applications or DNS records. If Access or DNS inventory returns `403`,
+use a Cloudflare token with the relevant read permissions or the Zero Trust
+dashboard.
 
 ## Health Check
 

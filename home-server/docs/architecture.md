@@ -60,8 +60,6 @@ wasmCloud runs WebAssembly workloads through the `runtime-operator` Helm chart.
 The chart deploys NATS, the wasmCloud operator, CRDs, and a default host group.
 The deprecated runtime gateway is disabled; HTTP traffic should be exposed
 through workload-owned Kubernetes Services and Cloudflare Tunnel when needed.
-The `wash ui` dashboard is deployed separately and uses an internal NATS
-websocket listener on port `4223`.
 
 ## Virtualization
 

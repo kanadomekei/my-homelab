@@ -70,8 +70,6 @@ Checked on 2026-06-07.
 - wasmCloud host group: `default`, 3 replicas
 - wasmCloud runtime gateway: disabled
 - wasmCloud host HTTP service: `ClusterIP` port `80`
-- wasmCloud dashboard: `wash ui` deployment in the `wasmcloud` namespace
-- wasmCloud NATS websocket: enabled internally on `nats.wasmcloud.svc.cluster.local:4223`
 
 ## Serverless
 

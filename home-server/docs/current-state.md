@@ -66,6 +66,9 @@ Checked on 2026-06-07.
 - Crossview: `v4.4.0`
 - Crossview namespace: `crossview`
 - Crossview URL: `https://crossview.kanadome.com`
+- CloudNativePG operator: `v1.29.1`
+- CloudNativePG namespace: `cnpg-system`
+- CloudNativePG scope: cluster-wide
 - Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
   installed yet
 

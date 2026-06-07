@@ -45,6 +45,26 @@ Required Vault keys:
 Crossview should remain protected by Cloudflare Access because it exposes
 cluster and Crossplane operational state.
 
+## CloudNativePG
+
+CloudNativePG provides the PostgreSQL operator layer for future database
+self-service APIs.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `cnpg-system` |
+| Helm chart | `cnpg/cloudnative-pg` |
+| Chart version | `0.28.2` |
+| App version | `1.29.1` |
+| GitOps path | `gitops/platform/cloudnative-pg` |
+| Scope | cluster-wide |
+| PodMonitor | enabled |
+| Grafana dashboard | installed in `monitoring` |
+
+No application PostgreSQL clusters are created by this operator install. Create
+database clusters only after the backup, secret, and ownership model for the
+target application is defined.
+
 ## Intended Use
 
 Crossplane should be used to define higher-level platform resources, such as:
@@ -75,5 +95,4 @@ Git
 ## Next Candidate
 
 The first useful Composition should likely be PostgreSQL backed by
-CloudNativePG, once that database operator is installed and its backup model is
-settled.
+CloudNativePG, once its backup model is settled for application databases.

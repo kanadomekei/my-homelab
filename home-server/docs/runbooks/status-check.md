@@ -126,9 +126,12 @@ Expected:
 ```bash
 flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get deploy,pods
+flux -n cnpg-system get helmrelease cloudnative-pg
+kubectl -n cnpg-system get deploy,pods
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get deploy,pods,svc,pvc
 kubectl api-resources --api-group=pkg.crossplane.io
+kubectl api-resources --api-group=postgresql.cnpg.io
 ```
 
 Expected:
@@ -136,10 +139,12 @@ Expected:
 - the Crossplane HelmRelease is `Ready=True`;
 - `Deployment/crossplane` is ready;
 - `Deployment/crossplane-rbac-manager` is ready;
+- `Deployment/cnpg-cloudnative-pg` is ready;
 - `Deployment/crossview` is ready;
 - `Deployment/crossview-postgres` is ready;
 - Crossview PVC is bound;
 - Crossplane package API resources are registered.
+- CloudNativePG PostgreSQL API resources are registered.
 
 ## Public Endpoints
 

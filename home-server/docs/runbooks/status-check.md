@@ -128,6 +128,8 @@ flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get deploy,pods
 flux -n cnpg-system get helmrelease cloudnative-pg
 kubectl -n cnpg-system get deploy,pods
+kubectl -n postgres-smoke get cluster smoke-pg
+kubectl -n postgres-smoke get pods,pvc,secret
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get deploy,pods,svc,pvc
 kubectl api-resources --api-group=pkg.crossplane.io
@@ -140,6 +142,8 @@ Expected:
 - `Deployment/crossplane` is ready;
 - `Deployment/crossplane-rbac-manager` is ready;
 - `Deployment/cnpg-cloudnative-pg` is ready;
+- `Cluster/postgres-smoke/smoke-pg` is healthy;
+- the smoke cluster PVC is bound;
 - `Deployment/crossview` is ready;
 - `Deployment/crossview-postgres` is ready;
 - Crossview PVC is bound;

@@ -5,3 +5,4 @@ resources:
   - cloudnative-pg
   - crossplane
   - crossview
+  - postgres-smoke

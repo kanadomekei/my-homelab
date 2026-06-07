@@ -65,6 +65,24 @@ No application PostgreSQL clusters are created by this operator install. Create
 database clusters only after the backup, secret, and ownership model for the
 target application is defined.
 
+## PostgreSQL Smoke Cluster
+
+A small CloudNativePG cluster validates the operator and Ceph-backed PostgreSQL
+storage path.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `postgres-smoke` |
+| Cluster | `smoke-pg` |
+| Instances | `1` |
+| PostgreSQL image | `ghcr.io/cloudnative-pg/postgresql:17` |
+| Storage | `1Gi` on `ceph-block` |
+| Database | `app` |
+| Owner | `app` |
+
+This is a smoke-test database, not a production application database. It has no
+scheduled backup policy yet.
+
 ## Intended Use
 
 Crossplane should be used to define higher-level platform resources, such as:

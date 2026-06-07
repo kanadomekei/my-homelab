@@ -6,6 +6,17 @@ export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 export TALOSCONFIG=.local/plain-talos-rebuild/talosconfig
 ```
 
+Use the scripted checks for routine operation:
+
+```bash
+home-server/scripts/status-check.sh daily
+home-server/scripts/status-check.sh weekly
+home-server/scripts/status-check.sh quarterly
+```
+
+The script exits non-zero on failed health checks. The sections below document
+the underlying commands and expected values for manual follow-up.
+
 ## Kubernetes
 
 ```bash
@@ -169,6 +180,7 @@ Run and record these larger drills:
 For the destructive rebuild tabletop, verify:
 
 ```bash
+home-server/scripts/status-check.sh quarterly
 test -f .local/plain-talos-rebuild/kube/kubeconfig
 test -f .local/plain-talos-rebuild/talosconfig
 test -f .local/vault-init.json

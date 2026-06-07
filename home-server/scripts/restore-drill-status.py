@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_LEDGER = ROOT_DIR / "home-server/runbooks/restore-drill-evidence.json"
+DEFAULT_LEDGER = ROOT_DIR / "home-server/docs/runbooks/restore-drill-evidence.json"
 
 
 def parse_time(value):

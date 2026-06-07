@@ -56,7 +56,7 @@ Then run a Velero backup with `snapshotVolumes: true` and
 namespace first, inspect the PVCs, and only then start the restored VM.
 
 For the full disposable test procedure, use
-`../runbooks/velero-restore-drill.md`.
+`runbooks/velero-restore-drill.md`.
 
 ## Kata Containers And Cloud Hypervisor
 

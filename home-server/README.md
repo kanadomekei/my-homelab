@@ -12,8 +12,8 @@ plain Talos/Kubernetes cluster.
 - Public access notes: `docs/public-access.md`
 - Security and secret handling: `docs/security.md`
 - Virtualization notes: `docs/virtualization.md`
-- Runbook index: `runbooks/README.md`
-- Development shell: `runbooks/dev-shell.md`
+- Runbook index: `docs/runbooks/README.md`
+- Development shell: `docs/runbooks/dev-shell.md`
 
 ## Current Scope
 
@@ -37,7 +37,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 - `gitops/security/`: Vault and External Secrets Operator.
 - `gitops/storage/`: Rook/Ceph target manifests.
 - `gitops/virtualization/`: KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
-- `runbooks/`: Task-oriented operational procedures.
+- `docs/runbooks/`: Task-oriented operational procedures.
 - `scripts/`: Local helper scripts.
 
 ## Sensitive Local Files

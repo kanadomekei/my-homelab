@@ -12,12 +12,18 @@ hostname ingress rules are remote-managed in Cloudflare.
 | `hubble.kanadome.com` | `http://hubble-ui.kube-system.svc.cluster.local:80` |
 | `ceph.kanadome.com` | `http://rook-ceph-mgr-dashboard.rook-ceph.svc.cluster.local:7000` |
 | `kubevirt-manager.kanadome.com` | `http://kubevirt-manager.kubevirt-manager.svc.cluster.local:8080` |
+| `*.knative.kanadome.com` | `http://kourier.kourier-system.svc.cluster.local:80` |
 
 The tunnel also has a rule for `kite.home-lab.kanadome.com`, but DNS is not
 currently configured for that hostname.
 
 The fallback route is `http_status:404`. There is no Traefik fallback route in
 the current tunnel configuration.
+
+`*.knative.kanadome.com` is routed to Kourier and works over HTTP. HTTPS for
+that nested wildcard requires a Cloudflare edge certificate that covers
+`*.knative.kanadome.com`, or changing the Knative domain template to use
+single-label hosts under `kanadome.com`.
 
 ## Management Boundary
 
@@ -57,3 +63,12 @@ done
 ```
 
 Expected: `200` for every listed URL.
+
+Knative route smoke check:
+
+```bash
+curl -sS -H 'Host: <route-host>' http://<route-host>
+```
+
+Expected: the Knative service response over HTTP. HTTPS requires Cloudflare edge
+certificate coverage for the nested wildcard.

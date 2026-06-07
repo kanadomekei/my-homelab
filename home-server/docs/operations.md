@@ -87,6 +87,10 @@ Expected:
 - `knative.kanadome.com` is present in `config-domain`;
 - all Knative Flux Kustomizations are `Ready=True`.
 
+Cloudflare Tunnel routes `*.knative.kanadome.com` to Kourier. HTTP reaches
+Knative routes through the tunnel; HTTPS needs Cloudflare edge certificate
+coverage for the nested wildcard.
+
 ## Public Endpoint Health
 
 ```bash

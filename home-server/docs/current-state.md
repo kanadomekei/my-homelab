@@ -69,6 +69,7 @@ Checked on 2026-06-07.
 - Default Knative ingress class: `kourier.ingress.networking.knative.dev`
 - Default Knative route domain: `knative.kanadome.com`
 - Kourier gateway service type: `ClusterIP`
+- `*.knative.kanadome.com` is routed through Cloudflare Tunnel to Kourier
 
 ## Virtualization
 

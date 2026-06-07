@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.parse
@@ -49,12 +50,18 @@ def cf_get(token, path):
             "Content-Type": "application/json",
         },
     )
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            payload = json.loads(response.read())
-    except urllib.error.HTTPError as error:
-        body = error.read().decode("utf-8", "replace")
-        return None, f"HTTP {error.code}: {body[:200]}"
+    for attempt in range(1, 4):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                payload = json.loads(response.read())
+            break
+        except urllib.error.HTTPError as error:
+            body = error.read().decode("utf-8", "replace")
+            return None, f"HTTP {error.code}: {body[:200]}"
+        except urllib.error.URLError as error:
+            if attempt == 3:
+                return None, f"URL error after {attempt} attempts: {error.reason}"
+            time.sleep(2 * attempt)
 
     if not payload.get("success"):
         return None, json.dumps(payload.get("errors"), ensure_ascii=False)

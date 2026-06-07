@@ -38,6 +38,15 @@ Expected:
 | KubeVirt VM PVC snapshot drill | After creating important VMs, then quarterly | Stop the VM first |
 | Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
 
+After each drill, update `restore-drill-evidence.json` and validate it:
+
+```bash
+home-server/scripts/restore-drill-status.py
+```
+
+This checks drill cadence, live Velero Backup/Restore phases when applicable,
+and local Vault Raft snapshot artifacts without printing secret contents.
+
 ## Namespace Restore Smoke Test
 
 This is safe to run any time.
@@ -620,7 +629,8 @@ kubectl delete namespace "$NS" --wait=true
 
 ## Evidence To Record
 
-Record the following in an ops note or issue:
+Record the following in `restore-drill-evidence.json` and, when useful, in an
+ops note or issue:
 
 - backup name;
 - restore name;
@@ -644,4 +654,10 @@ Result:
 Warnings:
 Cleanup completed:
 Follow-up:
+```
+
+Run the ledger check after updating the evidence:
+
+```bash
+home-server/scripts/restore-drill-status.py
 ```

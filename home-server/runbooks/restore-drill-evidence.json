@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "generated_for": "plain-talos",
+  "entries": [
+    {
+      "id": "namespace-restore-smoke",
+      "name": "Namespace restore smoke test",
+      "cadence_days": 35,
+      "last_success_at": "2026-06-07T02:22:04Z",
+      "backup": "manual-smoke-20260607112156",
+      "restore": "manual-smoke-20260607112156-restore",
+      "result": "ConfigMap value restored as velero-r2-ok.",
+      "cleanup": "Temporary namespace deleted."
+    },
+    {
+      "id": "csi-pvc-snapshot-smoke",
+      "name": "CSI PVC snapshot smoke test",
+      "cadence_days": 35,
+      "last_success_at": "2026-06-07T03:20:00Z",
+      "result": "Ceph RBD VolumeSnapshot restored into a new PVC and reader Pod completed.",
+      "cleanup": "Temporary namespace deleted."
+    },
+    {
+      "id": "kite-pvc-restore",
+      "name": "Kite PVC restore drill",
+      "cadence_days": 100,
+      "last_success_at": "2026-06-07T03:51:11Z",
+      "backup": "manual-kite-20260607111848",
+      "restore": "kite-safe-restore-drill-20260607125110",
+      "result": "Kite PVC restored into drill namespace with Flux and ESO resources excluded; production Kite returned 200.",
+      "cleanup": "Drill namespace deleted."
+    },
+    {
+      "id": "vault-raft-snapshot-tabletop",
+      "name": "Vault Raft snapshot and restore tabletop",
+      "cadence_days": 100,
+      "last_success_at": "2026-06-07T03:56:38Z",
+      "local_artifact": ".local/vault-snapshots/vault-raft-20260607125638.snap",
+      "result": "Raft snapshot saved locally with mode 0600 and Raft peers verified.",
+      "cleanup": "Snapshot retained locally and must also be copied to encrypted off-machine storage."
+    },
+    {
+      "id": "kubevirt-vm-pvc-snapshot",
+      "name": "KubeVirt VM PVC snapshot drill",
+      "cadence_days": 100,
+      "last_success_at": "2026-06-07T04:11:53Z",
+      "backup": "manual-kubevirt-vm-pvc-20260607131129",
+      "restore": "manual-kubevirt-vm-pvc-20260607131129-restore",
+      "result": "Stopped test VM object and ceph-block PVC restored; reader Pod verified kubevirt-vm-pvc-ok.",
+      "cleanup": "Source and restore namespaces deleted."
+    },
+    {
+      "id": "destructive-rebuild-tabletop",
+      "name": "Destructive rebuild tabletop",
+      "cadence_days": 200,
+      "last_success_at": "2026-06-07T04:05:00Z",
+      "result": "GitOps + Velero recovery order checked with local Talos, Vault, R2, Flux, Ceph, and Velero inputs present.",
+      "cleanup": "No destructive cluster changes performed."
+    }
+  ]
+}

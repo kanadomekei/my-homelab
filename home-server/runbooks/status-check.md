@@ -168,6 +168,12 @@ Follow:
 home-server/runbooks/velero-restore-drill.md
 ```
 
+Then verify the restore drill evidence ledger:
+
+```bash
+home-server/scripts/restore-drill-status.py
+```
+
 ## Quarterly Checks
 
 Run and record these larger drills:

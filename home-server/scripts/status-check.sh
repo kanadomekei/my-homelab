@@ -288,6 +288,16 @@ check_rebuild_tabletop_inputs() {
 	fi
 }
 
+check_restore_drill_evidence() {
+	section "Restore drill evidence"
+
+	if python "${ROOT_DIR}/home-server/scripts/restore-drill-status.py"; then
+		pass "restore drill evidence is current"
+	else
+		fail "restore drill evidence check failed"
+	fi
+}
+
 usage() {
 	cat <<EOF
 Usage: $0 [daily|weekly|quarterly]
@@ -339,6 +349,7 @@ if [[ "$failed" == false ]]; then
 	fi
 
 	if [[ "$MODE" == "quarterly" ]]; then
+		check_restore_drill_evidence
 		check_rebuild_tabletop_inputs
 	fi
 fi

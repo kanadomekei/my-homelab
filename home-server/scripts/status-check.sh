@@ -313,7 +313,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready crossview_ready crossview_db_ready crossview_pvc
+	local crossplane_ready rbac_ready cnpg_ready crossview_ready crossview_db_ready crossview_pvc
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -326,6 +326,13 @@ check_platform_api() {
 		pass "Crossplane RBAC Manager deployment ready $rbac_ready"
 	else
 		fail "Crossplane RBAC Manager deployment ready ${rbac_ready:-missing}"
+	fi
+
+	cnpg_ready="$(kubectl -n cnpg-system get deploy cnpg-cloudnative-pg -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$cnpg_ready"; then
+		pass "CloudNativePG deployment ready $cnpg_ready"
+	else
+		fail "CloudNativePG deployment ready ${cnpg_ready:-missing}"
 	fi
 
 	crossview_ready="$(kubectl -n crossview get deploy crossview -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
@@ -353,6 +360,12 @@ check_platform_api() {
 		pass "Crossplane package API resources are registered"
 	else
 		fail "Crossplane package API resources are missing"
+	fi
+
+	if kubectl api-resources --api-group=postgresql.cnpg.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
+		pass "CloudNativePG PostgreSQL API resources are registered"
+	else
+		fail "CloudNativePG PostgreSQL API resources are missing"
 	fi
 }
 

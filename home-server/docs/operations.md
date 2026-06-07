@@ -145,19 +145,25 @@ Expected:
 ```bash
 flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get pods
+flux -n cnpg-system get helmrelease cloudnative-pg
+kubectl -n cnpg-system get pods
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get pods,svc,pvc
 kubectl api-resources | grep crossplane
+kubectl api-resources --api-group=postgresql.cnpg.io
 ```
 
 Expected:
 
 - the Crossplane HelmRelease is `Ready=True`;
 - Crossplane and RBAC Manager Pods are running;
+- the CloudNativePG HelmRelease is `Ready=True`;
+- the CloudNativePG operator Pod is running;
 - the Crossview HelmRelease is `Ready=True`;
 - Crossview app and PostgreSQL Pods are running;
 - Crossview PVC is bound;
 - Crossplane CRDs are registered.
+- CloudNativePG CRDs are registered.
 
 ## Public Endpoint Health
 

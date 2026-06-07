@@ -22,6 +22,14 @@ The initial Alertmanager receiver is intentionally a local `null` receiver.
 This makes alert state visible in Prometheus and Alertmanager without sending
 external notifications before the notification target is chosen.
 
+Prometheus and Grafana are exposed through the Home-lab Cloudflare Tunnel:
+
+- `https://prometheus.kanadome.com`
+- `https://grafana.kanadome.com`
+
+Keep these hostnames behind Cloudflare Access. Prometheus exposes operational
+metadata and query capability; Grafana exposes dashboards and data sources.
+
 ## Scrape Targets
 
 The stack scrapes the default Kubernetes targets plus explicit home-lab targets:

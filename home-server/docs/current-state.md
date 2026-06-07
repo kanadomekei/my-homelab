@@ -39,6 +39,7 @@ Checked on 2026-06-07.
 - The main reconciliation source is the `main` branch of this repository.
 - Current add-on areas:
   - `apps/kite`
+  - `apps/flux-operator`
   - `apps/wasmcloud`
   - `network/cilium`
   - `network/cloudflare-tunnel`
@@ -59,6 +60,7 @@ Checked on 2026-06-07.
 ## Observability And UI
 
 - Kite is installed and exposed at `https://kite.kanadome.com`.
+- Flux Operator Web UI is installed and exposed at `https://flux.kanadome.com`.
 - Pixie Vizier is installed for Pixie Cloud.
 - Hubble UI is exposed at `https://hubble.kanadome.com`.
 - Ceph dashboard is exposed at `https://ceph.kanadome.com`.

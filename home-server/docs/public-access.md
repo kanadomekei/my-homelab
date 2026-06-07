@@ -12,6 +12,7 @@ hostname ingress rules are remote-managed in Cloudflare.
 | `hubble.kanadome.com` | `http://hubble-ui.kube-system.svc.cluster.local:80` |
 | `ceph.kanadome.com` | `http://rook-ceph-mgr-dashboard.rook-ceph.svc.cluster.local:7000` |
 | `kubevirt-manager.kanadome.com` | `http://kubevirt-manager.kubevirt-manager.svc.cluster.local:8080` |
+| `flux.kanadome.com` | `http://flux-operator.flux-system.svc.cluster.local:9080` |
 | `*.knative.kanadome.com` | `http://kourier.kourier-system.svc.cluster.local:80` |
 
 The tunnel also has a rule for `kite.home-lab.kanadome.com`, but DNS is not
@@ -56,6 +57,7 @@ for url in \
   https://kite.kanadome.com \
   https://hubble.kanadome.com \
   https://ceph.kanadome.com \
+  https://flux.kanadome.com \
   https://kubevirt-manager.kanadome.com
 do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"

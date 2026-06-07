@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - flux-system
+  - ../../gitops/apps/flux-operator
   - ../../gitops/apps/kite
   - ../../gitops/apps/wasmcloud
   - ../../gitops/network/cilium

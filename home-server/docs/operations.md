@@ -112,6 +112,7 @@ for url in \
   https://kite.kanadome.com \
   https://hubble.kanadome.com \
   https://ceph.kanadome.com \
+  https://flux.kanadome.com \
   https://kubevirt-manager.kanadome.com
 do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"

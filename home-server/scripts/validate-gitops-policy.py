@@ -95,6 +95,13 @@ def main():
                 "without a matching ExternalSecret target"
             )
 
+        grafana_admin_secret = nested_get(values, ["grafana", "admin", "existingSecret"])
+        if grafana_admin_secret and (namespace, grafana_admin_secret) not in externalsecret_targets:
+            failures.append(
+                f"HelmRelease {namespace}/{name} uses grafana.admin.existingSecret={grafana_admin_secret} "
+                "without a matching ExternalSecret target"
+            )
+
         if (namespace, name) == ("velero", "velero"):
             schedules = values.get("schedules", {})
             for schedule_name, (expected_ttl, expected_fs_backup) in EXPECTED_VELERO_SCHEDULES.items():

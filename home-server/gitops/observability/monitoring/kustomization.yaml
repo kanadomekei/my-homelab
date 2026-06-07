@@ -4,4 +4,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - helmrepository.yaml
+  - externalsecret.yaml
+  - dashboards.yaml
   - helmrelease.yaml

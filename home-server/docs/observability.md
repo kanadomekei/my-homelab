@@ -30,6 +30,21 @@ Prometheus and Grafana are exposed through the Home-lab Cloudflare Tunnel:
 Keep these hostnames behind Cloudflare Access. Prometheus exposes operational
 metadata and query capability; Grafana exposes dashboards and data sources.
 
+Grafana admin credentials are stored in Vault at
+`secret/data/grafana/admin` and materialized by External Secrets Operator as
+`monitoring/grafana-admin-credentials`. The HelmRelease uses that Secret
+through `grafana.admin.existingSecret`.
+
+Grafana datasources are provisioned by kube-prometheus-stack:
+
+- `Prometheus`, default datasource, uid `prometheus`;
+- `Alertmanager`, uid `alertmanager`.
+
+Dashboards are loaded by the Grafana sidecar from ConfigMaps labeled
+`grafana_dashboard=1`. The custom `Home Lab Platform` dashboard summarizes
+Ceph, Flux, Velero, Vault, and node health. The kube-prometheus-stack default
+Kubernetes dashboards remain enabled.
+
 ## Scrape Targets
 
 The stack scrapes the default Kubernetes targets plus explicit home-lab targets:

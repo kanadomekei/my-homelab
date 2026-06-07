@@ -128,7 +128,7 @@ flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get deploy,pods
 flux -n cnpg-system get helmrelease cloudnative-pg
 kubectl -n cnpg-system get deploy,pods
-kubectl -n postgres-smoke get cluster smoke-pg
+kubectl -n postgres-smoke get clusters.postgresql.cnpg.io smoke-pg
 kubectl -n postgres-smoke get pods,pvc,secret
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get deploy,pods,svc,pvc
@@ -136,8 +136,12 @@ flux -n vcluster-platform get helmrelease vcluster-platform
 kubectl -n vcluster-platform get deploy,pods,svc,pvc,externalsecret
 flux -n vcluster-dev get helmrelease dev-vcluster
 kubectl -n vcluster-dev get statefulset,pods,svc,pvc
+flux -n cert-manager get helmrelease cert-manager
+kubectl -n cert-manager get deploy,pods
+kubectl -n kratix-platform-system get deploy,pods,certificate,issuer
 kubectl api-resources --api-group=pkg.crossplane.io
 kubectl api-resources --api-group=postgresql.cnpg.io
+kubectl api-resources --api-group=platform.kratix.io
 ```
 
 Expected:
@@ -146,7 +150,7 @@ Expected:
 - `Deployment/crossplane` is ready;
 - `Deployment/crossplane-rbac-manager` is ready;
 - `Deployment/cnpg-cloudnative-pg` is ready;
-- `Cluster/postgres-smoke/smoke-pg` is healthy;
+- `clusters.postgresql.cnpg.io/postgres-smoke/smoke-pg` is healthy;
 - the smoke cluster PVC is bound;
 - `Deployment/crossview` is ready;
 - `Deployment/crossview-postgres` is ready;
@@ -155,8 +159,12 @@ Expected:
 - `PVC/loft-audit` is bound;
 - `StatefulSet/dev-vcluster` is ready;
 - the development vCluster PVC is bound;
+- `Deployment/cert-manager`, `Deployment/cert-manager-webhook`, and
+  `Deployment/cert-manager-cainjector` are ready;
+- `Deployment/kratix-platform-controller-manager` is ready;
 - Crossplane package API resources are registered.
 - CloudNativePG PostgreSQL API resources are registered.
+- Kratix platform API resources are registered.
 
 ## Public Endpoints
 

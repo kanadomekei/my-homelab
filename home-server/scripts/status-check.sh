@@ -313,7 +313,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc
+	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -335,7 +335,7 @@ check_platform_api() {
 		fail "CloudNativePG deployment ready ${cnpg_ready:-missing}"
 	fi
 
-	smoke_cluster_ready="$(kubectl -n postgres-smoke get cluster smoke-pg -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
+	smoke_cluster_ready="$(kubectl -n postgres-smoke get clusters.postgresql.cnpg.io smoke-pg -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
 	if [[ "$smoke_cluster_ready" == "True" ]]; then
 		pass "CloudNativePG smoke cluster is Ready"
 	else
@@ -398,6 +398,34 @@ check_platform_api() {
 		fail "development vCluster PVC phase is ${dev_vcluster_pvc:-missing}"
 	fi
 
+	cert_manager_ready="$(kubectl -n cert-manager get deploy cert-manager -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$cert_manager_ready"; then
+		pass "cert-manager deployment ready $cert_manager_ready"
+	else
+		fail "cert-manager deployment ready ${cert_manager_ready:-missing}"
+	fi
+
+	cert_manager_webhook_ready="$(kubectl -n cert-manager get deploy cert-manager-webhook -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$cert_manager_webhook_ready"; then
+		pass "cert-manager webhook deployment ready $cert_manager_webhook_ready"
+	else
+		fail "cert-manager webhook deployment ready ${cert_manager_webhook_ready:-missing}"
+	fi
+
+	cert_manager_cainjector_ready="$(kubectl -n cert-manager get deploy cert-manager-cainjector -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$cert_manager_cainjector_ready"; then
+		pass "cert-manager cainjector deployment ready $cert_manager_cainjector_ready"
+	else
+		fail "cert-manager cainjector deployment ready ${cert_manager_cainjector_ready:-missing}"
+	fi
+
+	kratix_ready="$(kubectl -n kratix-platform-system get deploy kratix-platform-controller-manager -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$kratix_ready"; then
+		pass "Kratix platform controller deployment ready $kratix_ready"
+	else
+		fail "Kratix platform controller deployment ready ${kratix_ready:-missing}"
+	fi
+
 	if kubectl api-resources --api-group=pkg.crossplane.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
 		pass "Crossplane package API resources are registered"
 	else
@@ -408,6 +436,12 @@ check_platform_api() {
 		pass "CloudNativePG PostgreSQL API resources are registered"
 	else
 		fail "CloudNativePG PostgreSQL API resources are missing"
+	fi
+
+	if kubectl api-resources --api-group=platform.kratix.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
+		pass "Kratix platform API resources are registered"
+	else
+		fail "Kratix platform API resources are missing"
 	fi
 }
 

@@ -147,7 +147,7 @@ flux -n crossplane-system get helmrelease crossplane
 kubectl -n crossplane-system get pods
 flux -n cnpg-system get helmrelease cloudnative-pg
 kubectl -n cnpg-system get pods
-kubectl -n postgres-smoke get cluster smoke-pg
+kubectl -n postgres-smoke get clusters.postgresql.cnpg.io smoke-pg
 kubectl -n postgres-smoke get pods,pvc,secret
 flux -n crossview get helmrelease crossview
 kubectl -n crossview get pods,svc,pvc
@@ -155,8 +155,12 @@ flux -n vcluster-platform get helmrelease vcluster-platform
 kubectl -n vcluster-platform get pods,svc,pvc,externalsecret
 flux -n vcluster-dev get helmrelease dev-vcluster
 kubectl -n vcluster-dev get pods,svc,pvc
+flux -n cert-manager get helmrelease cert-manager
+kubectl -n cert-manager get deploy,pods
+kubectl -n kratix-platform-system get deploy,pods,certificate,issuer
 kubectl api-resources | grep crossplane
 kubectl api-resources --api-group=postgresql.cnpg.io
+kubectl api-resources --api-group=platform.kratix.io
 ```
 
 Expected:
@@ -174,8 +178,12 @@ Expected:
 - `Deployment/loft` is ready and `PVC/loft-audit` is bound;
 - the development vCluster HelmRelease is `Ready=True`;
 - `StatefulSet/dev-vcluster` is ready and its PVC is bound;
+- the cert-manager HelmRelease is `Ready=True`;
+- cert-manager controller, webhook, and cainjector Pods are ready;
+- `Deployment/kratix-platform-controller-manager` is ready;
 - Crossplane CRDs are registered.
 - CloudNativePG CRDs are registered.
+- Kratix platform API resources are registered.
 
 ## Public Endpoint Health
 

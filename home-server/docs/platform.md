@@ -129,6 +129,24 @@ This virtual cluster is for platform validation and development workflows. Do
 not treat it as a production tenant until backup, quota, network policy, and
 identity boundaries are defined.
 
+## Kratix
+
+Kratix provides a framework for building self-service platform APIs as
+Promises. It is installed as a GitOps-managed upstream release manifest.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `kratix-platform-system` |
+| Release | `latest` |
+| Manifest digest | `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a` |
+| GitOps path | `gitops/platform/kratix` |
+| Controller | `kratix-platform-controller-manager` |
+| Certificate dependency | `cert-manager` |
+
+No Promises, Destinations, or StateStores are installed yet. The first useful
+Promise should model a narrow service, such as a PostgreSQL request backed by
+CloudNativePG or an app environment backed by Knative.
+
 ## Intended Use
 
 Crossplane should be used to define higher-level platform resources, such as:
@@ -160,3 +178,7 @@ Git
 
 The first useful Composition should likely be PostgreSQL backed by
 CloudNativePG, once its backup model is settled for application databases.
+
+The first useful Kratix Promise should likely expose the same PostgreSQL
+capability through a developer-facing API or Backstage template, so Crossplane
+and Kratix can be compared against the same concrete service.

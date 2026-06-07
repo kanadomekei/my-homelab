@@ -77,6 +77,11 @@ Checked on 2026-06-07.
 - Development vCluster: `v0.34.1`
 - Development vCluster namespace: `vcluster-dev`
 - Development vCluster release: `dev-vcluster`, `5Gi` on `ceph-block`
+- cert-manager: `v1.20.2`
+- cert-manager namespace: `cert-manager`
+- Kratix: `latest` release manifest, digest
+  `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a`
+- Kratix namespace: `kratix-platform-system`
 - Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
   installed yet
 

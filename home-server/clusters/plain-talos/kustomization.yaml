@@ -10,7 +10,6 @@ resources:
   - ../../gitops/network/cilium
   - ../../gitops/network/cloudflare-tunnel
   - ../../gitops/observability/monitoring
-  - ../../gitops/observability/pixie
   - ../../gitops/security/external-secrets
   - ../../gitops/security/vault
   - ../../gitops/serverless

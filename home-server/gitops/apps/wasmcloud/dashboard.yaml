@@ -27,36 +27,12 @@ spec:
           args:
             - ui
             - --port
-            - "3031"
+            - "3030"
           env:
             - name: HOME
               value: /tmp
           ports:
-            - name: internal
-              containerPort: 3031
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            runAsNonRoot: true
-            runAsUser: 65532
-            runAsGroup: 65532
-          resources:
-            requests:
-              cpu: 25m
-              memory: 64Mi
-            limits:
-              cpu: 250m
-              memory: 256Mi
-        - name: localhost-proxy
-          image: alpine/socat:1.8.0.3
-          imagePullPolicy: IfNotPresent
-          args:
-            - TCP-LISTEN:3030,fork,reuseaddr,bind=0.0.0.0
-            - TCP:127.0.0.1:3031
-          ports:
-            - name: proxy
+            - name: http
               containerPort: 3030
           securityContext:
             allowPrivilegeEscalation: false
@@ -69,22 +45,22 @@ spec:
           readinessProbe:
             httpGet:
               path: /
-              port: 3030
+              port: http
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /
-              port: 3030
+              port: http
             initialDelaySeconds: 20
             periodSeconds: 20
           resources:
             requests:
-              cpu: 5m
-              memory: 16Mi
-            limits:
-              cpu: 50m
+              cpu: 25m
               memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
 ---
 apiVersion: v1
 kind: Service
@@ -100,4 +76,4 @@ spec:
   ports:
     - name: http
       port: 3030
-      targetPort: 3030
+      targetPort: http

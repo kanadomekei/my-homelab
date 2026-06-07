@@ -30,6 +30,14 @@ and Velero has CSI support enabled. For now, take VM disk snapshot backups
 manually and stop the VM first. This avoids relying on a crash-consistent
 snapshot of a running guest filesystem.
 
+A disposable stopped-VM drill has been tested:
+
+- backup: `manual-kubevirt-vm-pvc-20260607131129`;
+- restore: `manual-kubevirt-vm-pvc-20260607131129-restore`;
+- Velero CSI snapshots: `1/1` completed;
+- restored VM object: `restore-smoke`, stopped;
+- restored PVC data check: `kubevirt-vm-pvc-ok`.
+
 Stop a VM before the backup:
 
 ```bash
@@ -46,6 +54,9 @@ kubectl -n <vm-namespace> patch vm <vm-name> --type merge -p '{"spec":{"running"
 Then run a Velero backup with `snapshotVolumes: true` and
 `defaultVolumesToFsBackup: false` for the VM namespace. Restore into a separate
 namespace first, inspect the PVCs, and only then start the restored VM.
+
+For the full disposable test procedure, use
+`../runbooks/velero-restore-drill.md`.
 
 ## Kata Containers And Cloud Hypervisor
 

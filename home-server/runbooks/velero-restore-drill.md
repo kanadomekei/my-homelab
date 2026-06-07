@@ -378,6 +378,22 @@ Run this only during a VM maintenance window. Stop the VM before taking the
 backup, restore into a separate namespace, and start the restored VM only after
 inspecting the PVCs.
 
+The last non-production drill used a stopped test VM and a `ceph-block` PVC.
+Velero completed one CSI volume snapshot, restored the VM object into a mapped
+namespace, and a reader Pod verified `kubevirt-vm-pvc-ok` from the restored PVC.
+
+Evidence from the last drill:
+
+- backup: `manual-kubevirt-vm-pvc-20260607131129`;
+- restore: `manual-kubevirt-vm-pvc-20260607131129-restore`;
+- CSI snapshots attempted/completed: `1/1`;
+- restored VM: `restore-smoke`, `Stopped`;
+- restored PVC: `vm-disk`, `Bound`;
+- reader Pod: `Completed`;
+- cleanup: source and restore namespaces deleted.
+
+### Existing VM Drill
+
 ```bash
 VM_NS="<vm-namespace>"
 VM_NAME="<vm-name>"
@@ -432,6 +448,174 @@ Clean up the restore namespace after inspection:
 
 ```bash
 kubectl delete namespace "${VM_NS}-restore-drill" --wait=true
+```
+
+### Disposable Test VM Drill
+
+Use this when there are no important VMs yet, or when validating the platform
+without touching production workloads. The VM is never started; the drill proves
+that a VM object and its PVC can be snapshotted and restored.
+
+```bash
+NS=kv-vm-restore-smoke
+RESTORE_NS=${NS}-restore
+BACKUP_NAME="manual-kubevirt-vm-pvc-$(date +%Y%m%d%H%M%S)"
+RESTORE_NAME="${BACKUP_NAME}-restore"
+
+kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+
+cat <<EOF | kubectl -n "$NS" apply -f -
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vm-disk
+spec:
+  storageClassName: ceph-block
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: writer
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: writer
+      image: busybox:1.36.1
+      command: ["sh", "-c", "mkdir -p /data/kubevirt-drill && echo kubevirt-vm-pvc-ok > /data/kubevirt-drill/check.txt"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: vm-disk
+EOF
+
+kubectl -n "$NS" wait pod/writer \
+  --for=jsonpath='{.status.phase}'=Succeeded \
+  --timeout=3m
+
+cat <<EOF | kubectl -n "$NS" apply -f -
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: restore-smoke
+spec:
+  runStrategy: Halted
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: restore-smoke
+    spec:
+      domain:
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+        resources:
+          requests:
+            memory: 128Mi
+      volumes:
+        - name: rootdisk
+          persistentVolumeClaim:
+            claimName: vm-disk
+EOF
+
+cat <<EOF | kubectl apply -f -
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: ${BACKUP_NAME}
+  namespace: velero
+spec:
+  storageLocation: r2
+  ttl: 24h
+  includedNamespaces:
+    - ${NS}
+  snapshotVolumes: true
+  defaultVolumesToFsBackup: false
+EOF
+
+kubectl -n velero wait backup/${BACKUP_NAME} \
+  --for=jsonpath='{.status.phase}'=Completed \
+  --timeout=20m
+
+kubectl -n velero describe backup/${BACKUP_NAME} | grep -E 'Csi Volume Snapshots|Phase:'
+
+cat <<EOF | kubectl apply -f -
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: ${RESTORE_NAME}
+  namespace: velero
+spec:
+  backupName: ${BACKUP_NAME}
+  includedNamespaces:
+    - ${NS}
+  namespaceMapping:
+    ${NS}: ${RESTORE_NS}
+  restorePVs: true
+EOF
+
+kubectl -n velero wait restore/${RESTORE_NAME} \
+  --for=jsonpath='{.status.phase}'=Completed \
+  --timeout=20m
+
+cat <<EOF | kubectl -n "$RESTORE_NS" apply -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: reader
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: reader
+      image: busybox:1.36.1
+      command: ["sh", "-c", "cat /data/kubevirt-drill/check.txt | grep kubevirt-vm-pvc-ok"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: vm-disk
+EOF
+
+kubectl -n "$RESTORE_NS" wait pod/reader \
+  --for=jsonpath='{.status.phase}'=Succeeded \
+  --timeout=3m
+
+kubectl -n "$RESTORE_NS" get vm,pvc,pod
+kubectl delete namespace "$RESTORE_NS" --wait=true
+kubectl delete namespace "$NS" --wait=true
 ```
 
 ## Evidence To Record

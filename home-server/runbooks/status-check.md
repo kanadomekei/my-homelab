@@ -162,7 +162,8 @@ home-server/runbooks/velero-restore-drill.md
 Run and record these larger drills:
 
 - Kite PVC restore drill;
-- KubeVirt VM PVC snapshot drill after important VMs exist;
+- KubeVirt VM PVC snapshot drill after important VMs exist, or the disposable
+  stopped-VM drill when no production VM exists;
 - destructive rebuild tabletop.
 
 For GitOps-managed namespaces, restore drills must exclude Flux and External

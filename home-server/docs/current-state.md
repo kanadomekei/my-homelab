@@ -38,6 +38,7 @@ Checked on 2026-06-07.
 - Flux manages the cluster from `home-server/clusters/plain-talos`.
 - The main reconciliation source is the `main` branch of this repository.
 - Current add-on areas:
+  - `backup/velero`
   - `apps/kite`
   - `apps/flux-operator`
   - `apps/wasmcloud`
@@ -64,6 +65,12 @@ Checked on 2026-06-07.
 - Pixie Vizier is installed for Pixie Cloud.
 - Hubble UI is exposed at `https://hubble.kanadome.com`.
 - Ceph dashboard is exposed at `https://ceph.kanadome.com`.
+
+## Backup
+
+- Velero is configured for Cloudflare R2 bucket `home-lab-backup`.
+- Backup object prefix: `velero/plain-talos`.
+- Velero is staged in GitOps with `spec.suspend: true` until R2 S3 credentials are stored in Vault.
 
 ## WebAssembly
 

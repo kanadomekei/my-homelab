@@ -94,6 +94,7 @@ Application manifests should reference ordinary Kubernetes Secrets, while `Exter
 
 Current Vault-backed Secrets:
 
+- `velero/velero-cloud-credentials` from `secret/data/velero/cloudflare-r2`
 - `pl/pixie-deploy-key` from `secret/data/pixie/deploy-key`
 - `cloudflare-tunnel/home-lab-tunnel-token` from `secret/data/cloudflare/home-lab-tunnel`
 - `kite-system/kite-config` from `secret/data/kite/config`

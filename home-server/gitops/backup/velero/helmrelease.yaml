@@ -1,0 +1,101 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: velero
+  namespace: velero
+spec:
+  suspend: true
+  interval: 30m
+  releaseName: velero
+  chart:
+    spec:
+      chart: velero
+      version: 12.0.2
+      sourceRef:
+        kind: HelmRepository
+        name: vmware-tanzu
+        namespace: velero
+      interval: 1h
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    image:
+      tag: v1.18.1
+    initContainers:
+      - name: velero-plugin-for-aws
+        image: velero/velero-plugin-for-aws:v1.14.0
+        imagePullPolicy: IfNotPresent
+        volumeMounts:
+          - mountPath: /target
+            name: plugins
+    credentials:
+      existingSecret: velero-cloud-credentials
+    backupsEnabled: true
+    snapshotsEnabled: false
+    deployNodeAgent: true
+    configuration:
+      uploaderType: kopia
+      defaultVolumesToFsBackup: false
+      backupStorageLocation:
+        - name: r2
+          provider: aws
+          default: true
+          bucket: home-lab-backup
+          prefix: velero/plain-talos
+          credential:
+            name: velero-cloud-credentials
+            key: cloud
+          config:
+            region: auto
+            s3ForcePathStyle: "true"
+            s3Url: https://cbe99eea7a3062601170e6b35dcb630d.r2.cloudflarestorage.com
+      volumeSnapshotLocation: []
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    nodeAgent:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 500m
+          memory: 512Mi
+    schedules:
+      cluster-resources-daily:
+        disabled: false
+        schedule: "0 18 * * *"
+        template:
+          ttl: 168h
+          storageLocation: r2
+          snapshotVolumes: false
+          defaultVolumesToFsBackup: false
+          excludedNamespaces:
+            - kube-system
+            - flux-system
+            - rook-ceph
+            - cilium
+            - velero
+      app-data-daily:
+        disabled: false
+        schedule: "30 18 * * *"
+        template:
+          ttl: 168h
+          storageLocation: r2
+          snapshotVolumes: false
+          defaultVolumesToFsBackup: true
+          includedNamespaces:
+            - kite-system
+            - vault
+            - kubevirt-manager
+            - wasmcloud

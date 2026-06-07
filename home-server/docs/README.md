@@ -25,6 +25,7 @@ Read these first when you need orientation:
 | Public access | `public-access.md` | Cloudflare Tunnel endpoints and Cloudflare/Git ownership boundary. |
 | Backup | `backup.md` | Velero, R2, backup schedules, and restore design notes. |
 | Observability | `observability.md` | Monitoring stack, alerts, Grafana, and notification gap. |
+| Platform API | `platform.md` | Crossplane control plane and future self-service API direction. |
 | Recovery | `recovery.md` | Recovery entry points, PXE notes, and generated local file locations. |
 | Security | `security.md` | Vault, External Secrets, sensitive files, and secret-handling rules. |
 | Virtualization | `virtualization.md` | KubeVirt, CDI, KubeVirt Manager, VM backup notes, and Kata runtime. |

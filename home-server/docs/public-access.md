@@ -15,6 +15,7 @@ hostname ingress rules are remote-managed in Cloudflare.
 | `flux.kanadome.com` | `http://flux-operator.flux-system.svc.cluster.local:9080` |
 | `prometheus.kanadome.com` | `http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090` |
 | `grafana.kanadome.com` | `http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local:80` |
+| `crossview.kanadome.com` | `http://crossview-service.crossview.svc.cluster.local:80` |
 | `*.knative.kanadome.com` | `http://kourier.kourier-system.svc.cluster.local:80` |
 
 The tunnel also has a rule for `kite.home-lab.kanadome.com`, but DNS is not
@@ -23,8 +24,8 @@ currently configured for that hostname.
 The fallback route is `http_status:404`. There is no Traefik fallback route in
 the current tunnel configuration.
 
-Prometheus and Grafana expose operational data and should remain protected by
-Cloudflare Access policies.
+Prometheus, Grafana, and Crossview expose operational data and should remain
+protected by Cloudflare Access policies.
 
 `*.knative.kanadome.com` is routed to Kourier and works over HTTP. HTTPS for
 that nested wildcard requires a Cloudflare edge certificate that covers
@@ -79,6 +80,7 @@ for url in \
   https://flux.kanadome.com \
   https://prometheus.kanadome.com \
   https://grafana.kanadome.com \
+  https://crossview.kanadome.com \
   https://kubevirt-manager.kanadome.com
 do
   curl -k -sS -o /dev/null -w "$url %{http_code}\n" "$url"

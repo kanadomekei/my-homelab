@@ -73,6 +73,7 @@ Current Vault-backed Secrets:
 | `kite-system/kite-config` | `secret/data/kite/config` |
 | `kite-system/kite-runtime` | `secret/data/kite/runtime` |
 | `monitoring/grafana-admin-credentials` | `secret/data/grafana/admin` |
+| `crossview/crossview-secrets` | `secret/data/crossview/config` |
 
 Secrets intentionally not backed by Vault:
 

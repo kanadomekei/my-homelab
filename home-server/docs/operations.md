@@ -140,6 +140,25 @@ Expected:
 - NATS, the runtime operator, and default host Pods are ready;
 - wasmCloud CRDs are registered.
 
+## Platform API Health
+
+```bash
+flux -n crossplane-system get helmrelease crossplane
+kubectl -n crossplane-system get pods
+flux -n crossview get helmrelease crossview
+kubectl -n crossview get pods,svc,pvc
+kubectl api-resources | grep crossplane
+```
+
+Expected:
+
+- the Crossplane HelmRelease is `Ready=True`;
+- Crossplane and RBAC Manager Pods are running;
+- the Crossview HelmRelease is `Ready=True`;
+- Crossview app and PostgreSQL Pods are running;
+- Crossview PVC is bound;
+- Crossplane CRDs are registered.
+
 ## Public Endpoint Health
 
 ```bash

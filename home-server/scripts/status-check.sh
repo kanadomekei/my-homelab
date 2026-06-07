@@ -310,6 +310,52 @@ check_virtualization() {
 	fi
 }
 
+check_platform_api() {
+	section "Platform API"
+
+	local crossplane_ready rbac_ready crossview_ready crossview_db_ready crossview_pvc
+	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$crossplane_ready"; then
+		pass "Crossplane deployment ready $crossplane_ready"
+	else
+		fail "Crossplane deployment ready ${crossplane_ready:-missing}"
+	fi
+
+	rbac_ready="$(kubectl -n crossplane-system get deploy crossplane-rbac-manager -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$rbac_ready"; then
+		pass "Crossplane RBAC Manager deployment ready $rbac_ready"
+	else
+		fail "Crossplane RBAC Manager deployment ready ${rbac_ready:-missing}"
+	fi
+
+	crossview_ready="$(kubectl -n crossview get deploy crossview -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$crossview_ready"; then
+		pass "Crossview deployment ready $crossview_ready"
+	else
+		fail "Crossview deployment ready ${crossview_ready:-missing}"
+	fi
+
+	crossview_db_ready="$(kubectl -n crossview get deploy crossview-postgres -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$crossview_db_ready"; then
+		pass "Crossview PostgreSQL deployment ready $crossview_db_ready"
+	else
+		fail "Crossview PostgreSQL deployment ready ${crossview_db_ready:-missing}"
+	fi
+
+	crossview_pvc="$(kubectl -n crossview get pvc crossview-postgres-pvc -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$crossview_pvc" == "Bound" ]]; then
+		pass "Crossview PostgreSQL PVC is Bound"
+	else
+		fail "Crossview PostgreSQL PVC phase is ${crossview_pvc:-missing}"
+	fi
+
+	if kubectl api-resources --api-group=pkg.crossplane.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
+		pass "Crossplane package API resources are registered"
+	else
+		fail "Crossplane package API resources are missing"
+	fi
+}
+
 check_public_endpoints() {
 	section "Public endpoints"
 
@@ -321,6 +367,7 @@ check_public_endpoints() {
 		https://flux.kanadome.com \
 		https://prometheus.kanadome.com \
 		https://grafana.kanadome.com \
+		https://crossview.kanadome.com \
 		https://kubevirt-manager.kanadome.com; do
 		code="$(
 			curl -k -sS \
@@ -408,7 +455,7 @@ usage() {
 	cat <<EOF
 Usage: $0 [daily|weekly|quarterly]
 
-daily      Kubernetes, Flux, Ceph, Vault, Velero, snapshots, virtualization
+daily      Kubernetes, Flux, Ceph, Vault, Velero, snapshots, virtualization, platform API
 weekly     daily checks plus public endpoints, R2 lifecycle, and Cloudflare inventory
 quarterly  weekly checks plus local rebuild tabletop inputs
 EOF
@@ -444,6 +491,7 @@ if [[ "$failed" == false ]]; then
 	check_velero
 	check_snapshots
 	check_virtualization
+	check_platform_api
 
 	if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 		check_public_endpoints

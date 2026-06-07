@@ -2,10 +2,27 @@
 
 Run commands from `/home/kanadome/my-cozystack` unless otherwise noted.
 
+This file is the quick command map for routine checks. Use the runbooks for
+repeatable procedures, evidence collection, or changes that may affect live
+services.
+
 ```bash
 export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
 export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosconfig
 ```
+
+## Procedure Map
+
+| Need | Runbook |
+| --- | --- |
+| Daily, weekly, monthly, or quarterly health check | `runbooks/status-check.md` |
+| GitOps validation, diff, reconcile, suspend, or resume | `runbooks/gitops-change-management.md` |
+| Vault unseal, Vault-backed secret update, or Vault restore | `runbooks/vault-manual-unseal.md` |
+| Velero restore drill, CSI snapshot drill, or VM PVC snapshot drill | `runbooks/velero-restore-drill.md` |
+| Alert rule or Alertmanager check | `runbooks/alerting.md` |
+| Cloudflare Tunnel, Access, or public endpoint inventory | `runbooks/cloudflare-access-inventory.md` |
+| KubeVirt, CDI, Kata, VM snapshot, or vendored manifest operation | `runbooks/virtualization.md` |
+| Full Talos/Kubernetes rebuild | `runbooks/plain-k8s-destructive-rebuild.md` |
 
 ## Cluster Health
 

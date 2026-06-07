@@ -1,14 +1,52 @@
-# Documentation Index
+# Documentation
 
-- `current-state.md`: Current cluster inventory and enabled services.
-- `architecture.md`: Hardware, network, storage, and platform layout.
-- `operations.md`: Common health checks and day-to-day commands.
-- `public-access.md`: Cloudflare Tunnel public endpoints and management boundary.
-- `backup.md`: Velero and Cloudflare R2 backup configuration.
-- `observability.md`: Prometheus, Alertmanager, Grafana, and alert rules.
-- `recovery.md`: PXE, Talos reinstall, and wipe-risk notes.
-- `security.md`: Secrets, tokens, and local sensitive files.
-- `virtualization.md`: KubeVirt, KubeVirt Manager, and Kata/Cloud Hypervisor notes.
+This directory is the reference layer for the `home-cloud` Talos/Kubernetes
+cluster. Keep durable facts and design decisions here. Put repeatable command
+procedures in `runbooks/`.
 
-Run command-oriented procedures from `runbooks/`.
-Initial install and recovery inputs live in `../bootstrap/`.
+## Start Here
+
+Read these first when you need orientation:
+
+1. `current-state.md`: current cluster inventory, versions, enabled services,
+   and public endpoints.
+2. `architecture.md`: hardware, networking, storage, GitOps, and platform
+   layout.
+3. `operations.md`: daily command map and health-check entry points.
+4. `runbooks/README.md`: task-oriented procedures.
+
+## Reference Docs
+
+| Area | File | Purpose |
+| --- | --- | --- |
+| Current inventory | `current-state.md` | What is installed now, checked versions, nodes, and service URLs. |
+| Architecture | `architecture.md` | Stable platform shape and component relationships. |
+| Operations | `operations.md` | Common health commands and expected results. |
+| Public access | `public-access.md` | Cloudflare Tunnel endpoints and Cloudflare/Git ownership boundary. |
+| Backup | `backup.md` | Velero, R2, backup schedules, and restore design notes. |
+| Observability | `observability.md` | Monitoring stack, alerts, Grafana, and notification gap. |
+| Recovery | `recovery.md` | Recovery entry points, PXE notes, and generated local file locations. |
+| Security | `security.md` | Vault, External Secrets, sensitive files, and secret-handling rules. |
+| Virtualization | `virtualization.md` | KubeVirt, CDI, KubeVirt Manager, VM backup notes, and Kata runtime. |
+
+## Runbook Groups
+
+| Need | Start With |
+| --- | --- |
+| Daily or weekly health check | `runbooks/status-check.md` |
+| Validate a GitOps change | `runbooks/gitops-change-management.md` |
+| Enter the reproducible tool shell | `runbooks/dev-shell.md` |
+| Unseal Vault or update Vault-backed secrets | `runbooks/vault-manual-unseal.md` |
+| Validate backups or run a restore drill | `runbooks/velero-restore-drill.md` |
+| Check alerts and monitoring health | `runbooks/alerting.md` |
+| Inspect Cloudflare Tunnel and Access state | `runbooks/cloudflare-access-inventory.md` |
+| Check KubeVirt, CDI, Kata, or VM snapshot operations | `runbooks/virtualization.md` |
+| Rebuild the plain Talos/Kubernetes cluster | `runbooks/plain-k8s-destructive-rebuild.md` |
+
+## Boundaries
+
+- `docs/*.md` explains the cluster and records current decisions.
+- `docs/runbooks/*.md` gives step-by-step procedures.
+- `../bootstrap/` contains install and recovery inputs.
+- `.local/` and root-level kubeconfig/talosconfig files may contain sensitive
+  material and must stay out of Git.

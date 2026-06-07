@@ -5,15 +5,12 @@ plain Talos/Kubernetes cluster.
 
 ## Start Here
 
-- Current cluster summary: `docs/current-state.md`
-- Architecture details: `docs/architecture.md`
-- Daily operations: `docs/operations.md`
-- Recovery/reinstall notes: `docs/recovery.md`
-- Public access notes: `docs/public-access.md`
-- Security and secret handling: `docs/security.md`
-- Virtualization notes: `docs/virtualization.md`
-- Runbook index: `docs/runbooks/README.md`
-- Development shell: `docs/runbooks/dev-shell.md`
+1. Documentation map: `docs/README.md`
+2. Current cluster summary: `docs/current-state.md`
+3. Architecture details: `docs/architecture.md`
+4. Daily operations: `docs/operations.md`
+5. Runbook index: `docs/runbooks/README.md`
+6. Development shell: `docs/runbooks/dev-shell.md`
 
 ## Current Scope
 
@@ -30,14 +27,14 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 ## Layout
 
 - `bootstrap/`: Initial install, reinstall, and recovery inputs.
-- `docs/`: Current state, architecture, operations, recovery, security, public access, and virtualization notes.
+- `docs/`: Reference documentation, current state, architecture, operations, recovery, security, public access, and virtualization notes.
 - `gitops/apps/`: User-facing applications.
 - `gitops/network/`: Cilium and Cloudflare Tunnel.
 - `gitops/observability/`: Observability integrations.
 - `gitops/security/`: Vault and External Secrets Operator.
 - `gitops/storage/`: Rook/Ceph target manifests.
 - `gitops/virtualization/`: KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
-- `docs/runbooks/`: Task-oriented operational procedures.
+- `docs/runbooks/`: Step-by-step operational procedures.
 - `scripts/`: Local helper scripts.
 
 ## Sensitive Local Files

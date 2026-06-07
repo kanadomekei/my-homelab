@@ -33,6 +33,88 @@ material is ignored by Git and not tracked. The full local check also verifies
 that `.local/vault-init.json` and Raft snapshots are present with restrictive
 permissions.
 
+## Initial Bootstrap
+
+Use this only for a fresh Vault deployment or a destructive rebuild where Vault
+has not been initialized. Initialization creates root and unseal material.
+
+```bash
+kubectl -n vault exec vault-0 -- vault operator init -format=json > .local/vault-init.json
+chmod 0600 .local/vault-init.json
+```
+
+Unseal `vault-0`:
+
+```bash
+for i in 0 1 2; do
+  key="$(jq -r ".unseal_keys_b64[$i]" .local/vault-init.json)"
+  kubectl -n vault exec vault-0 -- vault operator unseal "$key" >/dev/null
+done
+```
+
+Join and unseal the remaining Raft members:
+
+```bash
+kubectl -n vault exec vault-1 -- vault operator raft join http://vault-0.vault-internal:8200
+kubectl -n vault exec vault-2 -- vault operator raft join http://vault-0.vault-internal:8200
+
+for pod in vault-1 vault-2; do
+  for i in 0 1 2; do
+    key="$(jq -r ".unseal_keys_b64[$i]" .local/vault-init.json)"
+    kubectl -n vault exec "$pod" -- vault operator unseal "$key" >/dev/null
+  done
+done
+```
+
+Enable audit logging, KV v2, and Kubernetes auth for External Secrets
+Operator:
+
+```bash
+export VAULT_TOKEN="$(jq -r '.root_token' .local/vault-init.json)"
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault audit enable file file_path=/vault/audit/vault_audit.log
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault secrets enable -path=secret kv-v2
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault auth enable kubernetes
+
+KUBE_HOST="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.server}')"
+KUBE_CA_CERT="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d)"
+TOKEN_REVIEWER_JWT="$(kubectl -n vault create token vault --duration=8760h)"
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault write auth/kubernetes/config \
+  token_reviewer_jwt="$TOKEN_REVIEWER_JWT" \
+  kubernetes_host="$KUBE_HOST" \
+  kubernetes_ca_cert="$KUBE_CA_CERT"
+
+kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault policy write external-secrets - <<'POLICY'
+path "secret/data/*" {
+  capabilities = ["read"]
+}
+
+path "secret/metadata/*" {
+  capabilities = ["read", "list"]
+}
+POLICY
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault write auth/kubernetes/role/external-secrets \
+  bound_service_account_names=external-secrets \
+  bound_service_account_namespaces=external-secrets \
+  policies=external-secrets \
+  ttl=24h
+
+unset VAULT_TOKEN
+```
+
+After bootstrap, copy `.local/vault-init.json` to a password manager or other
+encrypted off-machine secret store. Do not rely on the repo-local copy alone.
+
 ## Check Status
 
 ```bash

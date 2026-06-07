@@ -65,6 +65,11 @@ kustomize
 helm
 talosctl
 flux
+```
+
+Cloudflare:
+
+```text
 cloudflared
 wrangler
 ```
@@ -76,6 +81,16 @@ kubectx
 kubectl-neat
 kubeconform
 stern
+```
+
+Operations tools are included when available in the selected `nixpkgs`:
+
+```text
+velero
+cilium
+ceph
+sops
+age
 ```
 
 ## Local Environment Defaults
@@ -108,6 +123,11 @@ nix develop -c talosctl version --client
 nix develop -c flux --version
 nix develop -c cloudflared --version
 nix develop -c wrangler --version
+nix develop -c velero version --client-only
+nix develop -c cilium version --client
+nix develop -c ceph --version
+nix develop -c sops --version
+nix develop -c age --version
 ```
 
 ## Cloudflare CLI Access

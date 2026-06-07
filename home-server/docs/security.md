@@ -109,6 +109,7 @@ Current Vault-backed Secrets:
 - `cloudflare-tunnel/home-lab-tunnel-token` from `secret/data/cloudflare/home-lab-tunnel`
 - `kite-system/kite-config` from `secret/data/kite/config`
 - `kite-system/kite-runtime` from `secret/data/kite/runtime`
+- `monitoring/grafana-admin-credentials` from `secret/data/grafana/admin`
 
 Secrets intentionally not backed by Vault:
 

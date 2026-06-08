@@ -174,7 +174,7 @@ spec:
                     instancetype:
                       kind: VirtualMachineClusterInstancetype
                       name: {{ $instancetype }}
-                    {{- if eq $existingRootPVC "" }}
+                    {{ if eq $existingRootPVC "" }}
                     dataVolumeTemplates:
                       - metadata:
                           name: {{ $rootPVC }}
@@ -191,7 +191,9 @@ spec:
                             resources:
                               requests:
                                 storage: {{ $rootSize }}
-                    {{- end }}
+                    {{ else }}
+                    dataVolumeTemplates: []
+                    {{ end }}
                     template:
                       metadata:
                         labels:

@@ -304,7 +304,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase runtimeclass missing_devices computeinstance_phase vm_ready vm_phase vm_pvc vm_lb_ip
+	local kubevirt_phase cdi_phase runtimeclass missing_devices computeinstance_phase vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -356,6 +356,33 @@ check_virtualization() {
 		pass "VM root PVC debian-12-lan-root is Bound"
 	else
 		fail "VM root PVC debian-12-lan-root phase is ${vm_pvc:-missing}"
+	fi
+
+	vm_root_volume_pvc="$(kubectl -n vm-workloads get vm debian-12-lan -o jsonpath='{.spec.template.spec.volumes[?(@.name=="rootdisk")].persistentVolumeClaim.claimName}' 2>/dev/null || true)"
+	if [[ "$vm_root_volume_pvc" == "debian-12-lan-root" ]]; then
+		pass "VM rootdisk uses existing PVC debian-12-lan-root"
+	else
+		fail "VM rootdisk PVC is ${vm_root_volume_pvc:-missing}"
+	fi
+
+	vm_data_volume_template="$(kubectl -n vm-workloads get vm debian-12-lan -o jsonpath='{.spec.dataVolumeTemplates[0].metadata.name}' 2>/dev/null || true)"
+	if [[ -z "$vm_data_volume_template" ]]; then
+		pass "VM rootdisk has no dataVolumeTemplates"
+	else
+		fail "VM still has dataVolumeTemplates entry ${vm_data_volume_template}"
+	fi
+
+	if kubectl -n vm-workloads get datavolume debian-12-lan-root >/dev/null 2>&1; then
+		fail "legacy DataVolume/debian-12-lan-root still exists"
+	else
+		pass "legacy DataVolume/debian-12-lan-root is absent"
+	fi
+
+	vm_root_owner_refs="$(kubectl -n vm-workloads get pvc debian-12-lan-root -o jsonpath='{range .metadata.ownerReferences[*]}{.kind}/{.name}{" "}{end}' 2>/dev/null || true)"
+	if [[ -z "$vm_root_owner_refs" ]]; then
+		pass "VM root PVC has no ownerReferences"
+	else
+		fail "VM root PVC still has ownerReferences: $vm_root_owner_refs"
 	fi
 
 	vm_lb_ip="$(kubectl -n vm-workloads get svc debian-12-lan-ssh -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"

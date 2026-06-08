@@ -14,8 +14,78 @@ It is installed as a Flux-managed Helm release in `crossplane-system`.
 | GitOps path | `gitops/platform/crossplane` |
 | Metrics | enabled |
 
-No Providers, Functions, Configurations, XRDs, Compositions, or Claims are
-installed yet. This first step installs the Crossplane control plane only.
+Crossplane packages are managed separately from the Helm release:
+
+| Package | Version | Purpose |
+| --- | --- | --- |
+| `provider-kubernetes` | `v1.2.1` | Manage Kubernetes resources as Crossplane managed resources |
+| `function-go-templating` | `v0.12.1` | Render composed resources from VMClaim templates |
+| `function-auto-ready` | `v0.6.5` | Mark composite resources ready when composed resources are ready |
+
+Package manifests are tracked in `gitops/platform/crossplane-packages`.
+
+## VMClaim
+
+`VMClaim` is the first Crossplane-backed self-service platform API. It is a
+namespaced Crossplane v2 composite resource, not a legacy v1 claim.
+
+| Item | Value |
+| --- | --- |
+| API | `platform.kanadome.com/v1alpha1` |
+| Kind | `VMClaim` |
+| XRD | `vmclaims.platform.kanadome.com` |
+| Composition | `standard-vmclaim` |
+| GitOps path | `gitops/platform/vmclaim-api` |
+| ProviderConfig | `ClusterProviderConfig/in-cluster` |
+
+The MVP supports standard Debian 12 KubeVirt VMs only:
+
+```yaml
+apiVersion: platform.kanadome.com/v1alpha1
+kind: VMClaim
+metadata:
+  name: debian-dev
+  namespace: vm-workloads
+spec:
+  image: debian-12
+  size: small
+  storage:
+    root: 16Gi
+  access:
+    ssh:
+      username: kanadome
+      publicKeySecretRef:
+        name: kanadome-ssh-public-key
+    lan:
+      enabled: true
+      ipMode: Auto
+  power: Running
+```
+
+The Composition creates:
+
+- a cloud-init `Secret`;
+- a KubeVirt `VirtualMachine`;
+- an SSH `Service/type: LoadBalancer` using Cilium L2.
+
+The SSH public key Secret must exist in the same namespace as the `VMClaim`.
+The Composition reads that public key through Crossplane `ExtraResources` and
+renders it into the generated cloud-init user data. This is intentionally used
+instead of KubeVirt `accessCredentials.noCloud` for the MVP because validation
+showed that explicit cloud-init rendering works reliably for a custom username
+on the Debian 12 genericcloud image.
+
+MVP limits:
+
+- `image`: `debian-12` only;
+- `size`: `small`, `medium`, or `large`;
+- root disk: `16Gi-100Gi` on `ceph-block`;
+- LAN IP: auto-assigned from the Cilium `vm-lan` pool;
+- SSH key: `SecretRef` only, no inline public keys;
+- no arbitrary cloud-init passthrough;
+- no NixOS, Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
+
+Examples are in `examples/vmclaim`.
 
 ## Crossview
 
@@ -160,7 +230,7 @@ Flux remains the source-of-truth reconciler. The expected flow is:
 
 ```text
 Git
-  -> Flux applies Crossplane Claims or Composite Resources
+  -> Flux applies Crossplane Composite Resources
     -> Crossplane expands them into concrete Kubernetes resources
 ```
 
@@ -174,11 +244,10 @@ Git
 - Keep generated user-facing APIs small: use sizes such as `small`, `medium`,
   and `large` rather than exposing every backend field.
 
-## Next Candidate
+## Next Candidates
 
-The first useful Composition should likely be PostgreSQL backed by
-CloudNativePG, once its backup model is settled for application databases.
-
-The first useful Kratix Promise should likely expose the same PostgreSQL
-capability through a developer-facing API or Backstage template, so Crossplane
-and Kratix can be compared against the same concrete service.
+- Add the first GitOps-managed production `VMClaim` after ownership and naming
+  rules are decided.
+- Add a Kratix Promise or UI workflow that creates a `VMClaim`.
+- Add a PostgreSQL Composition backed by CloudNativePG once the backup model is
+  settled for application databases.

@@ -146,7 +146,14 @@ kubectl -n vcluster-dev get statefulset,pods,svc,pvc
 flux -n cert-manager get helmrelease cert-manager
 kubectl -n cert-manager get deploy,pods
 kubectl -n kratix-platform-system get deploy,pods,certificate,issuer
+kubectl get provider.pkg.crossplane.io provider-kubernetes
+kubectl get function.pkg.crossplane.io function-go-templating function-auto-ready
+kubectl get clusterproviderconfig.kubernetes.m.crossplane.io in-cluster
+kubectl get xrd vmclaims.platform.kanadome.com
+kubectl get composition.apiextensions.crossplane.io standard-vmclaim
 kubectl api-resources --api-group=pkg.crossplane.io
+kubectl api-resources --api-group=kubernetes.m.crossplane.io
+kubectl api-resources --api-group=platform.kanadome.com
 kubectl api-resources --api-group=postgresql.cnpg.io
 kubectl api-resources --api-group=platform.kratix.io
 ```
@@ -169,7 +176,15 @@ Expected:
 - `Deployment/cert-manager`, `Deployment/cert-manager-webhook`, and
   `Deployment/cert-manager-cainjector` are ready;
 - `Deployment/kratix-platform-controller-manager` is ready;
+- `Provider/provider-kubernetes` is healthy;
+- `Function/function-go-templating` and `Function/function-auto-ready` are
+  healthy;
+- `ClusterProviderConfig/in-cluster` exists;
+- `XRD/vmclaims.platform.kanadome.com` is established;
+- `Composition/standard-vmclaim` exists;
 - Crossplane package API resources are registered.
+- provider-kubernetes namespaced API resources are registered.
+- `platform.kanadome.com/v1alpha1` exposes `VMClaim`.
 - CloudNativePG PostgreSQL API resources are registered.
 - Kratix platform API resources are registered.
 

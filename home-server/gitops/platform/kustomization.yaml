@@ -6,6 +6,7 @@ resources:
   - crossplane
   - crossview
   - dev-vcluster
+  - flux-kustomizations.yaml
   - kratix
   - postgres-smoke
   - vcluster-platform

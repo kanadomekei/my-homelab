@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kanadome-ssh-public-key
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: debian-12-lan
+    app.kubernetes.io/part-of: vm-workloads
+type: Opaque
+stringData:
+  key1: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com

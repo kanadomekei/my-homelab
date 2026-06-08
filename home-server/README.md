@@ -29,13 +29,9 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 
 - `bootstrap/`: Initial install, reinstall, and recovery inputs.
 - `docs/`: Reference documentation, current state, architecture, operations, recovery, security, public access, and virtualization notes.
-- `gitops/apps/`: User-facing applications.
-- `gitops/network/`: Cilium and Cloudflare Tunnel.
-- `gitops/observability/`: Observability integrations.
-- `gitops/platform/`: Crossplane and future platform API resources.
-- `gitops/security/`: Vault and External Secrets Operator.
-- `gitops/storage/`: Rook/Ceph target manifests.
-- `gitops/virtualization/`: KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
+- `gitops/infrastructure/`: Cluster-wide substrate such as networking, storage, security, backup, observability, serverless, and virtualization operators.
+- `gitops/platform/`: Self-service APIs, catalogs, platform UIs, Crossplane packages, and platform operators.
+- `gitops/workloads/`: VMClaims, database clusters, apps, and virtual cluster instances.
 - `docs/runbooks/`: Step-by-step operational procedures.
 - `scripts/`: Local helper scripts.
 

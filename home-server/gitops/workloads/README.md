@@ -1,0 +1,9 @@
+# Workloads
+
+Actual requested resources live here: VMClaims, database clusters, apps, and
+virtual cluster instances.
+
+Keep generated resources out of this tree. For example, a VM workload should
+store a `VMClaim` and any required input Secret or `ExternalSecret`, but not
+the Crossplane-generated KubeVirt `VirtualMachine`, SSH `Service`, or
+cloud-init `Secret`.

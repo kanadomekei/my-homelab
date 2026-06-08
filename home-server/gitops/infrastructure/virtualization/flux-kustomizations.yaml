@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 30m
-  path: ./home-server/gitops/virtualization/cdi/operator
+  path: ./home-server/gitops/infrastructure/virtualization/cdi/operator
   prune: true
   sourceRef:
     kind: GitRepository
@@ -23,7 +23,7 @@ spec:
   dependsOn:
     - name: cdi-operator
   interval: 30m
-  path: ./home-server/gitops/virtualization/cdi/instance
+  path: ./home-server/gitops/infrastructure/virtualization/cdi/instance
   prune: true
   sourceRef:
     kind: GitRepository
@@ -39,7 +39,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 30m
-  path: ./home-server/gitops/virtualization/kubevirt/operator
+  path: ./home-server/gitops/infrastructure/virtualization/kubevirt/operator
   prune: true
   sourceRef:
     kind: GitRepository
@@ -57,7 +57,7 @@ spec:
   dependsOn:
     - name: kubevirt-operator
   interval: 30m
-  path: ./home-server/gitops/virtualization/kubevirt/instance
+  path: ./home-server/gitops/infrastructure/virtualization/kubevirt/instance
   prune: true
   sourceRef:
     kind: GitRepository
@@ -76,7 +76,7 @@ spec:
     - name: cdi-instance
     - name: kubevirt-instance
   interval: 30m
-  path: ./home-server/gitops/virtualization/kubevirt-manager
+  path: ./home-server/gitops/infrastructure/virtualization/kubevirt-manager
   prune: true
   sourceRef:
     kind: GitRepository
@@ -84,40 +84,3 @@ spec:
   suspend: false
   timeout: 5m
   wait: true
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: standard-vm-catalog
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: cdi-instance
-    - name: kubevirt-instance
-  interval: 30m
-  path: ./home-server/gitops/virtualization/standard-vm-catalog
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  suspend: false
-  timeout: 20m
-  wait: false
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: vm-workloads
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: standard-vm-catalog
-  interval: 30m
-  path: ./home-server/gitops/virtualization/vm-workloads
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  suspend: false
-  timeout: 10m
-  wait: false

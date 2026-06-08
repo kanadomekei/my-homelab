@@ -6,7 +6,7 @@ the GitOps cluster kustomization.
 The permanent VM LAN pool is managed in:
 
 ```text
-home-server/gitops/network/cilium-l2
+home-server/gitops/infrastructure/network/cilium-l2
 ```
 
 That production pool owns `192.168.11.240-192.168.11.249`. Do not create

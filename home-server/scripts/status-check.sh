@@ -304,7 +304,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase runtimeclass missing_devices vm_ready vm_phase vm_pvc vm_lb_ip
+	local kubevirt_phase cdi_phase runtimeclass missing_devices vmclaim_phase vm_ready vm_phase vm_pvc vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -336,12 +336,19 @@ check_virtualization() {
 		fail "nodes missing KubeVirt devices: $missing_devices"
 	fi
 
+	vmclaim_phase="$(kubectl -n vm-workloads get vmclaim debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ -n "$vmclaim_phase" && "$vmclaim_phase" != "WaitingForSSHKeySecret" ]]; then
+		pass "VMClaim vm-workloads/debian-12-lan phase is $vmclaim_phase"
+	else
+		fail "VMClaim vm-workloads/debian-12-lan phase is ${vmclaim_phase:-missing}"
+	fi
+
 	vm_ready="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
 	vm_phase="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$vm_phase" == "Running" && "$vm_ready" == "True" ]]; then
-		pass "VM vm-workloads/debian-12-lan is Running and Ready"
+		pass "generated VM vm-workloads/debian-12-lan is Running and Ready"
 	else
-		fail "VM vm-workloads/debian-12-lan phase=${vm_phase:-missing} ready=${vm_ready:-missing}"
+		fail "generated VM vm-workloads/debian-12-lan phase=${vm_phase:-missing} ready=${vm_ready:-missing}"
 	fi
 
 	vm_pvc="$(kubectl -n vm-workloads get pvc debian-12-lan-root -o jsonpath='{.status.phase}' 2>/dev/null || true)"
@@ -352,10 +359,10 @@ check_virtualization() {
 	fi
 
 	vm_lb_ip="$(kubectl -n vm-workloads get svc debian-12-lan-ssh -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"
-	if [[ "$vm_lb_ip" == "192.168.11.240" ]]; then
-		pass "VM SSH LoadBalancer IP is 192.168.11.240"
+	if [[ "$vm_lb_ip" =~ ^192\.168\.11\.24[0-9]$ ]]; then
+		pass "VM SSH LoadBalancer IP is $vm_lb_ip in vm-lan pool"
 	else
-		fail "VM SSH LoadBalancer IP is ${vm_lb_ip:-missing}, expected 192.168.11.240"
+		fail "VM SSH LoadBalancer IP is ${vm_lb_ip:-missing}, expected 192.168.11.240-249"
 	fi
 }
 

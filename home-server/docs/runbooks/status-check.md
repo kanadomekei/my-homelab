@@ -113,6 +113,7 @@ kubectl -n kubevirt get kubevirt kubevirt
 kubectl -n cdi get cdi cdi
 kubectl get ciliumloadbalancerippool vm-lan
 kubectl get ciliuml2announcementpolicy vm-lan
+kubectl -n vm-workloads get vmclaims.platform.kanadome.com -o wide
 kubectl -n vm-workloads get vm,vmi,pvc,svc -o wide
 kubectl get runtimeclass kata
 kubectl get nodes -o custom-columns='NAME:.metadata.name,KATA:.metadata.labels.extensions\.talos\.dev/kata-containers,KVM:.status.allocatable.devices\.kubevirt\.io/kvm,TUN:.status.allocatable.devices\.kubevirt\.io/tun,VHOSTNET:.status.allocatable.devices\.kubevirt\.io/vhost-net'
@@ -123,8 +124,11 @@ Expected:
 - KubeVirt is `Deployed`;
 - CDI is available;
 - `CiliumLoadBalancerIPPool/vm-lan` is not conflicting;
-- `vm-workloads/debian-12-lan` is Running and Ready;
-- `Service/vm-workloads/debian-12-lan-ssh` has external IP `192.168.11.240`;
+- `VMClaim/vm-workloads/debian-12-lan` is not waiting for the SSH key Secret;
+- the generated `VirtualMachine/vm-workloads/debian-12-lan` is Running and
+  Ready;
+- `Service/vm-workloads/debian-12-lan-ssh` has an external IP from
+  `192.168.11.240-249`;
 - every node has `KATA=3.26.0`;
 - KubeVirt device plugins expose `kvm`, `tun`, and `vhost-net`.
 
@@ -261,8 +265,9 @@ home-server/scripts/restore-drill-status.py
 Run and record these larger drills:
 
 - Kite PVC restore drill;
-- KubeVirt VM PVC snapshot drill for `vm-workloads/debian-12-lan`, plus a
-  disposable stopped-VM drill when validating restore mechanics separately;
+- KubeVirt VM PVC snapshot drill for the generated PVC behind
+  `VMClaim/vm-workloads/debian-12-lan`, plus a disposable stopped-VM drill when
+  validating restore mechanics separately;
 - destructive rebuild tabletop.
 
 For the destructive rebuild tabletop, verify:

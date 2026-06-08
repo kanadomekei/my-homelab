@@ -187,9 +187,9 @@ attached by another running VM. This field changes the generated KubeVirt
 - with `existingRootPVC`, the VM omits `dataVolumeTemplates` and uses
   `persistentVolumeClaim.claimName`.
 
-For a legacy `VMClaim`, first plan an ownership handoff so deleting the legacy
-claim does not delete the current root PVC. The persistent `debian-12-lan`
-handoff uses this mechanism.
+For ownership handoff work, first ensure deleting the old request owner cannot
+delete the current root PVC. The persistent `debian-12-lan` handoff used this
+mechanism before the old API was removed.
 
 Use the dedicated smoke test when changing this behavior:
 

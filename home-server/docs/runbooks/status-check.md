@@ -158,8 +158,6 @@ kubectl get function.pkg.crossplane.io function-go-templating function-auto-read
 kubectl get clusterproviderconfig.kubernetes.m.crossplane.io in-cluster
 kubectl get xrd computeinstances.platform.kanadome.com
 kubectl get composition.apiextensions.crossplane.io standard-computeinstance
-kubectl get xrd vmclaims.platform.kanadome.com
-kubectl get composition.apiextensions.crossplane.io standard-vmclaim
 kubectl api-resources --api-group=pkg.crossplane.io
 kubectl api-resources --api-group=kubernetes.m.crossplane.io
 kubectl api-resources --api-group=platform.kanadome.com
@@ -191,12 +189,9 @@ Expected:
 - `ClusterProviderConfig/in-cluster` exists;
 - `XRD/computeinstances.platform.kanadome.com` is established;
 - `Composition/standard-computeinstance` exists;
-- `XRD/vmclaims.platform.kanadome.com` is established;
-- `Composition/standard-vmclaim` exists;
 - Crossplane package API resources are registered.
 - provider-kubernetes namespaced API resources are registered.
 - `platform.kanadome.com/v1alpha1` exposes `ComputeInstance`.
-- `platform.kanadome.com/v1alpha1` still exposes the legacy `VMClaim`.
 - CloudNativePG PostgreSQL API resources are registered.
 - Kratix platform API resources are registered.
 

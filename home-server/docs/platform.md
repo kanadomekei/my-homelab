@@ -36,6 +36,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 | XRD | `computeinstances.platform.kanadome.com` |
 | Composition | `standard-computeinstance` |
 | GitOps path | `gitops/platform/apis/computeinstance` |
+| Flux Kustomization | `computeinstance-api` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
 The MVP supports standard Debian 12 KubeVirt VMs only:
@@ -130,8 +131,9 @@ MVP limits:
 
 Examples are in `examples/computeinstance`.
 
-`VMClaim` remains as a legacy compatibility API, but persistent VM workloads
-should use `ComputeInstance`.
+The older VM request API has been removed. Persistent VM workloads should use
+`ComputeInstance` only. The shared provider-kubernetes
+`ClusterProviderConfig` is owned by the ComputeInstance API path.
 
 The first UI should create and update only `ComputeInstance` resources. It
 should not expose raw KubeVirt VM YAML. Keep the initial UI form aligned to

@@ -56,7 +56,7 @@ metadata:
     app.kubernetes.io/part-of: standard-vm-catalog
 subjects:
   - kind: ServiceAccount
-    name: provider-kubernetes-vmclaim
+    name: provider-kubernetes-compute
     namespace: crossplane-system
 roleRef:
   apiGroup: rbac.authorization.k8s.io

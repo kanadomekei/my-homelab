@@ -86,6 +86,8 @@ provider-kubernetes, KubeVirt, CDI, Ceph, and Cilium L2 LoadBalancer IPAM.
 Git stores user intent and platform configuration; Crossplane-generated
 `VirtualMachine`, SSH `Service`, and cloud-init `Secret` resources are not
 committed back to Git.
+The older VM request API has been removed, so `ComputeInstance` is the only
+supported VM platform API.
 
 ## Serverless
 

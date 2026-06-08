@@ -15,7 +15,7 @@ Do not commit generated KubeVirt `VirtualMachine`, SSH `Service`, or cloud-init
 
 Flux pruning is enabled for `vm-workloads`. The first persistent VM now uses
 `ComputeInstance` with `storage.existingRootPVC` so its original root PVC is
-retained across the `VMClaim` to `ComputeInstance` ownership handoff.
+retained across the earlier VM request ownership handoff.
 
 The first persistent VM request is:
 

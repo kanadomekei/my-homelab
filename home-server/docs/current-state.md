@@ -95,7 +95,8 @@ Checked on 2026-06-08.
   `sshReady`, and `restartRequired` for future UI/API use.
 - ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for
   Debian VMs.
-- Legacy VMClaim Composition retained for compatibility: `standard-vmclaim`
+- The older VM request API has been removed; VM workloads use
+  `ComputeInstance` only.
 - Persistent VM requests:
   - `vm-workloads/debian-12-lan`
 

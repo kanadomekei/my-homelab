@@ -3,4 +3,5 @@ kind: Kustomization
 
 resources:
   - composition.yaml
+  - providerconfig.yaml
   - xrd.yaml

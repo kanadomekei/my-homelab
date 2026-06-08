@@ -12,8 +12,7 @@ GitOps manifests are organized into three layers:
 
 For VM workloads, Git stores a user-facing VM request and its required input
 public key Secret or `ExternalSecret`. The preferred API name is now
-`ComputeInstance`; the earlier `VMClaim` API remains only as a compatibility
-API during migration. Crossplane generates the KubeVirt `VirtualMachine`, SSH
+`ComputeInstance`. Crossplane generates the KubeVirt `VirtualMachine`, SSH
 `Service`, and cloud-init `Secret`.
 
 ## Reason

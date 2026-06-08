@@ -411,7 +411,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready provider_kubernetes_healthy function_go_templating_healthy function_auto_ready_healthy computeinstance_xrd_established vmclaim_xrd_established cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
+	local crossplane_ready rbac_ready provider_kubernetes_healthy function_go_templating_healthy function_auto_ready_healthy computeinstance_xrd_established cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -464,19 +464,6 @@ check_platform_api() {
 		pass "Composition/standard-computeinstance exists"
 	else
 		fail "Composition/standard-computeinstance is missing"
-	fi
-
-	vmclaim_xrd_established="$(kubectl get xrd vmclaims.platform.kanadome.com -o jsonpath='{.status.conditions[?(@.type=="Established")].status}' 2>/dev/null || true)"
-	if [[ "$vmclaim_xrd_established" == "True" ]]; then
-		pass "VMClaim XRD is Established"
-	else
-		fail "VMClaim XRD Established condition is ${vmclaim_xrd_established:-missing}"
-	fi
-
-	if kubectl get composition.apiextensions.crossplane.io standard-vmclaim >/dev/null 2>&1; then
-		pass "Composition/standard-vmclaim exists"
-	else
-		fail "Composition/standard-vmclaim is missing"
 	fi
 
 	cnpg_ready="$(kubectl -n cnpg-system get deploy cnpg-cloudnative-pg -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
@@ -593,12 +580,6 @@ check_platform_api() {
 		pass "ComputeInstance platform API resource is registered"
 	else
 		fail "ComputeInstance platform API resource is missing"
-	fi
-
-	if kubectl api-resources --api-group=platform.kanadome.com 2>/dev/null | awk '$1 == "vmclaims" {found=1} END {exit !found}'; then
-		pass "VMClaim legacy platform API resource is registered"
-	else
-		fail "VMClaim legacy platform API resource is missing"
 	fi
 
 	if kubectl api-resources --api-group=postgresql.cnpg.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then

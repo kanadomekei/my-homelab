@@ -79,6 +79,31 @@ Expected:
 The production VM LAN range is `192.168.11.240-192.168.11.249`. Keep that
 range excluded from the router DHCP scope before assigning more VM IPs.
 
+## Planned ComputeInstance Restart
+
+Use a planned restart when KubeVirt reports `RestartRequired=True` after VM
+template changes. For `ComputeInstance` workloads, check and restart the
+generated KubeVirt VM, then verify guest SSH separately.
+
+```bash
+kubectl -n vm-workloads get vm debian-12-lan \
+  -o jsonpath='{range .status.conditions[*]}{.type}={.status}{" reason="}{.reason}{"\n"}{end}'
+
+virtctl -n vm-workloads restart debian-12-lan
+kubectl -n vm-workloads wait vmi/debian-12-lan \
+  --for=condition=Ready \
+  --timeout=10m
+
+VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
+ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}" 'hostname; ip addr show enp1s0'
+```
+
+Expected:
+
+- `RestartRequired=True` disappears from the generated `VirtualMachine`;
+- `VirtualMachineInstance/debian-12-lan` becomes `Running` and `Ready`;
+- SSH works through the Cilium LoadBalancer IP.
+
 ## Disposable ComputeInstance Smoke Test
 
 Use the ComputeInstance smoke test when changing the ComputeInstance API, Crossplane
@@ -108,6 +133,24 @@ delete-on-instance-deletion. Do not rely on disposable ComputeInstances to
 retain generated root disks. Use `existingRootPVC` only for explicitly
 pre-existing PVCs; add a separate retain policy before supporting retained
 generated VM disks.
+
+## ComputeInstance Disk Lifecycle Policy
+
+The current API deliberately has two disk lifecycle modes:
+
+- `spec.storage.root`: Crossplane creates a new root disk from the catalog.
+  This is disposable and is deleted when the `ComputeInstance` is deleted.
+- `spec.storage.existingRootPVC`: Crossplane attaches an existing root PVC.
+  The PVC is external to the `ComputeInstance` and is retained when the
+  `ComputeInstance` is deleted.
+
+Use `storage.root` for throwaway smoke tests and new disposable VMs. Use
+`existingRootPVC` only for migrations, recovery, or VMs whose root disk must be
+kept across API ownership changes. Do not rely on retained generated root disks
+until the API adds an explicit `deletionPolicy` or `retainRootPVC` field.
+
+Before any destructive VM change, take a stopped-VM snapshot or confirm that the
+root PVC is intentionally disposable.
 
 ## Existing Root PVC ComputeInstance
 
@@ -152,6 +195,55 @@ Expected:
 - deleting the `ComputeInstance` deletes generated VM resources but retains the
   existing root PVC;
 - the script then deletes the temporary `DataVolume` and PVC.
+
+## Existing Root PVC Guest Network Recovery
+
+`cloudInitNoCloud.networkData` and the ComputeInstance cloud-init `bootcmd`
+configure `enp1s0` with DHCP for newly initialized Debian disks. A migrated
+root disk may not reapply cloud-init network data because NoCloud keeps a
+stable instance id on disk. In that case the generated VM can be Ready while
+the guest NIC is down and SSH times out.
+
+If that happens, stop the `ComputeInstance`, repair the disk offline with
+`virtctl guestfs`, then start it again:
+
+```bash
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Stopped"}}'
+kubectl -n vm-workloads wait vmi/debian-12-lan --for=delete --timeout=10m
+
+virtctl guestfs debian-12-lan-root -n vm-workloads --root --vm debian-12-lan
+```
+
+Inside the guestfs shell:
+
+```bash
+virt-customize -a /disk/disk.img \
+  --run-command 'mkdir -p /etc/systemd/network' \
+  --write '/etc/systemd/network/10-enp1s0.network:[Match]
+Name=enp1s0
+
+[Network]
+DHCP=yes
+'
+exit
+```
+
+Start and verify:
+
+```bash
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Running"}}'
+kubectl -n vm-workloads wait vmi/debian-12-lan \
+  --for=condition=Ready \
+  --timeout=10m
+
+VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
+ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}" \
+  'hostname; ip addr show enp1s0; cat /etc/systemd/network/10-enp1s0.network'
+```
 
 ## Disposable Standard Debian VM
 

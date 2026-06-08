@@ -91,6 +91,12 @@ snapshots while the guest is running. Stop the generated
 `VirtualMachine/vm-workloads/debian-12-lan` before taking manual CSI snapshot
 backups of its PVC namespace.
 
+For `ComputeInstance`-managed VMs, prefer stopping the `ComputeInstance` through
+`spec.power: Stopped` before the backup so Crossplane and the generated
+KubeVirt VM agree on the desired state. Restore drills should restore into a
+separate namespace and keep the restored VM stopped until the PVCs have been
+inspected.
+
 For VM-specific guidance, see `virtualization.md` and
 `runbooks/velero-restore-drill.md`.
 

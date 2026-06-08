@@ -104,8 +104,10 @@ Flux. The SSH public key Secret must be in the same namespace as the
 `ComputeInstance`.
 
 For new VMs, `storage.root` creates a fresh root disk from the catalog
-`DataSource`. For migrations or recovery, `storage.existingRootPVC` can attach
-an existing same-namespace bootable PVC instead:
+`DataSource`. That generated root disk is disposable today: deleting the
+`ComputeInstance` deletes the generated VM resources, `DataVolume`, and root
+PVC. For migrations or recovery, `storage.existingRootPVC` can attach an
+existing same-namespace bootable PVC instead:
 
 ```yaml
 spec:
@@ -115,7 +117,10 @@ spec:
 
 When `existingRootPVC` is set, the generated KubeVirt `VirtualMachine` does not
 include `dataVolumeTemplates`; its `rootdisk` volume references the existing PVC
-with `persistentVolumeClaim.claimName`.
+with `persistentVolumeClaim.claimName`. That existing PVC is external to the
+`ComputeInstance` lifecycle and is retained when the `ComputeInstance` is
+deleted. Add an explicit root disk retention field before offering retained
+generated root disks.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian
@@ -130,6 +135,12 @@ The `ComputeInstance` path avoids hand-managing those lower-level manifests for
 normal workloads. The persistent `debian-12-lan` VM uses
 `ComputeInstance.spec.storage.existingRootPVC` to retain the original root PVC
 from the earlier `VMClaim` migration.
+
+`ComputeInstance` now supplies explicit NoCloud network data for `enp1s0` DHCP
+and writes the same systemd-networkd config from cloud-init `bootcmd`. This is
+for new Debian disks. Existing migrated disks may have a cached NoCloud
+instance id and may not reapply cloud-init network data; repair those offline
+with `virtctl guestfs` as documented in `runbooks/virtualization.md`.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk

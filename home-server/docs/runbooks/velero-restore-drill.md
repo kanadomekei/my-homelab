@@ -405,13 +405,26 @@ Evidence from the last drill:
 
 ### Existing VM Drill
 
+For a `ComputeInstance`-managed VM, stop the `ComputeInstance` rather than only
+running `virtctl stop` against the generated VM. This keeps Crossplane desired
+state and KubeVirt state aligned while the snapshot is taken.
+
+If the maintenance window may exceed the Flux reconciliation interval, either
+make the temporary `spec.power: Stopped` change through Git or suspend the
+`vm-workloads` Kustomization for the window and resume it after the production
+VM is running again.
+
 ```bash
-VM_NS="<vm-namespace>"
-VM_NAME="<vm-name>"
+VM_NS="vm-workloads"
+CI_NAME="debian-12-lan"
+VM_NAME="${CI_NAME}"
 BACKUP_NAME="manual-vm-snapshot-$(date +%Y%m%d%H%M%S)"
 RESTORE_NAME="${BACKUP_NAME}-restore"
+RESTORE_NS="${VM_NS}-restore-drill"
 
-virtctl -n "$VM_NS" stop "$VM_NAME"
+kubectl -n "$VM_NS" patch computeinstance "$CI_NAME" \
+  --type=merge \
+  -p '{"spec":{"power":"Stopped"}}'
 kubectl -n "$VM_NS" wait "vmi/${VM_NAME}" --for=delete --timeout=5m
 
 cat <<EOF | kubectl apply -f -
@@ -433,6 +446,13 @@ kubectl -n velero wait backup/${BACKUP_NAME} \
   --for=jsonpath='{.status.phase}'=Completed \
   --timeout=20m
 
+kubectl -n "$VM_NS" patch computeinstance "$CI_NAME" \
+  --type=merge \
+  -p '{"spec":{"power":"Running"}}'
+kubectl -n "$VM_NS" wait "vmi/${VM_NAME}" \
+  --for=condition=Ready \
+  --timeout=10m
+
 cat <<EOF | kubectl apply -f -
 apiVersion: velero.io/v1
 kind: Restore
@@ -444,7 +464,7 @@ spec:
   includedNamespaces:
     - ${VM_NS}
   namespaceMapping:
-    ${VM_NS}: ${VM_NS}-restore-drill
+    ${VM_NS}: ${RESTORE_NS}
   restorePVs: true
 EOF
 
@@ -452,13 +472,17 @@ kubectl -n velero wait restore/${RESTORE_NAME} \
   --for=jsonpath='{.status.phase}'=Completed \
   --timeout=20m
 
-kubectl -n "${VM_NS}-restore-drill" get vm,vmi,pvc,pods
+kubectl -n "${RESTORE_NS}" get computeinstance,vm,vmi,pvc,pods
 ```
+
+The restored namespace is for inspection only. Do not expose the restored VM on
+the production LAN unless you first remove or change generated LoadBalancer
+Services and confirm that no duplicate IP can be advertised.
 
 Clean up the restore namespace after inspection:
 
 ```bash
-kubectl delete namespace "${VM_NS}-restore-drill" --wait=true
+kubectl delete namespace "${RESTORE_NS}" --wait=true
 ```
 
 ### Disposable Test VM Drill

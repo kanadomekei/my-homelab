@@ -88,6 +88,10 @@ Checked on 2026-06-08.
 - ComputeInstance storage supports new root PVC creation from the Debian 12
   catalog or controlled attachment of an existing same-namespace root PVC
   through `spec.storage.existingRootPVC`
+- Generated ComputeInstance root disks are disposable today; retained root
+  disks should use `existingRootPVC` until an explicit retention policy is added.
+- ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for
+  Debian VMs.
 - Legacy VMClaim Composition retained for compatibility: `standard-vmclaim`
 - Persistent VM requests:
   - `vm-workloads/debian-12-lan`

@@ -30,6 +30,6 @@ harder.
   back to Git.
 - Examples may contain direct KubeVirt YAML, but live persistent VM workloads
   should use `VMClaim`.
-- `vm-workloads` pruning is temporarily disabled during the first direct VM to
-  VMClaim migration. Re-enable it after Crossplane-generated resources are
-  healthy.
+- `vm-workloads` pruning was temporarily disabled during the first direct VM to
+  VMClaim migration, then re-enabled after Crossplane-generated resources were
+  verified healthy.

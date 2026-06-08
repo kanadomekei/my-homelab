@@ -247,9 +247,8 @@ Git
 
 ## Next Candidates
 
-- Stabilize the first GitOps-managed persistent `VMClaim`,
-  `vm-workloads/debian-12-lan`, and then re-enable pruning on the
-  `vm-workloads` Flux Kustomization after generated resources are healthy.
+- Keep the first GitOps-managed persistent `VMClaim`,
+  `vm-workloads/debian-12-lan`, stable under normal Flux pruning.
 - Add a Kratix Promise or UI workflow that creates a `VMClaim`.
 - Add a PostgreSQL Composition backed by CloudNativePG once the backup model is
   settled for application databases.

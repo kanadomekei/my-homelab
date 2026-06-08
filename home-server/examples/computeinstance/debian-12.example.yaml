@@ -1,7 +1,7 @@
 apiVersion: platform.kanadome.com/v1alpha1
-kind: VMClaim
+kind: ComputeInstance
 metadata:
-  name: debian-12-vmclaim-demo
+  name: debian-12-computeinstance-demo
   namespace: vm-workloads
 spec:
   image: debian-12

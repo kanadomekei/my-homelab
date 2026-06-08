@@ -5,6 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
+    - name: computeinstance-api
     - name: vmclaim-api
   interval: 30m
   path: ./home-server/gitops/workloads/vm

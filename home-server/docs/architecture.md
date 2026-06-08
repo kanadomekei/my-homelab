@@ -30,10 +30,10 @@ Rook/Ceph, Vault, External Secrets Operator, cert-manager, Velero,
 observability, Knative, KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
 
 `platform` contains the self-service and PaaS layer: Crossplane, Crossplane
-packages, VMClaim API, VM catalogs, CloudNativePG, vCluster Platform,
+packages, ComputeInstance API, VM catalogs, CloudNativePG, vCluster Platform,
 Crossview, and Kratix.
 
-`workloads` contains the actual things used on the platform: VMClaims,
+`workloads` contains the actual things used on the platform: ComputeInstances,
 PostgreSQL clusters, apps, and development vClusters.
 
 See `architecture/gitops-layout.md` for the ownership rules.
@@ -81,8 +81,9 @@ resources. It should define higher-level APIs for resources such as databases,
 VM requests, and application environments, while Flux remains the GitOps
 source-of-truth reconciler.
 
-The first concrete API is `VMClaim`, backed by Crossplane,
+The first concrete API is `ComputeInstance`, backed by Crossplane,
 provider-kubernetes, KubeVirt, CDI, Ceph, and Cilium L2 LoadBalancer IPAM.
+`VMClaim` remains temporarily for the existing persistent VM during migration.
 Git stores user intent and platform configuration; Crossplane-generated
 `VirtualMachine`, SSH `Service`, and cloud-init `Secret` resources are not
 committed back to Git.

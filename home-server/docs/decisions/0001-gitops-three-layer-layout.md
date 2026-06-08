@@ -10,9 +10,11 @@ GitOps manifests are organized into three layers:
 - `platform`: self-service APIs, catalogs, platform operators, and platform UIs;
 - `workloads`: actual VM, database, app, and virtual cluster requests.
 
-For VM workloads, Git stores `VMClaim` and its required input public key
-Secret or `ExternalSecret`. Crossplane generates the KubeVirt
-`VirtualMachine`, SSH `Service`, and cloud-init `Secret`.
+For VM workloads, Git stores a user-facing VM request and its required input
+public key Secret or `ExternalSecret`. The preferred API name is now
+`ComputeInstance`; the earlier `VMClaim` API remains only as a compatibility
+API during migration. Crossplane generates the KubeVirt `VirtualMachine`, SSH
+`Service`, and cloud-init `Secret`.
 
 ## Reason
 
@@ -28,8 +30,8 @@ harder.
 
 - Operators inspect generated resources in the cluster, but do not commit them
   back to Git.
-- Examples may contain direct KubeVirt YAML, but live persistent VM workloads
-  should use `VMClaim`.
+- Examples may contain direct KubeVirt YAML, but new user-facing VM workloads
+  should use `ComputeInstance`.
 - `vm-workloads` pruning was temporarily disabled during the first direct VM to
-  VMClaim migration, then re-enabled after Crossplane-generated resources were
-  verified healthy.
+  VM request migration, then re-enabled after Crossplane-generated resources
+  were verified healthy.

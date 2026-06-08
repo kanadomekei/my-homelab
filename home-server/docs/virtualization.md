@@ -13,8 +13,8 @@ operations, and vendored manifest updates.
 | KubeVirt Manager | `v1.5.4` bundled manifest | Flux Kustomization |
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
 | Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
-| VMClaim API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
-| VM Workloads | `VMClaim/vm-workloads/debian-12-lan` | Flux Kustomization |
+| ComputeInstance API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
+| VM Workloads | `VMClaim/vm-workloads/debian-12-lan` during migration | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
 
@@ -48,13 +48,14 @@ The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
 New VMs should clone from that `DataSource` instead of importing the public HTTP
 image repeatedly.
 
-The first GitOps-managed standard VM workload is tracked as a `VMClaim` in:
+The current GitOps-managed standard VM workload is still tracked as a
+transitional `VMClaim` in:
 
 ```text
 ../gitops/workloads/vm
 ```
 
-Git stores the `VMClaim` and the input public SSH key Secret. Crossplane
+Git stores the user-facing VM request and the input public SSH key Secret. Crossplane
 generates the concrete KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 `Service`. Generated resources should not be committed back to Git.
 
@@ -69,17 +70,17 @@ The disposable standard VM examples remain in:
 ../examples/standard-vm
 ```
 
-The Crossplane VMClaim API is tracked in:
+The Crossplane ComputeInstance API is tracked in:
 
 ```text
-../gitops/platform/apis/vmclaim
+../gitops/platform/apis/computeinstance
 ```
 
 It exposes the first self-service VM abstraction:
 
 ```yaml
 apiVersion: platform.kanadome.com/v1alpha1
-kind: VMClaim
+kind: ComputeInstance
 spec:
   image: debian-12
   size: small
@@ -96,10 +97,11 @@ spec:
   power: Running
 ```
 
-`VMClaim` currently supports only standard Debian 12 VMs from the catalog. It
+`ComputeInstance` currently supports only standard Debian 12 VMs from the catalog. It
 creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 `LoadBalancer` Service. Those generated resources are owned by Crossplane, not
-Flux. The SSH public key Secret must be in the same namespace as the `VMClaim`.
+Flux. The SSH public key Secret must be in the same namespace as the
+`ComputeInstance`.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian
@@ -110,8 +112,9 @@ before CDI will allow the clone.
 Direct KubeVirt VM manifests should set a unique, stable MAC address on the primary
 interface. During validation, a Debian VM that received a different generated
 MAC after stop/start left the guest NIC down and SSH did not return.
-The `VMClaim` path avoids hand-managing those lower-level manifests for normal
-workloads.
+The `ComputeInstance` path avoids hand-managing those lower-level manifests for
+normal workloads. The existing persistent `debian-12-lan` VM remains on
+`VMClaim` until a no-data-loss migration to `ComputeInstance` is planned.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk

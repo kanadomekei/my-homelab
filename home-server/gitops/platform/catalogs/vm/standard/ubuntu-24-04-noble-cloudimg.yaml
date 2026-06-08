@@ -1,0 +1,54 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: ubuntu-24-04-noble-cloudimg-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: ubuntu-24-04-noble-cloudimg-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+    os.template.kubevirt.io/ubuntu24.04: "true"
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    vm.catalog.kanadome.com/os: ubuntu
+    vm.catalog.kanadome.com/os-version: "24.04"
+    vm.catalog.kanadome.com/source-url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+    vm.catalog.kanadome.com/source-sha256: 53fdde898feed8b027d94baa9cfe8229867f330a1d9c49dc7d84465ee7f229f7
+spec:
+  source:
+    http:
+      url: https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+  storage:
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 10Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: ubuntu-24-04-noble-cloudimg-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: ubuntu-24-04-noble-cloudimg-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    pvc:
+      name: ubuntu-24-04-noble-cloudimg-amd64
+      namespace: vm-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: VolumeCloneSource
+metadata:
+  name: ubuntu-24-04-noble-cloudimg-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: ubuntu-24-04-noble-cloudimg-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    kind: PersistentVolumeClaim
+    name: ubuntu-24-04-noble-cloudimg-amd64

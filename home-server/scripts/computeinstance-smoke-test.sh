@@ -15,6 +15,9 @@ VM_TIMEOUT="${COMPUTEINSTANCE_SMOKE_VM_TIMEOUT:-15m}"
 DELETE_TIMEOUT_SECONDS="${COMPUTEINSTANCE_SMOKE_DELETE_TIMEOUT_SECONDS:-600}"
 SSH_TIMEOUT_SECONDS="${COMPUTEINSTANCE_SMOKE_SSH_TIMEOUT_SECONDS:-600}"
 KEEP_ON_FAILURE="${COMPUTEINSTANCE_SMOKE_KEEP_ON_FAILURE:-false}"
+BACKUP_ENABLED="${COMPUTEINSTANCE_SMOKE_BACKUP_ENABLED:-false}"
+BACKUP_SCHEDULE="${COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE:-manual}"
+BACKUP_RETENTION="${COMPUTEINSTANCE_SMOKE_BACKUP_RETENTION:-168h}"
 
 tmpdir=""
 created_resources="false"
@@ -38,6 +41,15 @@ require_command() {
 	if ! command -v "$1" >/dev/null 2>&1; then
 		fail "$1 is required"
 	fi
+}
+
+image_datasource() {
+	case "$1" in
+	debian-12) printf 'debian-12-genericcloud-amd64' ;;
+	ubuntu-24.04) printf 'ubuntu-24-04-noble-cloudimg-amd64' ;;
+	fedora-44) printf 'fedora-44-cloud-base-amd64' ;;
+	*) fail "unsupported COMPUTEINSTANCE_SMOKE_IMAGE: $1" ;;
+	esac
 }
 
 cleanup_on_failure() {
@@ -155,12 +167,24 @@ fi
 if [[ "$DELETION_POLICY" != "Delete" && "$DELETION_POLICY" != "Retain" ]]; then
 	fail "COMPUTEINSTANCE_SMOKE_DELETION_POLICY must be Delete or Retain"
 fi
+if [[ "$BACKUP_ENABLED" != "true" && "$BACKUP_ENABLED" != "false" ]]; then
+	fail "COMPUTEINSTANCE_SMOKE_BACKUP_ENABLED must be true or false"
+fi
+case "$BACKUP_SCHEDULE" in
+manual | daily | weekly | monthly) ;;
+*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE must be manual, daily, weekly, or monthly" ;;
+esac
+case "$BACKUP_RETENTION" in
+24h | 168h | 672h | 2160h) ;;
+*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_RETENTION must be 24h, 168h, 672h, or 2160h" ;;
+esac
+IMAGE_DATASOURCE="$(image_datasource "$IMAGE")"
 
 section "Preflight"
 kubectl get namespace "$NAMESPACE" >/dev/null
 kubectl get xrd computeinstances.platform.kanadome.com >/dev/null
 kubectl get composition standard-computeinstance >/dev/null
-kubectl -n vm-images get datasource debian-12-genericcloud-amd64 >/dev/null
+kubectl -n vm-images get "datasource/${IMAGE_DATASOURCE}" >/dev/null
 
 ensure_absent "computeinstance/$VM_NAME"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit"
@@ -211,6 +235,10 @@ spec:
       enabled: true
       ipMode: Auto
   power: Running
+  backup:
+    enabled: ${BACKUP_ENABLED}
+    schedule: ${BACKUP_SCHEDULE}
+    retention: ${BACKUP_RETENTION}
 EOF
 created_resources="true"
 
@@ -243,13 +271,19 @@ status_disk_policy="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o 
 status_vm_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.vmReady}')"
 status_ssh_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.sshReady}')"
 status_restart_required="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.restartRequired}')"
+status_backup_enabled="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.backupEnabled}')"
+status_backup_schedule="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.backupSchedule}')"
+status_backup_retention="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.backupRetention}')"
 
 [[ "$status_root_pvc" == "${VM_NAME}-root" ]] || fail "status.rootPVC is ${status_root_pvc:-missing}"
 [[ "$status_disk_policy" == "$DELETION_POLICY" ]] || fail "status.diskDeletionPolicy is ${status_disk_policy:-missing}, expected $DELETION_POLICY"
 [[ "$status_vm_ready" == "true" ]] || fail "status.vmReady is ${status_vm_ready:-missing}"
 [[ "$status_ssh_ready" == "true" ]] || fail "status.sshReady is ${status_ssh_ready:-missing}"
 [[ "$status_restart_required" == "false" ]] || fail "status.restartRequired is ${status_restart_required:-missing}"
-pass "ComputeInstance status exposes rootPVC, diskDeletionPolicy, vmReady, sshReady, and restartRequired"
+[[ "$status_backup_enabled" == "$BACKUP_ENABLED" ]] || fail "status.backupEnabled is ${status_backup_enabled:-missing}, expected $BACKUP_ENABLED"
+[[ "$status_backup_schedule" == "$BACKUP_SCHEDULE" ]] || fail "status.backupSchedule is ${status_backup_schedule:-missing}, expected $BACKUP_SCHEDULE"
+[[ "$status_backup_retention" == "$BACKUP_RETENTION" ]] || fail "status.backupRetention is ${status_backup_retention:-missing}, expected $BACKUP_RETENTION"
+pass "ComputeInstance status exposes lifecycle, storage, and backup fields"
 
 section "Wait for VM runtime"
 wait_for_resource "vmi/$VM_NAME" 180

@@ -104,6 +104,186 @@ Expected:
 - `VirtualMachineInstance/debian-12-lan` becomes `Running` and `Ready`;
 - SSH works through the Cilium LoadBalancer IP.
 
+## ComputeInstance Power And Resize
+
+Use `spec.power` as the declarative power control:
+
+```bash
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Stopped"}}'
+kubectl -n vm-workloads wait vmi/debian-12-lan --for=delete --timeout=10m
+
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Running"}}'
+kubectl -n vm-workloads wait vmi/debian-12-lan --for=condition=Ready --timeout=10m
+```
+
+For size changes, prefer a stopped resize:
+
+1. Confirm a recent stopped-VM backup exists, or run the backup procedure below.
+2. Patch `spec.power: Stopped` and wait for the VMI to disappear.
+3. Patch `spec.size`.
+4. Patch `spec.power: Running`.
+5. Wait for `vmi/<name>` to be `Ready`.
+6. Confirm `status.restartRequired=false` and SSH login.
+
+Do not resize the persistent VM during unrelated platform changes. If
+`restartRequired=true` appears after a size or VM template change, plan a
+maintenance window and run the planned restart procedure above.
+
+## ComputeInstance Backup Policy
+
+`ComputeInstance.spec.backup` is the VM-level policy record:
+
+```yaml
+spec:
+  backup:
+    enabled: true
+    schedule: weekly
+    retention: 672h
+```
+
+The current implementation surfaces those values in status and applies backup
+labels to generated resources:
+
+```text
+platform.kanadome.com/computeinstance=<name>
+platform.kanadome.com/backup-enabled=true
+platform.kanadome.com/backup-schedule=weekly
+```
+
+Velero `Schedule` resources are not generated automatically yet. Operators
+should use the policy as an approval and selection input when creating manual
+Velero CSI snapshot backups.
+
+## ComputeInstance Stopped-VM Backup
+
+For a consistent VM root disk backup, stop the VM before taking a CSI snapshot.
+Use this for persistent VMs before destructive changes, resize, disk handoff,
+or restore drills.
+
+Preferred helper:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_BACKUP_NAME=debian-12-lan \
+  COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true \
+  home-server/scripts/computeinstance-backup.sh
+```
+
+`COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true` is only for operator-forced manual
+backups. For routine use, set `spec.backup.enabled: true` on the
+`ComputeInstance` first.
+
+```bash
+NAME=debian-12-lan
+NS=vm-workloads
+TTL="$(kubectl -n "$NS" get computeinstance "$NAME" -o jsonpath='{.status.backupRetention}')"
+BACKUP="manual-computeinstance-${NAME}-$(date +%Y%m%d%H%M%S)"
+
+kubectl -n "$NS" patch computeinstance "$NAME" \
+  --type=merge \
+  -p '{"spec":{"power":"Stopped"}}'
+kubectl -n "$NS" wait "vmi/${NAME}" --for=delete --timeout=10m
+
+kubectl apply -f - <<EOF
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: ${BACKUP}
+  namespace: velero
+spec:
+  storageLocation: r2
+  ttl: ${TTL:-168h}
+  includedNamespaces:
+    - ${NS}
+  labelSelector:
+    matchLabels:
+      platform.kanadome.com/computeinstance: ${NAME}
+  snapshotVolumes: true
+  defaultVolumesToFsBackup: false
+EOF
+
+kubectl -n velero wait "backup/${BACKUP}" \
+  --for=jsonpath='{.status.phase}'=Completed \
+  --timeout=30m
+
+kubectl -n "$NS" patch computeinstance "$NAME" \
+  --type=merge \
+  -p '{"spec":{"power":"Running"}}'
+kubectl -n "$NS" wait "vmi/${NAME}" --for=condition=Ready --timeout=10m
+```
+
+Expected:
+
+- the generated VM is stopped before the backup starts;
+- Velero reports `Phase: Completed`;
+- CSI snapshot count is at least the root PVC;
+- the VM starts again and SSH works.
+
+## ComputeInstance Restore Drill
+
+Do not restore directly over `vm-workloads` for drills. Restore into a
+disposable namespace and inspect the restored objects and PVC first.
+
+Preferred helper:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_RESTORE_BACKUP_NAME=manual-computeinstance-debian-12-lan-YYYYMMDDHHMMSS \
+  COMPUTEINSTANCE_RESTORE_NAME=debian-12-lan \
+  home-server/scripts/computeinstance-restore-drill.sh
+```
+
+```bash
+BACKUP=manual-computeinstance-debian-12-lan-YYYYMMDDHHMMSS
+RESTORE="${BACKUP}-restore"
+
+kubectl apply -f - <<EOF
+apiVersion: velero.io/v1
+kind: Restore
+metadata:
+  name: ${RESTORE}
+  namespace: velero
+spec:
+  backupName: ${BACKUP}
+  includedNamespaces:
+    - vm-workloads
+  namespaceMapping:
+    vm-workloads: vm-workloads-restore
+  restorePVs: true
+EOF
+
+kubectl -n velero wait "restore/${RESTORE}" \
+  --for=jsonpath='{.status.phase}'=Completed \
+  --timeout=30m
+kubectl -n vm-workloads-restore get vm,pvc,secret,svc
+```
+
+After validation, delete the restore namespace. A production restore should be
+a separate change plan: stop the source VM, confirm the selected backup,
+restore the PVC under a new name, then create or patch a `ComputeInstance` with
+`storage.existingRootPVC`.
+
+## NixOS Image Path
+
+NixOS is not in the standard image enum yet. The official NixOS channel does
+not provide a stable generic cloud qcow2 URL equivalent to Ubuntu/Fedora for
+direct CDI HTTP import. Treat NixOS as a generated-image workflow:
+
+1. Define a NixOS configuration or flake for the VM.
+2. Build a qcow2 with `nixos-generators` or an equivalent Nix build.
+3. Upload/import the qcow2 into `vm-images` as a catalog `DataVolume`.
+4. Expose it as a CDI `DataSource`.
+5. Add the `ComputeInstance.spec.image` enum value and Composition mapping.
+6. Run `computeinstance-smoke-test.sh` with that image.
+
+Do not add `nixos-*` to `ComputeInstance.spec.image` until the catalog
+DataSource exists and cloud-init or an equivalent SSH/DHCP initialization path
+has passed validation.
+
 ## Disposable ComputeInstance Smoke Test
 
 Use the ComputeInstance smoke test when changing the ComputeInstance API, Crossplane
@@ -118,6 +298,14 @@ nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=debian-12-retain-test \
   COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Retain \
   home-server/scripts/computeinstance-smoke-test.sh
+nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=ubuntu-24-04-test \
+  COMPUTEINSTANCE_SMOKE_IMAGE=ubuntu-24.04 \
+  home-server/scripts/computeinstance-smoke-test.sh
+nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=fedora-44-test \
+  COMPUTEINSTANCE_SMOKE_IMAGE=fedora-44 \
+  home-server/scripts/computeinstance-smoke-test.sh
 ```
 
 Expected:
@@ -130,7 +318,7 @@ Expected:
 - `Service/debian-12-test-ssh` receives an IP from `192.168.11.240-249`;
 - SSH succeeds through the LoadBalancer IP;
 - status exposes `rootPVC`, `diskDeletionPolicy`, `vmReady`, `sshReady`, and
-  `restartRequired`;
+  `restartRequired`, plus backup status fields;
 - deleting the `ComputeInstance` deletes the generated VM, Service, cloud-init
   Secret, and Crossplane Objects;
 - `deletionPolicy: Delete` deletes the generated `DataVolume` and root PVC;

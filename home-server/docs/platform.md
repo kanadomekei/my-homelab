@@ -39,7 +39,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 | Flux Kustomization | `computeinstance-api` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
-The MVP supports standard Debian 12 KubeVirt VMs only:
+The MVP supports standard KubeVirt VMs from the VM catalog:
 
 ```yaml
 apiVersion: platform.kanadome.com/v1alpha1
@@ -62,6 +62,10 @@ spec:
       enabled: true
       ipMode: Auto
   power: Running
+  backup:
+    enabled: false
+    schedule: manual
+    retention: 168h
 ```
 
 The Composition creates:
@@ -79,8 +83,16 @@ instead of KubeVirt `accessCredentials.noCloud` for the MVP because validation
 showed that explicit cloud-init rendering works reliably for a custom username
 on the Debian 12 genericcloud image.
 
+Supported catalog images:
+
+| Image | Catalog DataSource |
+| --- | --- |
+| `debian-12` | `vm-images/debian-12-genericcloud-amd64` |
+| `ubuntu-24.04` | `vm-images/ubuntu-24-04-noble-cloudimg-amd64` |
+| `fedora-44` | `vm-images/fedora-44-cloud-base-amd64` |
+
 For normal new VMs, omit `storage.existingRootPVC` and set `storage.root`.
-Crossplane then creates a new CDI `DataVolume` and root PVC from the Debian 12
+Crossplane then creates a new CDI `DataVolume` and root PVC from the selected
 catalog image. Set `storage.deletionPolicy` explicitly:
 
 | Policy | Meaning |
@@ -104,6 +116,18 @@ root `DataVolume`. It attaches the named PVC through KubeVirt
 `Retain`. The referenced PVC must already exist, be a bootable VM disk, and be
 safe to attach to the new VM.
 
+`spec.backup` records the ComputeInstance backup policy:
+
+| Field | Meaning |
+| --- | --- |
+| `enabled` | Marks the VM for ComputeInstance-level backup operations. |
+| `schedule` | Logical cadence: `manual`, `daily`, `weekly`, or `monthly`. |
+| `retention` | Velero TTL to use for on-demand backups: `24h`, `168h`, `672h`, or `2160h`. |
+
+The MVP does not create Velero `Schedule` resources automatically. The policy
+is surfaced in status and labels so runbooks or future automation can select
+the VM resources and create Velero CSI snapshot backups consistently.
+
 `ComputeInstance.status` is the UI/API read model for the MVP:
 
 | Field | Meaning |
@@ -116,16 +140,20 @@ safe to attach to the new VM.
 | `restartRequired` | KubeVirt reports that a non-live-updatable VM template field changed and a planned restart is needed. |
 | `lanIP` | Cilium L2 LoadBalancer IP for SSH when LAN access is enabled. |
 | `sshCommand` | Convenience SSH command when `lanIP` is assigned. |
+| `backupEnabled` | Effective `spec.backup.enabled`. |
+| `backupSchedule` | Effective `spec.backup.schedule`. |
+| `backupRetention` | Effective `spec.backup.retention`. |
 
 MVP limits:
 
-- `image`: `debian-12` only;
+- `image`: `debian-12`, `ubuntu-24.04`, or `fedora-44`;
 - `size`: `small`, `medium`, or `large`;
 - new root disk: `16Gi-100Gi` on `ceph-block`, or an existing same-namespace
   root PVC through `storage.existingRootPVC`;
 - root disk deletion policy: `Delete` or `Retain` for generated root disks;
 - LAN IP: auto-assigned from the Cilium `vm-lan` pool;
 - SSH key: `SecretRef` only, no inline public keys;
+- backup policy is metadata and runbook driven, not an automatic scheduler yet;
 - no arbitrary cloud-init passthrough;
 - no NixOS, Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
 
@@ -140,7 +168,7 @@ should not expose raw KubeVirt VM YAML. Keep the initial UI form aligned to
 these stable inputs: `metadata.name`, namespace, `image`, `size`,
 `storage.root` or `storage.existingRootPVC`, `storage.deletionPolicy`,
 `access.ssh.username`, `access.ssh.publicKeySecretRef.name`,
-`access.lan.enabled`, and `power`.
+`access.lan.enabled`, `power`, and `backup`.
 
 ## Crossview
 

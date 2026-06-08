@@ -24,6 +24,10 @@ spec:
             {{- $name := $xr.metadata.name -}}
             {{- $namespace := $xr.metadata.namespace -}}
             {{- $spec := $xr.spec -}}
+            {{- $image := dig "image" "debian-12" $spec -}}
+            {{- $imageDataSource := "debian-12-genericcloud-amd64" -}}
+            {{- if eq $image "ubuntu-24.04" -}}{{- $imageDataSource = "ubuntu-24-04-noble-cloudimg-amd64" -}}{{- end -}}
+            {{- if eq $image "fedora-44" -}}{{- $imageDataSource = "fedora-44-cloud-base-amd64" -}}{{- end -}}
             {{- $size := dig "size" "small" $spec -}}
             {{- $instancetype := "vm-standard-small" -}}
             {{- if eq $size "medium" -}}{{- $instancetype = "vm-standard-medium" -}}{{- end -}}
@@ -35,6 +39,10 @@ spec:
             {{- $power := dig "power" "Running" $spec -}}
             {{- $runStrategy := "Always" -}}
             {{- if eq $power "Stopped" -}}{{- $runStrategy = "Halted" -}}{{- end -}}
+            {{- $backup := dig "backup" (dict) $spec -}}
+            {{- $backupEnabled := dig "enabled" false $backup -}}
+            {{- $backupSchedule := dig "schedule" "manual" $backup -}}
+            {{- $backupRetention := dig "retention" "168h" $backup -}}
             {{- $access := $spec.access -}}
             {{- $ssh := $access.ssh -}}
             {{- $sshKeySecretName := $ssh.publicKeySecretRef.name -}}
@@ -108,6 +116,9 @@ spec:
               vmReady: false
               sshReady: false
               restartRequired: false
+              backupEnabled: {{ $backupEnabled }}
+              backupSchedule: {{ $backupSchedule | quote }}
+              backupRetention: {{ $backupRetention | quote }}
               {{- if $lanEnabled }}
               sshServiceName: {{ $sshService | quote }}
               {{- end }}
@@ -135,6 +146,8 @@ spec:
                       app.kubernetes.io/name: {{ $name }}
                       app.kubernetes.io/part-of: computeinstance-api
                       platform.kanadome.com/computeinstance: {{ $name }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                      platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
                   type: Opaque
                   stringData:
                     userdata: |
@@ -188,10 +201,12 @@ spec:
                       app.kubernetes.io/name: {{ $name }}
                       app.kubernetes.io/part-of: computeinstance-api
                       platform.kanadome.com/computeinstance: {{ $name }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                      platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
                   spec:
                     sourceRef:
                       kind: DataSource
-                      name: debian-12-genericcloud-amd64
+                      name: {{ $imageDataSource }}
                       namespace: vm-images
                     storage:
                       storageClassName: ceph-block
@@ -244,6 +259,8 @@ spec:
                       app.kubernetes.io/name: {{ $name }}
                       app.kubernetes.io/part-of: computeinstance-api
                       platform.kanadome.com/computeinstance: {{ $name }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                      platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
                   spec:
                     runStrategy: {{ $runStrategy }}
                     instancetype:
@@ -336,6 +353,8 @@ spec:
                       exposure.kanadome.com/l2: "true"
                       exposure.kanadome.com/lb-pool: vm-lan
                       platform.kanadome.com/computeinstance: {{ $name }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                      platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
                   spec:
                     type: LoadBalancer
                     loadBalancerClass: io.cilium/l2-announcer
@@ -362,6 +381,9 @@ spec:
               vmReady: {{ $vmReady }}
               sshReady: {{ $sshReady }}
               restartRequired: {{ $restartRequired }}
+              backupEnabled: {{ $backupEnabled }}
+              backupSchedule: {{ $backupSchedule | quote }}
+              backupRetention: {{ $backupRetention | quote }}
               {{- if $lanEnabled }}
               sshServiceName: {{ $sshService | quote }}
               lanIP: {{ $lanIP | quote }}

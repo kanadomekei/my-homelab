@@ -4,10 +4,16 @@ This directory manages reusable KubeVirt standard VM inputs.
 
 ## Image Catalog
 
-`vm-images/debian-12-genericcloud-amd64` imports a pinned Debian 12 genericcloud
-qcow2 image into a CDI `DataVolume` and exposes it through a CDI `DataSource`.
-Workload VMs should clone from that `DataSource` instead of importing the same
-HTTP image repeatedly.
+The catalog imports standard cloud qcow2 images into CDI `DataVolume` objects
+and exposes them through CDI `DataSource` objects. Workload VMs should clone
+from those `DataSource` objects instead of importing the same HTTP image
+repeatedly.
+
+| ComputeInstance image | DataSource | Source |
+| --- | --- | --- |
+| `debian-12` | `debian-12-genericcloud-amd64` | Debian 12 genericcloud |
+| `ubuntu-24.04` | `ubuntu-24-04-noble-cloudimg-amd64` | Ubuntu 24.04 Noble cloud image |
+| `fedora-44` | `fedora-44-cloud-base-amd64` | Fedora Cloud Base 44 generic qcow2 |
 
 The `DataVolume` explicitly sets:
 
@@ -29,8 +35,9 @@ This is required because `ceph-block` uses `WaitForFirstConsumer`. A standalone
 catalog import has no VM Pod consumer, so the PVC stays `Pending` unless CDI is
 told to bind it immediately.
 
-`clone-rbac.yaml` grants `vm-workloads/default` permission to read the catalog
-`DataSource`, `VolumeCloneSource`, and source PVC, plus `create` on the CDI
+`clone-rbac.yaml` grants `vm-workloads/default` and the provider-kubernetes
+compute service account permission to read catalog `DataSource`,
+`VolumeCloneSource`, and source PVC objects, plus `create` on the CDI
 `datavolumes/source` subresource. CDI requires these source-namespace
 permissions before a workload namespace can clone from `vm-images`.
 

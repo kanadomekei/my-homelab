@@ -59,6 +59,8 @@ spec:
                   description: Standard VM image catalog entry.
                   enum:
                     - debian-12
+                    - ubuntu-24.04
+                    - fedora-44
                 size:
                   type: string
                   description: Standard VM size preset.
@@ -136,6 +138,32 @@ spec:
                   enum:
                     - Running
                     - Stopped
+                backup:
+                  type: object
+                  description: ComputeInstance backup policy metadata. Backups are executed by Velero runbooks or future automation using these fields and labels.
+                  default:
+                    enabled: false
+                    schedule: manual
+                    retention: 168h
+                  properties:
+                    enabled:
+                      type: boolean
+                      description: Whether this ComputeInstance should be included in VM backup operations.
+                      default: false
+                    schedule:
+                      type: string
+                      description: Logical backup cadence. The MVP records this for runbooks and future automation.
+                      default: manual
+                      enum:
+                        - manual
+                        - daily
+                        - weekly
+                        - monthly
+                    retention:
+                      type: string
+                      description: Velero TTL to use for on-demand backups of this ComputeInstance.
+                      default: 168h
+                      pattern: ^(24h|168h|672h|2160h)$
             status:
               type: object
               properties:
@@ -158,4 +186,10 @@ spec:
                 restartRequired:
                   type: boolean
                 diskDeletionPolicy:
+                  type: string
+                backupEnabled:
+                  type: boolean
+                backupSchedule:
+                  type: string
+                backupRetention:
                   type: string

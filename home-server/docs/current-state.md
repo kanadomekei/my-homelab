@@ -85,16 +85,19 @@ Checked on 2026-06-08.
 - Preferred Crossplane platform API: `ComputeInstance` in
   `platform.kanadome.com/v1alpha1`
 - Preferred ComputeInstance Composition: `standard-computeinstance`
-- ComputeInstance storage supports new root PVC creation from the Debian 12
+- ComputeInstance storage supports new root PVC creation from the standard VM
   catalog or controlled attachment of an existing same-namespace root PVC
-  through `spec.storage.existingRootPVC`
+  through `spec.storage.existingRootPVC`.
+- Standard ComputeInstance images: `debian-12`, `ubuntu-24.04`, and
+  `fedora-44`.
 - Generated ComputeInstance root disks support explicit
   `spec.storage.deletionPolicy: Delete | Retain`; existing root PVCs are always
   retained.
 - ComputeInstance status exposes `rootPVC`, `diskDeletionPolicy`, `vmReady`,
-  `sshReady`, and `restartRequired` for future UI/API use.
+  `sshReady`, `restartRequired`, `backupEnabled`, `backupSchedule`, and
+  `backupRetention` for future UI/API use.
 - ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for
-  Debian VMs.
+  standard cloud images.
 - The older VM request API has been removed; VM workloads use
   `ComputeInstance` only.
 - Persistent VM requests:

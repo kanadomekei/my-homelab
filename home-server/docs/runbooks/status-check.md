@@ -127,7 +127,9 @@ Expected:
 - `ComputeInstance/vm-workloads/debian-12-lan` is not waiting for the SSH key Secret;
 - `ComputeInstance/vm-workloads/debian-12-lan` reports
   `rootPVC=debian-12-lan-root`, `diskDeletionPolicy=Retain`,
-  `vmReady=true`, `sshReady=true`, and `restartRequired=false`;
+  `vmReady=true`, `sshReady=true`, `restartRequired=false`,
+  `backupEnabled=false`, `backupSchedule=manual`, and
+  `backupRetention=168h`;
 - the generated `VirtualMachine/vm-workloads/debian-12-lan` is Running and
   Ready;
 - `Service/vm-workloads/debian-12-lan-ssh` has an external IP from

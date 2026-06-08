@@ -12,7 +12,7 @@ operations, and vendored manifest updates.
 | Containerized Data Importer | `v1.65.0` | Flux Kustomizations with vendored upstream manifests |
 | KubeVirt Manager | `v1.5.4` bundled manifest | Flux Kustomization |
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
-| Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
+| Standard VM Catalog | Debian 12, Ubuntu 24.04, Fedora 44 cloud images and small/medium/large instance types | Flux Kustomization |
 | ComputeInstance API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
 | VM Workloads | `ComputeInstance/vm-workloads/debian-12-lan` | Flux Kustomization |
 
@@ -44,9 +44,16 @@ The standard VM image catalog is managed in:
 ../gitops/platform/catalogs/vm/standard
 ```
 
-The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
-New VMs should clone from that `DataSource` instead of importing the public HTTP
-image repeatedly.
+The catalog images are exposed as CDI `DataSource` objects in `vm-images`:
+
+| ComputeInstance image | Catalog DataSource |
+| --- | --- |
+| `debian-12` | `debian-12-genericcloud-amd64` |
+| `ubuntu-24.04` | `ubuntu-24-04-noble-cloudimg-amd64` |
+| `fedora-44` | `fedora-44-cloud-base-amd64` |
+
+New VMs should clone from those `DataSource` objects instead of importing
+public HTTP images repeatedly.
 
 The current GitOps-managed standard VM workload is tracked as a
 `ComputeInstance` in:
@@ -98,11 +105,11 @@ spec:
   power: Running
 ```
 
-`ComputeInstance` currently supports only standard Debian 12 VMs from the catalog. It
-creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
-`LoadBalancer` Service. Those generated resources are owned by Crossplane, not
-Flux. The SSH public key Secret must be in the same namespace as the
-`ComputeInstance`.
+`ComputeInstance` supports Debian 12, Ubuntu 24.04, and Fedora 44 standard VMs
+from the catalog. It creates a KubeVirt `VirtualMachine`, cloud-init `Secret`,
+and SSH `LoadBalancer` Service. Those generated resources are owned by
+Crossplane, not Flux. The SSH public key Secret must be in the same namespace
+as the `ComputeInstance`.
 
 For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
 catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle
@@ -127,13 +134,14 @@ with `persistentVolumeClaim.claimName`. That existing PVC is external to the
 deleted.
 
 The status fields intended for a future UI/API are `phase`, `rootPVC`,
-`diskDeletionPolicy`, `vmReady`, `sshReady`, `restartRequired`, `lanIP`, and
+`diskDeletionPolicy`, `vmReady`, `sshReady`, `restartRequired`,
+`backupEnabled`, `backupSchedule`, `backupRetention`, `lanIP`, and
 `sshCommand`. `sshReady` means the LAN Service has a LoadBalancer IP; it does
 not replace an actual SSH login test.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
-The catalog grants `vm-workloads/default` read access to the Debian
-`DataSource`, `VolumeCloneSource`, and source PVC, plus `create` on
+The catalog grants `vm-workloads/default` read access to catalog
+`DataSource`, `VolumeCloneSource`, and source PVC objects, plus `create` on
 `datavolumes/source`. Other workload namespaces need an equivalent RoleBinding
 before CDI will allow the clone.
 
@@ -145,15 +153,20 @@ normal workloads. The persistent `debian-12-lan` VM uses
 `ComputeInstance.spec.storage.existingRootPVC` to retain the original root PVC
 from the earlier VM request migration.
 
-`ComputeInstance` now supplies explicit NoCloud network data for `enp1s0` DHCP
-and writes the same systemd-networkd config from cloud-init `bootcmd`. This is
-for new Debian disks. Existing migrated disks may have a cached NoCloud
-instance id and may not reapply cloud-init network data; repair those offline
-with `virtctl guestfs` as documented in `runbooks/virtualization.md`.
+`ComputeInstance` supplies explicit NoCloud network data for `enp1s0` DHCP and
+writes a systemd-networkd config from cloud-init `bootcmd`. Debian, Ubuntu, and
+Fedora cloud images should all receive the SSH user and DHCP config through
+cloud-init, but each image must still pass the ComputeInstance smoke test
+before being treated as production-ready. Existing migrated disks may have a
+cached NoCloud instance id and may not reapply cloud-init network data; repair
+those offline with `virtctl guestfs` as documented in
+`runbooks/virtualization.md`.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk
-snapshot backups are manual for now.
+snapshot backups are controlled by `ComputeInstance.spec.backup` metadata and
+runbooks for now; automatic Velero `Schedule` generation is not implemented
+yet.
 
 Do not treat a running VM disk snapshot as application-consistent. Stop the VM
 before taking a manual CSI snapshot backup of its PVC namespace.

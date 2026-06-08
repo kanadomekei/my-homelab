@@ -35,7 +35,7 @@ Expected:
 | CSI PVC snapshot smoke test | Monthly | Validates Ceph RBD snapshot and restore |
 | Kite PVC restore drill | Quarterly or before large Kite changes | Restore into `kite-restore-drill` only |
 | Vault Raft snapshot backup and restore tabletop | Monthly snapshot, quarterly tabletop | Do not overwrite production Vault |
-| KubeVirt VM PVC snapshot drill | After creating important VMs, then quarterly | Stop the VM first |
+| KubeVirt VM PVC snapshot drill | Quarterly for `vm-workloads/debian-12-lan` | Stop the VM first |
 | Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
 
 After each drill, update `restore-drill-evidence.json` and validate it:
@@ -463,9 +463,9 @@ kubectl delete namespace "${VM_NS}-restore-drill" --wait=true
 
 ### Disposable Test VM Drill
 
-Use this when there are no important VMs yet, or when validating the platform
-without touching production workloads. The VM is never started; the drill proves
-that a VM object and its PVC can be snapshotted and restored.
+Use this when validating VM restore mechanics without touching production
+workloads. The VM is never started; the drill proves that a VM object and its
+PVC can be snapshotted and restored.
 
 ```bash
 NS=kv-vm-restore-smoke

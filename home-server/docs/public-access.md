@@ -35,14 +35,15 @@ single-label hosts under `kanadome.com`.
 
 ## VM Exposure
 
-Standard KubeVirt VM access is intentionally staged:
+Standard KubeVirt VM access uses Cilium LB IPAM and L2 announcements for LAN
+addresses.
 
-| Stage | Mechanism | Status |
+| Use | Mechanism | Status |
 | --- | --- | --- |
+| Persistent LAN SSH | `Service/type: LoadBalancer` with Cilium L2 | Standard path; `debian-12-lan` uses `192.168.11.240` |
 | Operator access | `virtctl ssh` / `virtctl port-forward` | Supported for local administration |
-| Short-term LAN access | `Service/type: NodePort` | Standard VM smoke test verifies SSH through NodePort |
-| Medium-term LAN access | Cilium LoadBalancer IPAM + L2 announcements | Permanent GitOps baseline; `debian-12-lan` uses `192.168.11.240` |
-| Public internet access | Cloudflare Tunnel or bastion | Future path; should not expose raw SSH directly without an access boundary |
+| Disposable fallback | `Service/type: NodePort` | Kept only for smoke tests and debugging |
+| Public internet access | Cloudflare Tunnel or bastion | Future path; do not expose raw SSH directly without an access boundary |
 
 For KubeVirt masquerade VMs, do not use `kubectl port-forward svc/<vm-ssh>`.
 Kubernetes port-forward connects to `localhost:<port>` inside the

@@ -1,89 +1,62 @@
-# Cilium LB IPAM And L2 Canary
+# Cilium LB IPAM And L2 Canary Examples
 
-These examples are for the medium-term VM LAN exposure path. They are not part
-of the GitOps cluster kustomization yet. Use them only as a canary after the
-short-term NodePort path is working.
+These examples are for disposable VM LAN exposure tests. They are not part of
+the GitOps cluster kustomization.
 
-Current cluster state:
+The permanent VM LAN pool is managed in:
 
-- `kubeProxyReplacement: false`
-- `routingMode: tunnel`
-- no `CiliumLoadBalancerIPPool`
-- no `CiliumL2AnnouncementPolicy`
-
-Cilium L2 announcements require kube-proxy replacement and an L2 announcement
-policy. Reserve an unused LAN IP or range before applying these examples.
-
-## Prepare Cilium
-
-Cilium L2 announcements require Cilium kube-proxy replacement. On Talos this
-also means kube-proxy should be disabled in machine configuration with
-`cluster.proxy.disabled: true`; do not leave kube-proxy and Cilium service
-replacement intentionally competing over Service handling.
-
-Update `home-server/gitops/network/cilium/helmrelease.yaml` in a separate,
-reviewed networking change:
-
-```yaml
-k8sServiceHost: localhost
-k8sServicePort: 7445
-kubeProxyReplacement: true
-l2announcements:
-  enabled: true
-k8sClientRateLimit:
-  qps: 20
-  burst: 40
+```text
+home-server/gitops/network/cilium-l2
 ```
 
-The `localhost:7445` API endpoint uses Talos KubePrism, which is already
-enabled in the current machine configuration. For the first live canary, follow
-`home-server/docs/runbooks/cilium-lb-ipam-l2-migration.md`. It uses manual
-merge patches in `home-server/gitops/network/cilium/`, briefly suspends the
-parent Flux Kustomization, enables Cilium kube-proxy replacement, disables
-kube-proxy in Talos, and only then applies the LoadBalancer canary resources.
+That production pool owns `192.168.11.240-192.168.11.249`. Do not create
+another `CiliumLoadBalancerIPPool` that overlaps it. The example pool uses
+`192.168.11.239` as a one-IP canary range, and that address must also be
+reserved outside DHCP before use.
 
-Check the current state:
+## Current Prerequisites
+
+The cluster is expected to already have:
+
+- Cilium kube-proxy replacement enabled;
+- Cilium L2 announcements enabled;
+- Cilium LB IPAM enabled;
+- Talos `cluster.proxy.disabled: true` on every node;
+- no `kube-proxy` DaemonSet.
+
+Check that with:
 
 ```bash
 home-server/scripts/cilium-l2-vm-canary.sh check
+home-server/scripts/talos-kube-proxy-mode.sh
 ```
 
-Expected before the migration: `kube-proxy-replacement=false`,
-`enable-l2-announcements=<unset>`, and `kube-proxy-daemonset=3/3`.
+## Preferred Disposable Test
 
-Expected after the migration: `kube-proxy-replacement=true`,
-`enable-l2-announcements=true`, `enable-lb-ipam=true`, and
-`kube-proxy-daemonset=absent`. `home-server/scripts/talos-kube-proxy-mode.sh`
-should also show `CLUSTER_PROXY_DISABLED=true` for every node.
-
-## Canary
-
-Edit `cilium-lb-ip-pool.yaml` and replace the placeholder IP with a reserved
-LAN address that is outside DHCP and not used by a node or device. Then set
-`disabled: false`.
-
-For an imperative canary that refuses to run until the Cilium prerequisites are
-enabled:
+Use the scripted smoke test. It creates a temporary VM, assigns the canary IP,
+verifies SSH over L2, checks restart persistence, and cleans up.
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.240
+export CILIUM_L2_CANARY_IP=192.168.11.239
 home-server/scripts/cilium-l2-vm-smoke-test.sh
 ```
 
-For manual debugging against an already running VM:
+## Manual Debug Path
+
+For manual debugging against `vm-workloads/debian-12-demo`:
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.240
+export CILIUM_L2_CANARY_IP=192.168.11.239
 home-server/scripts/cilium-l2-vm-canary.sh apply
 home-server/scripts/cilium-l2-vm-canary.sh ssh
+home-server/scripts/cilium-l2-vm-canary.sh delete
 ```
 
-The script targets `vm-workloads/debian-12-demo` by default. Override
-`CILIUM_L2_CANARY_NAMESPACE`, `CILIUM_L2_CANARY_VM_NAME`,
+Override `CILIUM_L2_CANARY_NAMESPACE`, `CILIUM_L2_CANARY_VM_NAME`,
 `CILIUM_L2_CANARY_SSH_USER`, or `CILIUM_L2_CANARY_SSH_IDENTITY` when testing a
 different VM.
 
-Manual apply path:
+Manual resource apply path:
 
 ```bash
 kubectl apply -f home-server/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml
@@ -105,6 +78,6 @@ kubectl delete -f home-server/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml -
 kubectl delete -f home-server/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml --ignore-not-found
 ```
 
-Keep `externalTrafficPolicy: Cluster` for the first canary. Cilium L2
-announcements can advertise from nodes that do not host a VM launcher Pod, so
-`Local` can cause traffic drops during early testing.
+Keep `externalTrafficPolicy: Cluster` for canaries. Cilium L2 announcements can
+advertise from nodes that do not host a VM launcher Pod, so `Local` can cause
+traffic drops during early testing.

@@ -41,7 +41,7 @@ Read these first when you need orientation:
 | Validate backups or run a restore drill | `runbooks/velero-restore-drill.md` |
 | Check alerts and monitoring health | `runbooks/alerting.md` |
 | Inspect Cloudflare Tunnel and Access state | `runbooks/cloudflare-access-inventory.md` |
-| Migrate VM LAN exposure to Cilium LB IPAM and L2 announcements | `runbooks/cilium-lb-ipam-l2-migration.md` |
+| Operate or recover Cilium LB IPAM and L2 VM LAN exposure | `runbooks/cilium-lb-ipam-l2.md` |
 | Check KubeVirt, CDI, Kata, or VM snapshot operations | `runbooks/virtualization.md` |
 | Rebuild the plain Talos/Kubernetes cluster | `runbooks/plain-k8s-destructive-rebuild.md` |
 

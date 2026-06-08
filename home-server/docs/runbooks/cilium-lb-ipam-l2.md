@@ -1,10 +1,10 @@
-# Cilium LB IPAM And L2 Migration
+# Cilium LB IPAM And L2 VM LAN Exposure
 
 Run from the repository root.
 
-This runbook moves VM LAN exposure from short-term NodePort to Cilium
-LoadBalancer IPAM plus L2 announcements. Treat it as a cluster networking
-change, not a VM-only change.
+This runbook records the Cilium LB IPAM and L2 announcement baseline used for
+VM LAN access. Use it for health checks, disposable canaries, and rollback.
+Treat changes here as cluster networking changes, not VM-only changes.
 
 ## Target
 
@@ -77,6 +77,10 @@ The production VM LAN pool is tracked in `gitops/network/cilium-l2`:
 
 Keep the full range excluded from the router DHCP scope. Use free addresses in
 that range for future VM LoadBalancer Services.
+
+Disposable canaries that create their own temporary Cilium IPPool must not use
+an address inside this production pool. Use `192.168.11.239` only after
+confirming it is outside DHCP and unused on the LAN.
 
 ## Preconditions
 
@@ -206,7 +210,7 @@ LoadBalancer IP, stops and starts the VM, verifies disk persistence, and then
 cleans up.
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.249
+export CILIUM_L2_CANARY_IP=192.168.11.239
 home-server/scripts/cilium-l2-vm-smoke-test.sh
 ```
 
@@ -220,7 +224,7 @@ kubectl apply -f home-server/examples/standard-vm/debian-12.yaml
 virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 
-export CILIUM_L2_CANARY_IP=192.168.11.249
+export CILIUM_L2_CANARY_IP=192.168.11.239
 home-server/scripts/cilium-l2-vm-canary.sh apply
 home-server/scripts/cilium-l2-vm-canary.sh ssh
 ```

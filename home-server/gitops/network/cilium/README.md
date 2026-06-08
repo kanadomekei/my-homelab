@@ -13,4 +13,4 @@ The tracked HelmRelease is the permanent VM LAN exposure baseline:
 
 The `manual-*-merge-patch.yaml` files are not listed in `kustomization.yaml`.
 They are operational patches for migration or rollback and must only be
-applied through `docs/runbooks/cilium-lb-ipam-l2-migration.md`.
+applied through `docs/runbooks/cilium-lb-ipam-l2.md`.

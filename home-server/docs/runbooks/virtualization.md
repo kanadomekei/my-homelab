@@ -170,10 +170,12 @@ Expected after migration:
 - `kube-proxy-daemonset=absent`.
 
 For a disposable canary, use an address from the reserved VM LAN range that is
-not assigned to a persistent VM:
+not assigned to a persistent VM only when the canary reuses the production
+`vm-lan` pool. The current helper script creates a temporary pool, so use an
+address outside the production pool:
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.249
+export CILIUM_L2_CANARY_IP=192.168.11.239
 home-server/scripts/cilium-l2-vm-canary.sh apply
 home-server/scripts/cilium-l2-vm-canary.sh ssh
 home-server/scripts/cilium-l2-vm-canary.sh delete

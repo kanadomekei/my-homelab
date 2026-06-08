@@ -3,5 +3,4 @@ kind: Kustomization
 
 resources:
   - namespace.yaml
-  - debian-12-lan-cloudinit.yaml
-  - debian-12-lan.yaml
+  - debian-12-lan

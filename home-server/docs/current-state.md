@@ -1,6 +1,6 @@
 # Current State
 
-Checked on 2026-06-07.
+Checked on 2026-06-08.
 
 ## Cluster
 
@@ -19,7 +19,10 @@ Checked on 2026-06-07.
 ## Networking
 
 - CNI: Cilium
-- kube-proxy: retained
+- kube-proxy: disabled in Talos
+- Cilium kube-proxy replacement: enabled
+- Cilium L2 announcements: enabled
+- VM LAN LoadBalancer range: `192.168.11.240-192.168.11.249`
 - Hubble: enabled
 - Cilium HelmRelease: managed by Flux
 
@@ -43,6 +46,7 @@ Checked on 2026-06-07.
   - `apps/flux-operator`
   - `apps/wasmcloud`
   - `network/cilium`
+  - `network/cilium-l2`
   - `network/cloudflare-tunnel`
   - `platform/crossplane`
   - `security/external-secrets`
@@ -135,3 +139,6 @@ Checked on 2026-06-07.
 - Kata Containers: installed on all nodes through the Talos `kata-containers` system extension
 - Kata extension version: `3.26.0`
 - `RuntimeClass/kata`: managed by GitOps
+- Standard VM catalog: Debian 12 genericcloud image in `vm-images`
+- First persistent VM: `vm-workloads/debian-12-lan`
+- First persistent VM SSH: `kanadome@192.168.11.240`

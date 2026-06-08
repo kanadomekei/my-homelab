@@ -21,7 +21,7 @@ export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosc
 | Velero restore drill, CSI snapshot drill, or VM PVC snapshot drill | `runbooks/velero-restore-drill.md` |
 | Alert rule or Alertmanager check | `runbooks/alerting.md` |
 | Cloudflare Tunnel, Access, or public endpoint inventory | `runbooks/cloudflare-access-inventory.md` |
-| Cilium LB IPAM + L2 VM exposure migration | `runbooks/cilium-lb-ipam-l2-migration.md` |
+| Cilium LB IPAM + L2 VM exposure operation or rollback | `runbooks/cilium-lb-ipam-l2.md` |
 | KubeVirt, CDI, Kata, VM snapshot, or vendored manifest operation | `runbooks/virtualization.md` |
 | Full Talos/Kubernetes rebuild | `runbooks/plain-k8s-destructive-rebuild.md` |
 

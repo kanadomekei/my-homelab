@@ -15,3 +15,7 @@ Services must opt in with both labels:
 exposure.kanadome.com/l2: "true"
 exposure.kanadome.com/lb-pool: vm-lan
 ```
+
+Do not create another `CiliumLoadBalancerIPPool` that overlaps this range. The
+disposable canary helper creates its own pool, so it must use an address
+outside this range unless the helper is changed to reuse `vm-lan`.

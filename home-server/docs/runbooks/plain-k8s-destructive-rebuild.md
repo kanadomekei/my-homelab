@@ -48,8 +48,8 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 3. Select the matching plain Talos install entry.
 4. Apply the matching machine config if needed.
 5. Bootstrap the control plane.
-6. Install Cilium with kube-proxy retained, unless intentionally applying the
-   Cilium LB IPAM/L2 migration runbook.
+6. Install Cilium from GitOps with kube-proxy replacement and L2 announcements.
+   Talos machine config should keep `cluster.proxy.disabled: true`.
 7. Install Rook/Ceph and confirm `ceph-block`.
 
 ## GitOps And Velero Recovery Order
@@ -81,7 +81,7 @@ outcome is a full point-in-time rollback of every Vault-backed secret.
 
 ## Current Rook/Ceph Status
 
-Checked on 2026-06-07:
+Checked on 2026-06-08:
 
 - all three nodes are `Ready`;
 - `/dev/nvme0n1p5` is labeled `r-osd-data` on all three nodes;
@@ -91,8 +91,11 @@ Checked on 2026-06-07:
 - Ceph health is `HEALTH_OK`;
 - all PGs are `active+clean`;
 - `ceph-block` is available as the target StorageClass;
-- Cilium is installed with kube-proxy retained, unless the Cilium LB IPAM/L2
-  migration has intentionally enabled Cilium kube-proxy replacement;
+- Cilium is installed with kube-proxy replacement and L2 announcements;
+- Talos has kube-proxy disabled through `cluster.proxy.disabled: true`;
+- the production VM LAN pool is `192.168.11.240-192.168.11.249`;
+- `vm-workloads/debian-12-lan` is the first persistent VM and uses
+  `192.168.11.240`;
 - Flux reconciles Vault, External Secrets Operator, Kite, Cilium,
   Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata
   RuntimeClass;

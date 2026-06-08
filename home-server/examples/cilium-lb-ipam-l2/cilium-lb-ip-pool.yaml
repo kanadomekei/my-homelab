@@ -11,5 +11,5 @@ spec:
     matchLabels:
       exposure.kanadome.com/cilium-l2: "true"
   blocks:
-    - start: 192.168.11.240
-      stop: 192.168.11.240
+    - start: 192.168.11.239
+      stop: 192.168.11.239

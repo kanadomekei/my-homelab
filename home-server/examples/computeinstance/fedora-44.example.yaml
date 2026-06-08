@@ -1,0 +1,24 @@
+apiVersion: platform.kanadome.com/v1alpha1
+kind: ComputeInstance
+metadata:
+  name: fedora-44-computeinstance-demo
+  namespace: vm-workloads
+spec:
+  image: fedora-44
+  size: small
+  storage:
+    root: 16Gi
+    deletionPolicy: Delete
+  access:
+    ssh:
+      username: kanadome
+      publicKeySecretRef:
+        name: kanadome-ssh-public-key
+    lan:
+      enabled: true
+      ipMode: Auto
+  power: Running
+  backup:
+    enabled: false
+    schedule: manual
+    retention: 168h

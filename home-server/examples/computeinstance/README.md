@@ -19,9 +19,21 @@ kubectl -n vm-workloads get computeinstances.platform.kanadome.com
 kubectl -n vm-workloads get vm,svc,pvc
 ```
 
+Supported examples:
+
+| File | Image |
+| --- | --- |
+| `debian-12.example.yaml` | `debian-12` |
+| `ubuntu-24-04.example.yaml` | `ubuntu-24.04` |
+| `fedora-44.example.yaml` | `fedora-44` |
+
 `storage.deletionPolicy: Delete` removes the generated root `DataVolume` and
 PVC when the `ComputeInstance` is deleted. Use `Retain` only when the generated
 root disk should survive request deletion.
+
+`backup.enabled`, `backup.schedule`, and `backup.retention` are policy inputs
+for Velero CSI snapshot runbooks and future automation. They do not create a
+Velero `Schedule` automatically yet.
 
 For migration or recovery testing with an existing bootable root PVC, review:
 

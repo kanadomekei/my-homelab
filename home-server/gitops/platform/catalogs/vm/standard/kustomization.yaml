@@ -5,4 +5,6 @@ resources:
   - namespace.yaml
   - clone-rbac.yaml
   - debian-12-genericcloud.yaml
+  - ubuntu-24-04-noble-cloudimg.yaml
+  - fedora-44-cloud-base.yaml
   - instancetypes.yaml

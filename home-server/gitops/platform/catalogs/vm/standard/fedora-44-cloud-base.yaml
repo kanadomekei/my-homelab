@@ -1,0 +1,54 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: fedora-44-cloud-base-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: fedora-44-cloud-base-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+    os.template.kubevirt.io/fedora44: "true"
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    vm.catalog.kanadome.com/os: fedora
+    vm.catalog.kanadome.com/os-version: "44"
+    vm.catalog.kanadome.com/source-url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
+    vm.catalog.kanadome.com/source-sha256: 28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f
+spec:
+  source:
+    http:
+      url: https://download.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
+  storage:
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 8Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: fedora-44-cloud-base-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: fedora-44-cloud-base-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    pvc:
+      name: fedora-44-cloud-base-amd64
+      namespace: vm-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: VolumeCloneSource
+metadata:
+  name: fedora-44-cloud-base-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: fedora-44-cloud-base-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    kind: PersistentVolumeClaim
+    name: fedora-44-cloud-base-amd64

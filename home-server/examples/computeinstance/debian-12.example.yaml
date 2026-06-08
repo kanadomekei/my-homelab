@@ -18,3 +18,7 @@ spec:
       enabled: true
       ipMode: Auto
   power: Running
+  backup:
+    enabled: false
+    schedule: manual
+    retention: 168h

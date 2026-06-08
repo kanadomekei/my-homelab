@@ -304,7 +304,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase runtimeclass missing_devices computeinstance_phase computeinstance_root_pvc computeinstance_vm_ready computeinstance_ssh_ready computeinstance_restart_required computeinstance_disk_policy vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
+	local kubevirt_phase cdi_phase runtimeclass missing_devices datasource computeinstance_phase computeinstance_root_pvc computeinstance_vm_ready computeinstance_ssh_ready computeinstance_restart_required computeinstance_disk_policy computeinstance_backup_enabled computeinstance_backup_schedule computeinstance_backup_retention vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -336,6 +336,14 @@ check_virtualization() {
 		fail "nodes missing KubeVirt devices: $missing_devices"
 	fi
 
+	for datasource in debian-12-genericcloud-amd64 ubuntu-24-04-noble-cloudimg-amd64 fedora-44-cloud-base-amd64; do
+		if kubectl -n vm-images get "datasource/${datasource}" >/dev/null 2>&1; then
+			pass "VM image catalog DataSource/$datasource exists"
+		else
+			fail "VM image catalog DataSource/$datasource is missing"
+		fi
+	done
+
 	computeinstance_phase="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ -n "$computeinstance_phase" && "$computeinstance_phase" != "WaitingForSSHKeySecret" ]]; then
 		pass "ComputeInstance vm-workloads/debian-12-lan phase is $computeinstance_phase"
@@ -348,14 +356,20 @@ check_virtualization() {
 	computeinstance_ssh_ready="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.sshReady}' 2>/dev/null || true)"
 	computeinstance_restart_required="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.restartRequired}' 2>/dev/null || true)"
 	computeinstance_disk_policy="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.diskDeletionPolicy}' 2>/dev/null || true)"
+	computeinstance_backup_enabled="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupEnabled}' 2>/dev/null || true)"
+	computeinstance_backup_schedule="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupSchedule}' 2>/dev/null || true)"
+	computeinstance_backup_retention="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupRetention}' 2>/dev/null || true)"
 	if [[ "$computeinstance_root_pvc" == "debian-12-lan-root" &&
 		"$computeinstance_vm_ready" == "true" &&
 		"$computeinstance_ssh_ready" == "true" &&
 		"$computeinstance_restart_required" == "false" &&
-		"$computeinstance_disk_policy" == "Retain" ]]; then
-		pass "ComputeInstance status exposes rootPVC, vmReady, sshReady, restartRequired, and diskDeletionPolicy"
+		"$computeinstance_disk_policy" == "Retain" &&
+		"$computeinstance_backup_enabled" == "false" &&
+		"$computeinstance_backup_schedule" == "manual" &&
+		"$computeinstance_backup_retention" == "168h" ]]; then
+		pass "ComputeInstance status exposes storage, lifecycle, and backup fields"
 	else
-		fail "ComputeInstance status rootPVC=${computeinstance_root_pvc:-missing} vmReady=${computeinstance_vm_ready:-missing} sshReady=${computeinstance_ssh_ready:-missing} restartRequired=${computeinstance_restart_required:-missing} diskDeletionPolicy=${computeinstance_disk_policy:-missing}"
+		fail "ComputeInstance status rootPVC=${computeinstance_root_pvc:-missing} vmReady=${computeinstance_vm_ready:-missing} sshReady=${computeinstance_ssh_ready:-missing} restartRequired=${computeinstance_restart_required:-missing} diskDeletionPolicy=${computeinstance_disk_policy:-missing} backupEnabled=${computeinstance_backup_enabled:-missing} backupSchedule=${computeinstance_backup_schedule:-missing} backupRetention=${computeinstance_backup_retention:-missing}"
 	fi
 
 	vm_ready="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"

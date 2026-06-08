@@ -204,13 +204,8 @@ spec:
 EOF
 created_resources="true"
 
-kubectl -n "$NAMESPACE" wait "datavolume/$ROOT_PVC" \
-	--for=jsonpath='{.status.phase}'=Succeeded \
-	--timeout="$VM_TIMEOUT"
-kubectl -n "$NAMESPACE" wait "pvc/$ROOT_PVC" \
-	--for=jsonpath='{.status.phase}'=Bound \
-	--timeout="$VM_TIMEOUT"
-pass "existing root PVC source is ready"
+wait_for_resource "pvc/$ROOT_PVC" 180
+pass "existing root PVC request is created"
 
 section "Create disposable ComputeInstance with existingRootPVC"
 kubectl -n "$NAMESPACE" create secret generic "$SECRET_NAME" \
@@ -245,6 +240,15 @@ section "Wait for Crossplane generated resources"
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit" 180
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-vm" 180
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-ssh" 180
+
+section "Wait for existing root PVC population"
+kubectl -n "$NAMESPACE" wait "datavolume/$ROOT_PVC" \
+	--for=jsonpath='{.status.phase}'=Succeeded \
+	--timeout="$VM_TIMEOUT"
+kubectl -n "$NAMESPACE" wait "pvc/$ROOT_PVC" \
+	--for=jsonpath='{.status.phase}'=Bound \
+	--timeout="$VM_TIMEOUT"
+pass "existing root PVC source is populated and bound"
 
 kubectl -n "$NAMESPACE" wait "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit" \
 	--for=condition=Ready \

@@ -52,6 +52,6 @@ Git
 ```
 
 The live persistent VM request is
-still `gitops/workloads/vm/debian-12-lan/vmclaim.yaml` during the
-`VMClaim` to `ComputeInstance` transition. The old direct KubeVirt YAML is kept
-only as an example under `examples/standard-vm/debian-12-lan-gitops/`.
+`gitops/workloads/vm/debian-12-lan/computeinstance.yaml`. The old direct
+KubeVirt YAML is kept only as an example under
+`examples/standard-vm/debian-12-lan-gitops/`.

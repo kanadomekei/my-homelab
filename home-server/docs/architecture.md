@@ -83,7 +83,6 @@ source-of-truth reconciler.
 
 The first concrete API is `ComputeInstance`, backed by Crossplane,
 provider-kubernetes, KubeVirt, CDI, Ceph, and Cilium L2 LoadBalancer IPAM.
-`VMClaim` remains temporarily for the existing persistent VM during migration.
 Git stores user intent and platform configuration; Crossplane-generated
 `VirtualMachine`, SSH `Service`, and cloud-init `Secret` resources are not
 committed back to Git.

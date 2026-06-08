@@ -61,14 +61,14 @@ The production VM LAN range is `192.168.11.240-192.168.11.249` and is managed
 by `gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
 exclude this range; Git can reserve it for Cilium but cannot enforce the router
 DHCP setting. The first GitOps-managed VM request is
-`VMClaim/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the
+`ComputeInstance/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the
 `vm-lan` pool.
 
 ```bash
 home-server/scripts/cilium-l2-vm-canary.sh check
 home-server/scripts/talos-kube-proxy-mode.sh
 
-VM_IP="$(kubectl -n vm-workloads get vmclaim debian-12-lan -o jsonpath='{.status.lanIP}')"
+VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
 ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
 ```
 

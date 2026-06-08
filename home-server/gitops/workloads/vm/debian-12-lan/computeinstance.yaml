@@ -1,5 +1,5 @@
 apiVersion: platform.kanadome.com/v1alpha1
-kind: VMClaim
+kind: ComputeInstance
 metadata:
   name: debian-12-lan
   namespace: vm-workloads
@@ -10,7 +10,7 @@ spec:
   image: debian-12
   size: small
   storage:
-    root: 16Gi
+    existingRootPVC: debian-12-lan-root
   access:
     ssh:
       username: kanadome

@@ -94,7 +94,7 @@ Checked on 2026-06-08:
 - Cilium is installed with kube-proxy replacement and L2 announcements;
 - Talos has kube-proxy disabled through `cluster.proxy.disabled: true`;
 - the production VM LAN pool is `192.168.11.240-192.168.11.249`;
-- `VMClaim/vm-workloads/debian-12-lan` is the first persistent VM request and
+- `ComputeInstance/vm-workloads/debian-12-lan` is the first persistent VM request and
   receives SSH exposure from the `vm-lan` pool;
 - Flux reconciles Vault, External Secrets Operator, Kite, Cilium,
   Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata

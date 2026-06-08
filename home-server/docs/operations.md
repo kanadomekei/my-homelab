@@ -97,7 +97,7 @@ kubectl -n cdi get cdi cdi
 kubectl -n cdi get pods
 kubectl get ciliumloadbalancerippool vm-lan
 kubectl get ciliuml2announcementpolicy vm-lan
-kubectl -n vm-workloads get vmclaims.platform.kanadome.com -o wide
+kubectl -n vm-workloads get computeinstances.platform.kanadome.com -o wide
 kubectl -n vm-workloads get vm,vmi,pvc,svc -o wide
 kubectl get runtimeclass kata
 kubectl get nodes -o custom-columns='NAME:.metadata.name,KATA:.metadata.labels.extensions\.talos\.dev/kata-containers,KVM:.status.allocatable.devices\.kubevirt\.io/kvm,TUN:.status.allocatable.devices\.kubevirt\.io/tun,VHOSTNET:.status.allocatable.devices\.kubevirt\.io/vhost-net'
@@ -108,8 +108,8 @@ Expected:
 - KubeVirt is `Deployed`;
 - KubeVirt conditions show `Available=True` and `Degraded=False`;
 - `CiliumLoadBalancerIPPool/vm-lan` covers `192.168.11.240-249`;
-- `VMClaim/vm-workloads/debian-12-lan` has a non-empty phase and is not waiting
-  for the SSH key Secret;
+- `ComputeInstance/vm-workloads/debian-12-lan` has a non-empty phase and is not
+  waiting for the SSH key Secret;
 - the generated `VirtualMachine/vm-workloads/debian-12-lan` is Running and
   Ready;
 - `Service/vm-workloads/debian-12-lan-ssh` has an external IP from

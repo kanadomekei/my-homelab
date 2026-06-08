@@ -54,21 +54,21 @@ no VM Pod consumer to trigger PVC binding.
 ## Persistent Standard Debian VM
 
 The first GitOps-managed persistent VM request is
-`VMClaim/vm-workloads/debian-12-lan` during the compatibility transition. Git
-stores the request and the input public SSH key Secret. Crossplane generates
-the KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH `Service`.
+`ComputeInstance/vm-workloads/debian-12-lan`. Git stores the request and the
+input public SSH key Secret. Crossplane generates the KubeVirt
+`VirtualMachine`, cloud-init `Secret`, and SSH `Service`.
 
 ```bash
 flux -n flux-system get kustomization vm-workloads
-kubectl -n vm-workloads get vmclaims.platform.kanadome.com -o wide
+kubectl -n vm-workloads get computeinstances.platform.kanadome.com -o wide
 kubectl -n vm-workloads get vm,vmi,datavolume,pvc,svc -o wide
-VM_IP="$(kubectl -n vm-workloads get vmclaim debian-12-lan -o jsonpath='{.status.lanIP}')"
+VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
 ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
 ```
 
 Expected:
 
-- `VMClaim/debian-12-lan` exists and is not waiting for the SSH key Secret;
+- `ComputeInstance/debian-12-lan` exists and is not waiting for the SSH key Secret;
 - `VirtualMachine/debian-12-lan` exists;
 - `VirtualMachineInstance/debian-12-lan` is `Running` and `Ready`;
 - `PVC/debian-12-lan-root` is `Bound`;
@@ -132,9 +132,9 @@ attached by another running VM. This field changes the generated KubeVirt
 - with `existingRootPVC`, the VM omits `dataVolumeTemplates` and uses
   `persistentVolumeClaim.claimName`.
 
-This does not by itself migrate an existing `VMClaim`. For
-`debian-12-lan`, first plan the ownership handoff so deleting the legacy
-`VMClaim` does not delete the current root PVC.
+For a legacy `VMClaim`, first plan an ownership handoff so deleting the legacy
+claim does not delete the current root PVC. The persistent `debian-12-lan`
+handoff uses this mechanism.
 
 Use the dedicated smoke test when changing this behavior:
 

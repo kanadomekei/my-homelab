@@ -72,7 +72,7 @@ Expected after promotion:
 The production VM LAN pool is tracked in `gitops/infrastructure/network/cilium-l2`:
 
 - range: `192.168.11.240-192.168.11.249`;
-- first persistent VM request: `VMClaim/vm-workloads/debian-12-lan`;
+- first persistent VM request: `ComputeInstance/vm-workloads/debian-12-lan`;
 - first persistent VM SSH IP: auto-assigned from the pool.
 
 Keep the full range excluded from the router DHCP scope. Use free addresses in

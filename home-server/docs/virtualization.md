@@ -14,7 +14,7 @@ operations, and vendored manifest updates.
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
 | Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
 | ComputeInstance API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
-| VM Workloads | `VMClaim/vm-workloads/debian-12-lan` during migration | Flux Kustomization |
+| VM Workloads | `ComputeInstance/vm-workloads/debian-12-lan` | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
 
@@ -48,8 +48,8 @@ The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
 New VMs should clone from that `DataSource` instead of importing the public HTTP
 image repeatedly.
 
-The current GitOps-managed standard VM workload is still tracked as a
-transitional `VMClaim` in:
+The current GitOps-managed standard VM workload is tracked as a
+`ComputeInstance` in:
 
 ```text
 ../gitops/workloads/vm
@@ -127,8 +127,9 @@ Direct KubeVirt VM manifests should set a unique, stable MAC address on the prim
 interface. During validation, a Debian VM that received a different generated
 MAC after stop/start left the guest NIC down and SSH did not return.
 The `ComputeInstance` path avoids hand-managing those lower-level manifests for
-normal workloads. The existing persistent `debian-12-lan` VM remains on
-`VMClaim` until a no-data-loss migration to `ComputeInstance` is executed.
+normal workloads. The persistent `debian-12-lan` VM uses
+`ComputeInstance.spec.storage.existingRootPVC` to retain the original root PVC
+from the earlier `VMClaim` migration.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk

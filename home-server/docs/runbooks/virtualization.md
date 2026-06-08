@@ -79,6 +79,34 @@ Expected:
 The production VM LAN range is `192.168.11.240-192.168.11.249`. Keep that
 range excluded from the router DHCP scope before assigning more VM IPs.
 
+## Disposable VMClaim Smoke Test
+
+Use the VMClaim smoke test when changing the VMClaim API, Crossplane
+Composition, standard VM catalog, Cilium L2 IPAM, or KubeVirt storage behavior.
+It creates `VMClaim/vm-workloads/debian-12-test`, verifies generated resources
+and SSH, deletes the claim, and confirms the generated resources and root PVC
+are removed.
+
+```bash
+nix develop -c home-server/scripts/vmclaim-smoke-test.sh
+```
+
+Expected:
+
+- `VMClaim/debian-12-test` reaches `Ready=True`;
+- Crossplane creates ready managed `Object` resources for cloud-init Secret,
+  KubeVirt `VirtualMachine`, and SSH `Service`;
+- `VirtualMachineInstance/debian-12-test` is `Running` and `Ready`;
+- `PVC/debian-12-test-root` is `Bound`;
+- `Service/debian-12-test-ssh` receives an IP from `192.168.11.240-249`;
+- SSH succeeds through the LoadBalancer IP;
+- deleting the `VMClaim` deletes the generated VM, Service, cloud-init Secret,
+  DataVolume, and root PVC.
+
+For disposable VMClaims, the current PVC policy is delete-on-claim-deletion.
+Do not rely on disposable VMClaims to retain root disks. Add an explicit API
+option before supporting retained VM disks.
+
 ## Disposable Standard Debian VM
 
 Create a stopped Debian 12 VM from the catalog example. The example VM clones

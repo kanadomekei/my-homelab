@@ -34,7 +34,10 @@ Object storage should come from Ceph RGW when needed.
 
 ## Network Access
 
-Cilium provides pod networking with kube-proxy retained. Hubble is enabled.
+Cilium provides pod networking with kube-proxy replacement enabled. Hubble is
+enabled. Cilium LB IPAM and L2 announcements are the VM LAN exposure path, so
+KubeVirt VM Services can use `type: LoadBalancer` with reserved LAN addresses.
+Cilium talks to the Kubernetes API through Talos KubePrism at `localhost:7445`.
 
 Public HTTP access is handled by Cloudflare Tunnel. The in-cluster cloudflared
 Deployment is managed by GitOps, while DNS and tunnel ingress rules are managed

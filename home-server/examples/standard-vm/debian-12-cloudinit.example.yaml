@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: debian-12-demo-cloudinit
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: debian-12-demo
+    app.kubernetes.io/part-of: standard-vm
+type: Opaque
+stringData:
+  userdata: |
+    #cloud-config
+    users:
+      - name: validator
+        groups: sudo
+        shell: /bin/bash
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        lock_passwd: true
+        ssh_authorized_keys:
+          - ssh-ed25519 AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY validator
+    ssh_pwauth: false
+    disable_root: true
+    package_update: false

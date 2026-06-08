@@ -48,7 +48,8 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 3. Select the matching plain Talos install entry.
 4. Apply the matching machine config if needed.
 5. Bootstrap the control plane.
-6. Install Cilium with kube-proxy retained.
+6. Install Cilium with kube-proxy retained, unless intentionally applying the
+   Cilium LB IPAM/L2 migration runbook.
 7. Install Rook/Ceph and confirm `ceph-block`.
 
 ## GitOps And Velero Recovery Order
@@ -90,7 +91,8 @@ Checked on 2026-06-07:
 - Ceph health is `HEALTH_OK`;
 - all PGs are `active+clean`;
 - `ceph-block` is available as the target StorageClass;
-- Cilium is installed with kube-proxy retained;
+- Cilium is installed with kube-proxy retained, unless the Cilium LB IPAM/L2
+  migration has intentionally enabled Cilium kube-proxy replacement;
 - Flux reconciles Vault, External Secrets Operator, Kite, Cilium,
   Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata
   RuntimeClass;
@@ -130,7 +132,7 @@ does not replace an actual destructive rebuild drill.
 
 ```bash
 kubectl get nodes -o wide
-kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
+kubectl -n kube-system get ds cilium cilium-envoy kube-proxy --ignore-not-found
 kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph status
 kubectl get storageclass
 flux get all -A --status-selector ready=false
@@ -142,7 +144,9 @@ kubectl -n vault get pods
 Expected:
 
 - all nodes are `Ready`;
-- Cilium, Cilium Envoy, and kube-proxy are `3/3`;
+- Cilium and Cilium Envoy are `3/3`;
+- kube-proxy is `3/3` while Cilium kube-proxy replacement is disabled, and
+  absent after Cilium kube-proxy replacement is enabled;
 - Ceph is `HEALTH_OK`;
 - `ceph-block` is present;
 - Flux not-ready output is empty;

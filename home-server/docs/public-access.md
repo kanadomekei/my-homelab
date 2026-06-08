@@ -33,6 +33,37 @@ that nested wildcard requires a Cloudflare edge certificate that covers
 `*.knative.kanadome.com`, or changing the Knative domain template to use
 single-label hosts under `kanadome.com`.
 
+## VM Exposure
+
+Standard KubeVirt VM access is intentionally staged:
+
+| Stage | Mechanism | Status |
+| --- | --- | --- |
+| Operator access | `virtctl ssh` / `virtctl port-forward` | Supported for local administration |
+| Short-term LAN access | `Service/type: NodePort` | Standard VM smoke test verifies SSH through NodePort |
+| Medium-term LAN access | Cilium LoadBalancer IPAM + L2 announcements | Permanent GitOps baseline; smoke verified on 2026-06-08 |
+| Public internet access | Cloudflare Tunnel or bastion | Future path; should not expose raw SSH directly without an access boundary |
+
+For KubeVirt masquerade VMs, do not use `kubectl port-forward svc/<vm-ssh>`.
+Kubernetes port-forward connects to `localhost:<port>` inside the
+virt-launcher Pod network namespace, not to the guest VM service. Use
+`virtctl ssh`, `virtctl port-forward`, NodePort, LoadBalancer, or a bastion
+path instead.
+
+The Cilium L2 path is now the standard LAN exposure mechanism. The 2026-06-08
+canary proved that VM SSH works through Cilium LB IPAM and L2 announcements,
+including VM stop/start and disk persistence checks. The permanent baseline
+disables kube-proxy through Talos machine configuration and points Cilium at
+the local KubePrism endpoint, `localhost:7445`.
+
+```bash
+home-server/scripts/cilium-l2-vm-canary.sh check
+home-server/scripts/talos-kube-proxy-mode.sh
+
+export CILIUM_L2_CANARY_IP=192.168.11.240
+home-server/scripts/cilium-l2-vm-smoke-test.sh
+```
+
 ## Management Boundary
 
 Git tracks:

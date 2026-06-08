@@ -1,0 +1,19 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: vm-canary-lan
+  labels:
+    app.kubernetes.io/name: vm-canary-lan
+    app.kubernetes.io/part-of: vm-exposure-canary
+spec:
+  loadBalancerIPs: true
+  externalIPs: false
+  serviceSelector:
+    matchLabels:
+      exposure.kanadome.com/cilium-l2: "true"
+  nodeSelector:
+    matchExpressions:
+      - key: kubernetes.io/os
+        operator: In
+        values:
+          - linux

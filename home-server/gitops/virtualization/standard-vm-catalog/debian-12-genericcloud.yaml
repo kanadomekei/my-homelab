@@ -1,0 +1,53 @@
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: debian-12-genericcloud-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: debian-12-genericcloud-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+    os.template.kubevirt.io/debian12: "true"
+  annotations:
+    cdi.kubevirt.io/storage.bind.immediate.requested: "true"
+    vm.catalog.kanadome.com/os: debian
+    vm.catalog.kanadome.com/os-version: "12"
+    vm.catalog.kanadome.com/source-url: https://cloud.debian.org/images/cloud/bookworm/20260601-2496/debian-12-genericcloud-amd64-20260601-2496.qcow2
+spec:
+  source:
+    http:
+      url: https://cloud.debian.org/images/cloud/bookworm/20260601-2496/debian-12-genericcloud-amd64-20260601-2496.qcow2
+  storage:
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    volumeMode: Filesystem
+    resources:
+      requests:
+        storage: 8Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataSource
+metadata:
+  name: debian-12-genericcloud-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: debian-12-genericcloud-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    pvc:
+      name: debian-12-genericcloud-amd64
+      namespace: vm-images
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: VolumeCloneSource
+metadata:
+  name: debian-12-genericcloud-amd64
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: debian-12-genericcloud-amd64
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  source:
+    kind: PersistentVolumeClaim
+    name: debian-12-genericcloud-amd64

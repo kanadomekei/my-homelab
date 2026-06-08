@@ -91,6 +91,8 @@ cilium
 ceph
 sops
 age
+vcluster
+virtctl
 ```
 
 ## Local Environment Defaults
@@ -128,6 +130,8 @@ nix develop -c cilium version --client
 nix develop -c ceph --version
 nix develop -c sops --version
 nix develop -c age --version
+nix develop -c vcluster --version
+nix develop -c virtctl version --client
 ```
 
 ## Cloudflare CLI Access

@@ -60,7 +60,9 @@ printf '[PASS] rendered %s\n' "$RENDERED"
 section "Repository checks"
 git diff --check
 python home-server/scripts/validate-gitops-policy.py "$RENDERED"
-python -m py_compile home-server/scripts/*.py
+pycache_dir="$(mktemp -d)"
+PYTHONPYCACHEPREFIX="$pycache_dir" python -m py_compile home-server/scripts/*.py
+rm -rf "$pycache_dir"
 python home-server/scripts/restore-drill-status.py --offline
 python home-server/scripts/vault-material-status.py --ci
 shfmt -d home-server/scripts

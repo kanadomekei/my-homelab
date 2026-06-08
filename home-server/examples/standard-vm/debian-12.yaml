@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vm-workloads
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: debian-12-demo-ssh
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: debian-12-demo
+    app.kubernetes.io/part-of: standard-vm
+spec:
+  type: ClusterIP
+  selector:
+    kubevirt.io/domain: debian-12-demo
+  ports:
+    - name: ssh
+      port: 22
+      protocol: TCP
+      targetPort: 22
+---
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: debian-12-demo
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: debian-12-demo
+    app.kubernetes.io/part-of: standard-vm
+spec:
+  runStrategy: Manual
+  instancetype:
+    kind: VirtualMachineClusterInstancetype
+    name: vm-standard-small
+  dataVolumeTemplates:
+    - metadata:
+        name: debian-12-demo-root
+      spec:
+        sourceRef:
+          kind: DataSource
+          name: debian-12-genericcloud-amd64
+          namespace: vm-images
+        storage:
+          storageClassName: ceph-block
+          accessModes:
+            - ReadWriteOnce
+          volumeMode: Filesystem
+          resources:
+            requests:
+              storage: 16Gi
+  template:
+    metadata:
+      labels:
+        kubevirt.io/domain: debian-12-demo
+    spec:
+      domain:
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              macAddress: "02:00:00:00:12:12"
+              masquerade: {}
+              ports:
+                - name: ssh
+                  port: 22
+                  protocol: TCP
+        features:
+          acpi: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: debian-12-demo-root
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: debian-12-demo-cloudinit

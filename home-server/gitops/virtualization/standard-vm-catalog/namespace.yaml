@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vm-images
+  labels:
+    app.kubernetes.io/name: standard-vm-catalog
+    app.kubernetes.io/part-of: virtualization

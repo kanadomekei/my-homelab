@@ -23,6 +23,204 @@ Expected:
 - CDI is available;
 - KubeVirt Manager Pods are running.
 
+## Standard VM Catalog
+
+The standard VM catalog stores reusable OS images and instance sizes. Flux
+applies it after CDI and KubeVirt are ready.
+
+```bash
+flux -n flux-system get kustomization standard-vm-catalog
+kubectl -n vm-images get datavolume,datasource,volumeclonesource,pvc
+kubectl get virtualmachineclusterinstancetype
+```
+
+Expected:
+
+- `DataVolume/vm-images/debian-12-genericcloud-amd64` is `Succeeded`;
+- `DataSource/vm-images/debian-12-genericcloud-amd64` points at the imported
+  PVC;
+- `RoleBinding/vm-images/standard-vm-catalog-vm-workloads-default-cloner`
+  allows `vm-workloads/default` to clone from the catalog;
+- `vm-standard-small`, `vm-standard-medium`, and `vm-standard-large` exist.
+
+The catalog `DataVolume` must keep `volumeMode: Filesystem`. The current
+`ceph-block` environment failed validation when CDI imported a qcow2 image into
+a block-mode PVC because the importer could not open `/dev/cdi-block-volume`.
+It must also keep
+`cdi.kubevirt.io/storage.bind.immediate.requested: "true"` because
+`ceph-block` uses `WaitForFirstConsumer`; a standalone image catalog import has
+no VM Pod consumer to trigger PVC binding.
+
+## Standard Debian VM
+
+Create a stopped Debian 12 VM from the catalog example. The example VM clones
+its root disk from `DataSource/vm-images/debian-12-genericcloud-amd64` and uses
+a cloud-init Secret for SSH key injection.
+
+```bash
+kubectl apply -f home-server/examples/standard-vm/debian-12-cloudinit.example.yaml
+kubectl apply -f home-server/examples/standard-vm/debian-12.yaml
+kubectl -n vm-workloads get datavolume,pvc,vm
+```
+
+Before starting the VM, replace
+`AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY` in
+`home-server/examples/standard-vm/debian-12-cloudinit.example.yaml` with the
+operator SSH public key. The committed example intentionally contains only a
+placeholder. Keep the Secret data key named `userdata`; KubeVirt reads that key
+when `cloudInitNoCloud.secretRef` is used.
+
+Start it manually:
+
+```bash
+virtctl -n vm-workloads start debian-12-demo
+kubectl -n vm-workloads wait vmi/debian-12-demo \
+  --for=jsonpath='{.status.phase}'=Running \
+  --timeout=5m
+kubectl -n vm-workloads wait vmi/debian-12-demo \
+  --for=condition=Ready \
+  --timeout=5m
+kubectl -n vm-workloads get vm,vmi
+```
+
+If `virtctl` is unavailable, start and stop by changing `runStrategy`:
+
+```bash
+kubectl -n vm-workloads patch vm debian-12-demo \
+  --type merge \
+  -p '{"spec":{"runStrategy":"Always"}}'
+
+kubectl -n vm-workloads patch vm debian-12-demo \
+  --type merge \
+  -p '{"spec":{"runStrategy":"Halted"}}'
+```
+
+Access SSH with KubeVirt SSH or KubeVirt port-forward:
+
+```bash
+virtctl -n vm-workloads ssh validator@vm/debian-12-demo \
+  --identity-file ~/.ssh/id_ed25519
+
+virtctl -n vm-workloads port-forward vm/debian-12-demo 2222:22
+ssh -p 2222 validator@127.0.0.1
+```
+
+Do not use `kubectl port-forward svc/debian-12-demo-ssh 2222:22` for the
+masquerade VM path. Kubernetes port-forward connects to `localhost:22` inside
+the virt-launcher Pod network namespace, not to the guest VM SSH service.
+
+NodePort access is the short-term LAN exposure path while Cilium
+LoadBalancer/L2 announcement support is not yet promoted into permanent
+GitOps:
+
+```bash
+kubectl apply -f home-server/examples/standard-vm/debian-12-nodeport.yaml
+ssh -p 30222 validator@<node-lan-ip>
+```
+
+Change `nodePort: 30222` before applying if that port is already used.
+
+Cilium LoadBalancer IPAM and L2 announcement canary examples are tracked in:
+
+```text
+home-server/examples/cilium-lb-ipam-l2
+```
+
+The 2026-06-08 canary verified VM SSH through Cilium LB IPAM and L2
+announcements with `192.168.11.240`. The cluster was rolled back to the
+current kube-proxy retained baseline after testing. Do not apply the L2
+resources again until a LAN IP is reserved and Cilium is migrated to
+`kubeProxyReplacement: true` with `l2announcements.enabled: true`. On Talos,
+that migration should also disable kube-proxy with
+`cluster.proxy.disabled: true`. When making that Cilium change, use the Talos
+KubePrism API endpoint for Cilium:
+
+```yaml
+k8sServiceHost: localhost
+k8sServicePort: 7445
+```
+
+Check the current Cilium canary readiness:
+
+```bash
+home-server/scripts/cilium-l2-vm-canary.sh check
+```
+
+Expected after migration:
+
+- `kube-proxy-replacement=true`;
+- `enable-l2-announcements=true`;
+- `enable-lb-ipam=true`;
+- `kube-proxy-daemonset=absent`.
+
+After the Cilium/Talos network migration is complete and a LAN IP has been
+reserved outside DHCP, run the canary against the demo VM:
+
+```bash
+export CILIUM_L2_CANARY_IP=192.168.11.240
+home-server/scripts/cilium-l2-vm-canary.sh apply
+home-server/scripts/cilium-l2-vm-canary.sh ssh
+home-server/scripts/cilium-l2-vm-canary.sh delete
+```
+
+Check restart behavior and root disk persistence:
+
+```bash
+virtctl -n vm-workloads ssh validator@vm/debian-12-demo \
+  --identity-file ~/.ssh/id_ed25519 \
+  --command "sudo sh -c 'echo standard-vm-mvp > /var/tmp/standard-vm-mvp'"
+
+virtctl -n vm-workloads stop debian-12-demo
+kubectl -n vm-workloads wait vmi/debian-12-demo --for=delete --timeout=5m
+
+virtctl -n vm-workloads start debian-12-demo
+kubectl -n vm-workloads wait vmi/debian-12-demo \
+  --for=condition=Ready \
+  --timeout=5m
+
+virtctl -n vm-workloads ssh validator@vm/debian-12-demo \
+  --identity-file ~/.ssh/id_ed25519 \
+  --command "test \"\$(cat /var/tmp/standard-vm-mvp)\" = standard-vm-mvp"
+```
+
+Stop it before snapshots or before deleting the namespace:
+
+```bash
+virtctl -n vm-workloads stop debian-12-demo
+kubectl -n vm-workloads wait vmi/debian-12-demo --for=delete --timeout=5m
+kubectl delete -f home-server/examples/standard-vm/debian-12-nodeport.yaml \
+  --ignore-not-found=true
+kubectl delete namespace vm-workloads --wait=true
+```
+
+For a disposable end-to-end check, run:
+
+```bash
+home-server/scripts/standard-vm-smoke-test.sh
+```
+
+The smoke test generates a temporary SSH key, applies the image catalog, clones
+a Debian root disk, boots a VM, verifies SSH through `virtctl ssh` and
+NodePort, stops and starts the VM again, checks root disk persistence through
+both paths, and deletes its smoke namespace.
+
+When creating new standard VM manifests:
+
+- clone root disks with `dataVolumeTemplates[].spec.sourceRef` from
+  `DataSource/vm-images/debian-12-genericcloud-amd64`;
+- grant the target namespace ServiceAccount clone access in `vm-images` when
+  cloning into a namespace other than `vm-workloads`; this includes source
+  reads and `create` on `datavolumes/source`;
+- set VM root disk storage to `storageClassName: ceph-block` and
+  `volumeMode: Filesystem`;
+- use `runStrategy: Manual` unless the VM should always run;
+- put SSH keys in a cloud-init Secret referenced by `cloudInitNoCloud.secretRef`;
+- add an SSH `Service` that selects `kubevirt.io/domain: <vm-name>`;
+- set a unique, stable `interfaces[].macAddress`; Debian cloud-init validation
+  showed that changing the MAC across stop/start can leave the guest NIC down;
+- use `VirtualMachineClusterInstancetype` names for size selection instead of
+  hardcoding CPU and memory in every VM.
+
 ## Kata Runtime Health
 
 ```bash

@@ -21,6 +21,7 @@ export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosc
 | Velero restore drill, CSI snapshot drill, or VM PVC snapshot drill | `runbooks/velero-restore-drill.md` |
 | Alert rule or Alertmanager check | `runbooks/alerting.md` |
 | Cloudflare Tunnel, Access, or public endpoint inventory | `runbooks/cloudflare-access-inventory.md` |
+| Cilium LB IPAM + L2 VM exposure migration | `runbooks/cilium-lb-ipam-l2-migration.md` |
 | KubeVirt, CDI, Kata, VM snapshot, or vendored manifest operation | `runbooks/virtualization.md` |
 | Full Talos/Kubernetes rebuild | `runbooks/plain-k8s-destructive-rebuild.md` |
 
@@ -28,7 +29,7 @@ export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosc
 
 ```bash
 kubectl get nodes -o wide
-kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
+kubectl -n kube-system get ds cilium cilium-envoy kube-proxy --ignore-not-found
 flux -n kube-system get helmrelease cilium
 cilium status
 kubectl -n rook-ceph get cephcluster rook-ceph
@@ -37,7 +38,8 @@ kubectl -n rook-ceph get cephcluster rook-ceph
 Expected:
 
 - all nodes are `Ready`;
-- Cilium, Cilium Envoy, and kube-proxy are ready on all three nodes;
+- Cilium and Cilium Envoy are ready on all three nodes;
+- kube-proxy is absent because Cilium kube-proxy replacement is enabled;
 - Flux-managed resources are `Ready=True`;
 - Ceph reports `HEALTH_OK`.
 
@@ -201,8 +203,9 @@ done
 
 Expected: `200` for every URL.
 
-## Fixed Control Plane Address
+## Cilium Kubernetes API Endpoint
 
-Cilium is configured with `k8sServiceHost: 192.168.11.10`.
-If the control-plane IP changes, update `gitops/network/cilium/helmrelease.yaml`
-before reconciling Cilium.
+Cilium is configured with `k8sServiceHost: localhost` and
+`k8sServicePort: 7445`, which uses Talos KubePrism on each node. If KubePrism
+is disabled or moved, update `gitops/network/cilium/helmrelease.yaml` before
+reconciling Cilium.

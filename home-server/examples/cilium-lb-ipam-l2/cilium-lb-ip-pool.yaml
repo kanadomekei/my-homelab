@@ -1,0 +1,15 @@
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: vm-canary-lan
+  labels:
+    app.kubernetes.io/name: vm-canary-lan
+    app.kubernetes.io/part-of: vm-exposure-canary
+spec:
+  disabled: true
+  serviceSelector:
+    matchLabels:
+      exposure.kanadome.com/cilium-l2: "true"
+  blocks:
+    - start: 192.168.11.240
+      stop: 192.168.11.240

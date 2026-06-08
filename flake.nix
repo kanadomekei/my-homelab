@@ -87,7 +87,8 @@
             ++ optionalPackage "ceph"
             ++ optionalPackage "sops"
             ++ optionalPackage "age"
-            ++ optionalPackage "vcluster";
+            ++ optionalPackage "vcluster"
+            ++ optionalPackage "kubevirt";
         in
         {
           default = pkgs.mkShell {

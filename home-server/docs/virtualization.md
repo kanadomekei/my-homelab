@@ -103,6 +103,20 @@ creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 Flux. The SSH public key Secret must be in the same namespace as the
 `ComputeInstance`.
 
+For new VMs, `storage.root` creates a fresh root disk from the catalog
+`DataSource`. For migrations or recovery, `storage.existingRootPVC` can attach
+an existing same-namespace bootable PVC instead:
+
+```yaml
+spec:
+  storage:
+    existingRootPVC: debian-12-lan-root
+```
+
+When `existingRootPVC` is set, the generated KubeVirt `VirtualMachine` does not
+include `dataVolumeTemplates`; its `rootdisk` volume references the existing PVC
+with `persistentVolumeClaim.claimName`.
+
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian
 `DataSource`, `VolumeCloneSource`, and source PVC, plus `create` on
@@ -114,7 +128,7 @@ interface. During validation, a Debian VM that received a different generated
 MAC after stop/start left the guest NIC down and SSH did not return.
 The `ComputeInstance` path avoids hand-managing those lower-level manifests for
 normal workloads. The existing persistent `debian-12-lan` VM remains on
-`VMClaim` until a no-data-loss migration to `ComputeInstance` is planned.
+`VMClaim` until a no-data-loss migration to `ComputeInstance` is executed.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk

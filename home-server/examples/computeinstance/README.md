@@ -19,6 +19,12 @@ kubectl -n vm-workloads get computeinstances.platform.kanadome.com
 kubectl -n vm-workloads get vm,svc,pvc
 ```
 
+For migration or recovery testing with an existing bootable root PVC, review:
+
+```bash
+home-server/examples/computeinstance/debian-12-existing-root-pvc.example.yaml
+```
+
 Delete the claim to delete the generated KubeVirt resources:
 
 ```bash

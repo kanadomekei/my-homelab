@@ -85,6 +85,9 @@ Checked on 2026-06-08.
 - Preferred Crossplane platform API: `ComputeInstance` in
   `platform.kanadome.com/v1alpha1`
 - Preferred ComputeInstance Composition: `standard-computeinstance`
+- ComputeInstance storage supports new root PVC creation from the Debian 12
+  catalog or controlled attachment of an existing same-namespace root PVC
+  through `spec.storage.existingRootPVC`
 - Transitional VMClaim Composition: `standard-vmclaim`
 - Persistent VM requests:
   - `vm-workloads/debian-12-lan`

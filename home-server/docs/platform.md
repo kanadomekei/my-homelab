@@ -76,11 +76,30 @@ instead of KubeVirt `accessCredentials.noCloud` for the MVP because validation
 showed that explicit cloud-init rendering works reliably for a custom username
 on the Debian 12 genericcloud image.
 
+For normal new VMs, omit `storage.existingRootPVC` and set `storage.root`.
+Crossplane then creates a new CDI `DataVolume` and root PVC from the Debian 12
+catalog image.
+
+For a controlled migration or recovery, `storage.existingRootPVC` can point at
+an existing PVC in the same namespace:
+
+```yaml
+spec:
+  storage:
+    existingRootPVC: debian-12-lan-root
+```
+
+When `existingRootPVC` is set, the Composition does not create a
+`dataVolumeTemplates` entry. It attaches the named PVC through KubeVirt
+`persistentVolumeClaim` instead. The referenced PVC must already exist, be a
+bootable VM disk, and be safe to attach to the new VM.
+
 MVP limits:
 
 - `image`: `debian-12` only;
 - `size`: `small`, `medium`, or `large`;
-- root disk: `16Gi-100Gi` on `ceph-block`;
+- new root disk: `16Gi-100Gi` on `ceph-block`, or an existing same-namespace
+  root PVC through `storage.existingRootPVC`;
 - LAN IP: auto-assigned from the Cilium `vm-lan` pool;
 - SSH key: `SecretRef` only, no inline public keys;
 - no arbitrary cloud-init passthrough;

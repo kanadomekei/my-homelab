@@ -66,6 +66,10 @@ spec:
                       description: Root disk size on ceph-block.
                       default: 16Gi
                       pattern: ^((1[6-9])|([2-9][0-9])|100)Gi$
+                    existingRootPVC:
+                      type: string
+                      description: Existing root PVC in the ComputeInstance namespace. When set, ComputeInstance attaches this PVC instead of creating a new DataVolume.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                 access:
                   type: object
                   required:

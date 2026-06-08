@@ -143,7 +143,7 @@ MAC after stop/start left the guest NIC down and SSH did not return.
 The `ComputeInstance` path avoids hand-managing those lower-level manifests for
 normal workloads. The persistent `debian-12-lan` VM uses
 `ComputeInstance.spec.storage.existingRootPVC` to retain the original root PVC
-from the earlier `VMClaim` migration.
+from the earlier VM request migration.
 
 `ComputeInstance` now supplies explicit NoCloud network data for `enp1s0` DHCP
 and writes the same systemd-networkd config from cloud-init `bootcmd`. This is

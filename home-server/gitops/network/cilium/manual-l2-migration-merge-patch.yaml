@@ -1,0 +1,10 @@
+spec:
+  values:
+    k8sServiceHost: localhost
+    k8sServicePort: 7445
+    kubeProxyReplacement: true
+    l2announcements:
+      enabled: true
+    k8sClientRateLimit:
+      qps: 20
+      burst: 40

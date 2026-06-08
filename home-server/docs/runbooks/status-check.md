@@ -23,7 +23,7 @@ the underlying commands and expected values for manual follow-up.
 kubectl get nodes -o wide
 kubectl get pods -A --field-selector=status.phase!=Running
 kubectl get events -A --sort-by=.lastTimestamp | tail -80
-kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
+kubectl -n kube-system get ds cilium cilium-envoy kube-proxy --ignore-not-found
 flux get all -A
 ```
 
@@ -31,7 +31,9 @@ Expected:
 
 - all nodes are `Ready`;
 - no unexpected non-running Pods;
-- Cilium, Cilium Envoy, and kube-proxy are `3/3`.
+- Cilium and Cilium Envoy are `3/3`;
+- kube-proxy is `3/3` while Cilium kube-proxy replacement is disabled, and
+  absent after Cilium kube-proxy replacement is enabled.
 - Flux Kustomizations, HelmReleases, and sources are `Ready=True`.
 
 ## Rook/Ceph

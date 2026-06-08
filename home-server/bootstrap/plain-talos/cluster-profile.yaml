@@ -21,6 +21,15 @@ talos:
 
 networking:
   cni: cilium
+  kubeProxy:
+    currentMode: disabled
+    disabledForCiliumL2: true
+  cilium:
+    currentKubeProxyReplacement: true
+    currentK8sServiceEndpoint: localhost:7445
+    vmLanExposure:
+      lbIpam: true
+      l2Announcements: true
 
 storage:
   target: rook-ceph

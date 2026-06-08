@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: debian-12-demo-ssh-lb
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: debian-12-demo
+    app.kubernetes.io/part-of: standard-vm
+    exposure.kanadome.com/cilium-l2: "true"
+spec:
+  type: LoadBalancer
+  loadBalancerClass: io.cilium/l2-announcer
+  externalTrafficPolicy: Cluster
+  selector:
+    kubevirt.io/domain: debian-12-demo
+  ports:
+    - name: ssh
+      port: 22
+      protocol: TCP
+      targetPort: 22

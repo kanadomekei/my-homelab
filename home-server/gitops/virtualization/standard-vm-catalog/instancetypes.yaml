@@ -1,0 +1,38 @@
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: vm-standard-small
+  labels:
+    app.kubernetes.io/name: vm-standard-small
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  cpu:
+    guest: 1
+  memory:
+    guest: 1Gi
+---
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: vm-standard-medium
+  labels:
+    app.kubernetes.io/name: vm-standard-medium
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  cpu:
+    guest: 2
+  memory:
+    guest: 2Gi
+---
+apiVersion: instancetype.kubevirt.io/v1beta1
+kind: VirtualMachineClusterInstancetype
+metadata:
+  name: vm-standard-large
+  labels:
+    app.kubernetes.io/name: vm-standard-large
+    app.kubernetes.io/part-of: standard-vm-catalog
+spec:
+  cpu:
+    guest: 4
+  memory:
+    guest: 4Gi

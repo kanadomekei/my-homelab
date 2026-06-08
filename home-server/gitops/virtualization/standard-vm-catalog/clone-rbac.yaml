@@ -1,0 +1,47 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: standard-vm-catalog-cloner
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: standard-vm-catalog-cloner
+    app.kubernetes.io/part-of: standard-vm-catalog
+rules:
+  - apiGroups:
+      - cdi.kubevirt.io
+    resources:
+      - datasources
+      - volumeclonesources
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - cdi.kubevirt.io
+    resources:
+      - datavolumes/source
+    verbs:
+      - create
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - get
+      - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: standard-vm-catalog-vm-workloads-default-cloner
+  namespace: vm-images
+  labels:
+    app.kubernetes.io/name: standard-vm-catalog-vm-workloads-default-cloner
+    app.kubernetes.io/part-of: standard-vm-catalog
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: vm-workloads
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: standard-vm-catalog-cloner

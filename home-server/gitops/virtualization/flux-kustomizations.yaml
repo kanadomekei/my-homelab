@@ -84,3 +84,22 @@ spec:
   suspend: false
   timeout: 5m
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: standard-vm-catalog
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./home-server/gitops/virtualization/standard-vm-catalog
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 20m
+  wait: false

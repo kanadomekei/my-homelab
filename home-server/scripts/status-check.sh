@@ -39,6 +39,24 @@ same_ready_count() {
 	[[ "$ready" =~ ^[0-9]+$ && "$desired" =~ ^[0-9]+$ && "$desired" -gt 0 && "$ready" -eq "$desired" ]]
 }
 
+daemonset_ready() {
+	local namespace="$1"
+	local ds="$2"
+	local desired ready
+
+	desired="$(kubectl -n "$namespace" get ds "$ds" -o jsonpath='{.status.desiredNumberScheduled}' 2>/dev/null || true)"
+	ready="$(kubectl -n "$namespace" get ds "$ds" -o jsonpath='{.status.numberReady}' 2>/dev/null || true)"
+	if [[ -n "$desired" && "$desired" == "$ready" ]]; then
+		pass "daemonset $namespace/$ds ready $ready/$desired"
+	else
+		fail "daemonset $namespace/$ds ready ${ready:-missing}/${desired:-missing}"
+	fi
+}
+
+cilium_config_value() {
+	kubectl -n kube-system get cm cilium-config -o "jsonpath={.data.$1}" 2>/dev/null || true
+}
+
 run_capture() {
 	local output
 	if ! output="$("$@" 2>&1)"; then
@@ -71,17 +89,26 @@ check_kubernetes() {
 		fail "non-running pods found: $bad_pods"
 	fi
 
-	for ds in cilium cilium-envoy kube-proxy; do
-		local desired ready namespace
-		namespace="kube-system"
-		desired="$(kubectl -n "$namespace" get ds "$ds" -o jsonpath='{.status.desiredNumberScheduled}' 2>/dev/null || true)"
-		ready="$(kubectl -n "$namespace" get ds "$ds" -o jsonpath='{.status.numberReady}' 2>/dev/null || true)"
-		if [[ -n "$desired" && "$desired" == "$ready" ]]; then
-			pass "daemonset $namespace/$ds ready $ready/$desired"
+	daemonset_ready kube-system cilium
+	daemonset_ready kube-system cilium-envoy
+
+	local kpr l2
+	kpr="$(cilium_config_value kube-proxy-replacement)"
+	l2="$(cilium_config_value enable-l2-announcements)"
+
+	if [[ "$kpr" == "true" ]]; then
+		if kubectl -n kube-system get ds kube-proxy >/dev/null 2>&1; then
+			fail "kube-proxy is still present while Cilium kube-proxy replacement is enabled"
 		else
-			fail "daemonset $namespace/$ds ready ${ready:-missing}/${desired:-missing}"
+			pass "kube-proxy is absent because Cilium kube-proxy replacement is enabled"
 		fi
-	done
+	else
+		daemonset_ready kube-system kube-proxy
+	fi
+
+	if [[ "$l2" == "true" && "$kpr" != "true" ]]; then
+		fail "Cilium L2 announcements are enabled without kube-proxy replacement"
+	fi
 }
 
 check_flux() {

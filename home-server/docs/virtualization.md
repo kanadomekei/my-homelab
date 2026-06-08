@@ -12,6 +12,7 @@ operations, and vendored manifest updates.
 | Containerized Data Importer | `v1.65.0` | Flux Kustomizations with vendored upstream manifests |
 | KubeVirt Manager | `v1.5.4` bundled manifest | Flux Kustomization |
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
+| Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
 
@@ -22,6 +23,53 @@ https://kubevirt-manager.kanadome.com
 ## Storage
 
 The default VM storage class is `ceph-block`.
+
+VM image imports and VM root disks must explicitly use
+`volumeMode: Filesystem` with `ceph-block`. Validation showed that defaulting
+to block volume mode caused the CDI importer to fail while opening
+`/dev/cdi-block-volume`. Filesystem mode keeps the RBD-backed PVC mounted as a
+filesystem for CDI import and KubeVirt disk image use.
+
+Reusable catalog image imports also request immediate binding with
+`cdi.kubevirt.io/storage.bind.immediate.requested: "true"`. `ceph-block` uses
+`WaitForFirstConsumer`, which is appropriate for VM root disks but leaves a
+standalone catalog `DataVolume` pending unless CDI is told to bind it
+immediately.
+
+The standard VM image catalog is managed in:
+
+```text
+../gitops/virtualization/standard-vm-catalog
+```
+
+The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
+New VMs should clone from that `DataSource` instead of importing the public HTTP
+image repeatedly.
+
+The first standard VM workload example is tracked in:
+
+```text
+../examples/standard-vm
+```
+
+It creates a stopped Debian 12 VM, injects SSH access through a cloud-init
+Secret, and exposes SSH through a `ClusterIP` Service whose selector can be
+reused by NodePort or LoadBalancer Services. Use `virtctl ssh` or
+`virtctl port-forward` for local operator access. An optional NodePort Service
+is available for LAN testing while Cilium LoadBalancer IPAM and L2
+announcements remain outside the permanent GitOps baseline. The 2026-06-08
+Cilium L2 canary proved VM SSH through a LoadBalancer IP, then the cluster was
+rolled back to the current kube-proxy retained baseline.
+
+Cross-namespace clones from `vm-images` require RBAC in the source namespace.
+The catalog grants `vm-workloads/default` read access to the Debian
+`DataSource`, `VolumeCloneSource`, and source PVC, plus `create` on
+`datavolumes/source`. Other workload namespaces need an equivalent RoleBinding
+before CDI will allow the clone.
+
+Standard VM manifests should set a unique, stable MAC address on the primary
+interface. During validation, a Debian VM that received a different generated
+MAC after stop/start left the guest NIC down and SSH did not return.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk
@@ -79,5 +127,6 @@ Tracked manifest areas:
 - `gitops/virtualization/cdi/operator`
 - `gitops/virtualization/cdi/instance`
 - `gitops/virtualization/kubevirt-manager`
+- `gitops/virtualization/standard-vm-catalog`
 
 Use `runbooks/virtualization.md` when updating these manifests.

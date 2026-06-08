@@ -45,10 +45,10 @@ require_command() {
 
 image_datasource() {
 	case "$1" in
-		debian-12) printf 'debian-12-genericcloud-amd64' ;;
-		ubuntu-24.04) printf 'ubuntu-24-04-noble-cloudimg-amd64' ;;
-		fedora-44) printf 'fedora-44-cloud-base-amd64' ;;
-		*) fail "unsupported COMPUTEINSTANCE_SMOKE_IMAGE: $1" ;;
+	debian-12) printf 'debian-12-genericcloud-amd64' ;;
+	ubuntu-24.04) printf 'ubuntu-24-04-noble-cloudimg-amd64' ;;
+	fedora-44) printf 'fedora-44-cloud-base-amd64' ;;
+	*) fail "unsupported COMPUTEINSTANCE_SMOKE_IMAGE: $1" ;;
 	esac
 }
 
@@ -171,12 +171,12 @@ if [[ "$BACKUP_ENABLED" != "true" && "$BACKUP_ENABLED" != "false" ]]; then
 	fail "COMPUTEINSTANCE_SMOKE_BACKUP_ENABLED must be true or false"
 fi
 case "$BACKUP_SCHEDULE" in
-	manual | daily | weekly | monthly) ;;
-	*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE must be manual, daily, weekly, or monthly" ;;
+manual | daily | weekly | monthly) ;;
+*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE must be manual, daily, weekly, or monthly" ;;
 esac
 case "$BACKUP_RETENTION" in
-	24h | 168h | 672h | 2160h) ;;
-	*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_RETENTION must be 24h, 168h, 672h, or 2160h" ;;
+24h | 168h | 672h | 2160h) ;;
+*) fail "COMPUTEINSTANCE_SMOKE_BACKUP_RETENTION must be 24h, 168h, 672h, or 2160h" ;;
 esac
 IMAGE_DATASOURCE="$(image_datasource "$IMAGE")"
 

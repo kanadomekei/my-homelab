@@ -51,10 +51,18 @@ nix develop -c python home-server/scripts/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
-For a single app:
+For one layer:
 
 ```bash
-kubectl kustomize home-server/gitops/backup/velero >/tmp/velero-rendered.yaml
+kubectl kustomize home-server/gitops/infrastructure >/tmp/infrastructure-rendered.yaml
+kubectl kustomize home-server/gitops/platform >/tmp/platform-rendered.yaml
+kubectl kustomize home-server/gitops/workloads >/tmp/workloads-rendered.yaml
+```
+
+For a single component:
+
+```bash
+kubectl kustomize home-server/gitops/infrastructure/backup/velero >/tmp/velero-rendered.yaml
 kubectl apply --dry-run=server -f /tmp/velero-rendered.yaml
 ```
 

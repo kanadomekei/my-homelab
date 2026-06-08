@@ -15,6 +15,29 @@ Talos Linux
 
 This document describes the currently installed plain Kubernetes homelab.
 
+## GitOps Layers
+
+GitOps manifests are organized into three layers:
+
+```text
+infrastructure
+  -> platform
+    -> workloads
+```
+
+`infrastructure` contains the cluster substrate: Cilium, Cloudflare Tunnel,
+Rook/Ceph, Vault, External Secrets Operator, cert-manager, Velero,
+observability, Knative, KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
+
+`platform` contains the self-service and PaaS layer: Crossplane, Crossplane
+packages, VMClaim API, VM catalogs, CloudNativePG, vCluster Platform,
+Crossview, and Kratix.
+
+`workloads` contains the actual things used on the platform: VMClaims,
+PostgreSQL clusters, apps, and development vClusters.
+
+See `architecture/gitops-layout.md` for the ownership rules.
+
 ## Nodes
 
 The cluster uses three physical nodes on `192.168.11.0/24`.
@@ -58,9 +81,11 @@ resources. It should define higher-level APIs for resources such as databases,
 VM requests, and application environments, while Flux remains the GitOps
 source-of-truth reconciler.
 
-The current installation is the Crossplane control plane only. Providers,
-Compositions, and Claims should be added incrementally after the first concrete
-service API is designed.
+The first concrete API is `VMClaim`, backed by Crossplane,
+provider-kubernetes, KubeVirt, CDI, Ceph, and Cilium L2 LoadBalancer IPAM.
+Git stores user intent and platform configuration; Crossplane-generated
+`VirtualMachine`, SSH `Service`, and cloud-init `Secret` resources are not
+committed back to Git.
 
 ## Serverless
 

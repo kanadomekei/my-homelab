@@ -179,7 +179,7 @@ package_update: false
 EOF
 
 section "Apply standard VM catalog"
-kubectl apply -k home-server/gitops/virtualization/standard-vm-catalog
+kubectl apply -k home-server/gitops/platform/catalogs/vm/standard
 kubectl -n vm-images wait datavolume/debian-12-genericcloud-amd64 \
 	--for=condition=Ready \
 	--timeout="$IMPORT_TIMEOUT"

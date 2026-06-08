@@ -40,7 +40,7 @@ addresses.
 
 | Use | Mechanism | Status |
 | --- | --- | --- |
-| Persistent LAN SSH | `Service/type: LoadBalancer` with Cilium L2 | Standard path; `debian-12-lan` uses `192.168.11.240` |
+| Persistent LAN SSH | `Service/type: LoadBalancer` with Cilium L2 | Standard path; `debian-12-lan` uses a `vm-lan` IP |
 | Operator access | `virtctl ssh` / `virtctl port-forward` | Supported for local administration |
 | Disposable fallback | `Service/type: NodePort` | Kept only for smoke tests and debugging |
 | Public internet access | Cloudflare Tunnel or bastion | Future path; do not expose raw SSH directly without an access boundary |
@@ -58,16 +58,18 @@ disables kube-proxy through Talos machine configuration and points Cilium at
 the local KubePrism endpoint, `localhost:7445`.
 
 The production VM LAN range is `192.168.11.240-192.168.11.249` and is managed
-by `gitops/network/cilium-l2`. The router DHCP scope must exclude this range;
-Git can reserve it for Cilium but cannot enforce the router DHCP setting. The
-first GitOps-managed VM is `vm-workloads/debian-12-lan`, exposed for SSH at
-`192.168.11.240`.
+by `gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
+exclude this range; Git can reserve it for Cilium but cannot enforce the router
+DHCP setting. The first GitOps-managed VM request is
+`VMClaim/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the
+`vm-lan` pool.
 
 ```bash
 home-server/scripts/cilium-l2-vm-canary.sh check
 home-server/scripts/talos-kube-proxy-mode.sh
 
-ssh -i ~/.ssh/id_ed25519 kanadome@192.168.11.240
+VM_IP="$(kubectl -n vm-workloads get vmclaim debian-12-lan -o jsonpath='{.status.lanIP}')"
+ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
 ```
 
 ## Management Boundary

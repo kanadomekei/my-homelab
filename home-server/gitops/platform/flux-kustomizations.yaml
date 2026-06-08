@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 30m
-  path: ./home-server/gitops/platform/crossplane-packages
+  path: ./home-server/gitops/platform/crossplane/packages
   prune: true
   sourceRef:
     kind: GitRepository
@@ -27,6 +27,25 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: standard-vm-catalog
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./home-server/gitops/platform/catalogs/vm/standard
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 20m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: vmclaim-api
   namespace: flux-system
 spec:
@@ -34,7 +53,7 @@ spec:
     - name: crossplane-packages
     - name: standard-vm-catalog
   interval: 30m
-  path: ./home-server/gitops/platform/vmclaim-api
+  path: ./home-server/gitops/platform/apis/vmclaim
   prune: true
   sourceRef:
     kind: GitRepository

@@ -14,7 +14,7 @@ operations, and vendored manifest updates.
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
 | Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
 | VMClaim API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
-| VM Workloads | `debian-12-lan` on `192.168.11.240` | Flux Kustomization |
+| VM Workloads | `VMClaim/vm-workloads/debian-12-lan` | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
 
@@ -41,24 +41,27 @@ immediately.
 The standard VM image catalog is managed in:
 
 ```text
-../gitops/virtualization/standard-vm-catalog
+../gitops/platform/catalogs/vm/standard
 ```
 
 The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
 New VMs should clone from that `DataSource` instead of importing the public HTTP
 image repeatedly.
 
-The first GitOps-managed standard VM workload is tracked in:
+The first GitOps-managed standard VM workload is tracked as a `VMClaim` in:
 
 ```text
-../gitops/virtualization/vm-workloads
+../gitops/workloads/vm
 ```
 
-It creates an always-running Debian 12 VM, injects SSH access through a
-cloud-init Secret, and exposes SSH through Cilium LoadBalancer IPAM and L2
-announcements at `192.168.11.240`. The production VM LAN pool is
-`192.168.11.240-192.168.11.249` and is tracked in
-`../gitops/network/cilium-l2`. The router DHCP scope must exclude that range.
+Git stores the `VMClaim` and the input public SSH key Secret. Crossplane
+generates the concrete KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
+`Service`. Generated resources should not be committed back to Git.
+
+The production VM LAN pool is `192.168.11.240-192.168.11.249` and is tracked
+in `../gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
+exclude that range. `debian-12-lan` currently uses auto assignment from that
+pool.
 
 The disposable standard VM examples remain in:
 
@@ -69,7 +72,7 @@ The disposable standard VM examples remain in:
 The Crossplane VMClaim API is tracked in:
 
 ```text
-../gitops/platform/vmclaim-api
+../gitops/platform/apis/vmclaim
 ```
 
 It exposes the first self-service VM abstraction:
@@ -95,8 +98,8 @@ spec:
 
 `VMClaim` currently supports only standard Debian 12 VMs from the catalog. It
 creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
-`LoadBalancer` Service. The SSH public key Secret must be in the same namespace
-as the `VMClaim`.
+`LoadBalancer` Service. Those generated resources are owned by Crossplane, not
+Flux. The SSH public key Secret must be in the same namespace as the `VMClaim`.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian
@@ -104,9 +107,11 @@ The catalog grants `vm-workloads/default` read access to the Debian
 `datavolumes/source`. Other workload namespaces need an equivalent RoleBinding
 before CDI will allow the clone.
 
-Standard VM manifests should set a unique, stable MAC address on the primary
+Direct KubeVirt VM manifests should set a unique, stable MAC address on the primary
 interface. During validation, a Debian VM that received a different generated
 MAC after stop/start left the guest NIC down and SSH did not return.
+The `VMClaim` path avoids hand-managing those lower-level manifests for normal
+workloads.
 
 Ceph RBD CSI snapshots are available through
 `VolumeSnapshotClass/ceph-block`, and Velero has CSI support enabled. VM disk
@@ -159,11 +164,11 @@ reconciliation time.
 
 Tracked manifest areas:
 
-- `gitops/virtualization/kubevirt/operator`
-- `gitops/virtualization/kubevirt/instance`
-- `gitops/virtualization/cdi/operator`
-- `gitops/virtualization/cdi/instance`
-- `gitops/virtualization/kubevirt-manager`
-- `gitops/virtualization/standard-vm-catalog`
+- `gitops/infrastructure/virtualization/kubevirt/operator`
+- `gitops/infrastructure/virtualization/kubevirt/instance`
+- `gitops/infrastructure/virtualization/cdi/operator`
+- `gitops/infrastructure/virtualization/cdi/instance`
+- `gitops/infrastructure/virtualization/kubevirt-manager`
+- `gitops/platform/catalogs/vm/standard`
 
 Use `runbooks/virtualization.md` when updating these manifests.

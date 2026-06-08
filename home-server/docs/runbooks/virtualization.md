@@ -51,24 +51,29 @@ It must also keep
 `ceph-block` uses `WaitForFirstConsumer`; a standalone image catalog import has
 no VM Pod consumer to trigger PVC binding.
 
-## Standard Debian VM
+## Persistent Standard Debian VM
 
-The first GitOps-managed persistent VM is `vm-workloads/debian-12-lan`.
-It uses the Debian 12 catalog image, starts with `runStrategy: Always`, and
-exposes SSH through Cilium L2 at `192.168.11.240`.
+The first GitOps-managed persistent VM request is
+`VMClaim/vm-workloads/debian-12-lan`. Git stores the claim and the input public
+SSH key Secret. Crossplane generates the KubeVirt `VirtualMachine`, cloud-init
+`Secret`, and SSH `Service`.
 
 ```bash
 flux -n flux-system get kustomization vm-workloads
+kubectl -n vm-workloads get vmclaims.platform.kanadome.com -o wide
 kubectl -n vm-workloads get vm,vmi,datavolume,pvc,svc -o wide
-ssh -i ~/.ssh/id_ed25519 kanadome@192.168.11.240
+VM_IP="$(kubectl -n vm-workloads get vmclaim debian-12-lan -o jsonpath='{.status.lanIP}')"
+ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
 ```
 
 Expected:
 
+- `VMClaim/debian-12-lan` exists and is not waiting for the SSH key Secret;
 - `VirtualMachine/debian-12-lan` exists;
 - `VirtualMachineInstance/debian-12-lan` is `Running` and `Ready`;
 - `PVC/debian-12-lan-root` is `Bound`;
-- `Service/debian-12-lan-ssh` has external IP `192.168.11.240`;
+- `Service/debian-12-lan-ssh` has an external IP from
+  `192.168.11.240-249`;
 - SSH reaches the VM as user `kanadome`.
 
 The production VM LAN range is `192.168.11.240-192.168.11.249`. Keep that
@@ -325,20 +330,20 @@ them without fetching remote YAML during reconciliation.
 
 When updating, record the source version and regenerate these directories:
 
-- `gitops/virtualization/kubevirt/operator`
-- `gitops/virtualization/kubevirt/instance`
-- `gitops/virtualization/cdi/operator`
-- `gitops/virtualization/cdi/instance`
-- `gitops/virtualization/kubevirt-manager`
+- `gitops/infrastructure/virtualization/kubevirt/operator`
+- `gitops/infrastructure/virtualization/kubevirt/instance`
+- `gitops/infrastructure/virtualization/cdi/operator`
+- `gitops/infrastructure/virtualization/cdi/instance`
+- `gitops/infrastructure/virtualization/kubevirt-manager`
 
 Validate the rendered manifests:
 
 ```bash
-kubectl kustomize home-server/gitops/virtualization/kubevirt/operator >/dev/null
-kubectl kustomize home-server/gitops/virtualization/kubevirt/instance >/dev/null
-kubectl kustomize home-server/gitops/virtualization/cdi/operator >/dev/null
-kubectl kustomize home-server/gitops/virtualization/cdi/instance >/dev/null
-kubectl kustomize home-server/gitops/virtualization/kubevirt-manager >/dev/null
+kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt/operator >/dev/null
+kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt/instance >/dev/null
+kubectl kustomize home-server/gitops/infrastructure/virtualization/cdi/operator >/dev/null
+kubectl kustomize home-server/gitops/infrastructure/virtualization/cdi/instance >/dev/null
+kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt-manager >/dev/null
 ```
 
 Reconcile and verify:

@@ -11,7 +11,7 @@ It is installed as a Flux-managed Helm release in `crossplane-system`.
 | Helm chart | `crossplane-stable/crossplane` |
 | Chart version | `2.3.1` |
 | App version | `2.3.1` |
-| GitOps path | `gitops/platform/crossplane` |
+| GitOps path | `gitops/platform/crossplane/operator` |
 | Metrics | enabled |
 
 Crossplane packages are managed separately from the Helm release:
@@ -22,7 +22,7 @@ Crossplane packages are managed separately from the Helm release:
 | `function-go-templating` | `v0.12.1` | Render composed resources from VMClaim templates |
 | `function-auto-ready` | `v0.6.5` | Mark composite resources ready when composed resources are ready |
 
-Package manifests are tracked in `gitops/platform/crossplane-packages`.
+Package manifests are tracked in `gitops/platform/crossplane/packages`.
 
 ## VMClaim
 
@@ -35,7 +35,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 | Kind | `VMClaim` |
 | XRD | `vmclaims.platform.kanadome.com` |
 | Composition | `standard-vmclaim` |
-| GitOps path | `gitops/platform/vmclaim-api` |
+| GitOps path | `gitops/platform/apis/vmclaim` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
 The MVP supports standard Debian 12 KubeVirt VMs only:
@@ -97,7 +97,7 @@ Crossview provides a dashboard for Crossplane resources.
 | Helm chart | `crossview/crossview` |
 | Chart version | `4.4.0` |
 | App version | `v4.4.0` |
-| GitOps path | `gitops/platform/crossview` |
+| GitOps path | `gitops/platform/ui/crossview` |
 | URL | `https://crossview.kanadome.com` |
 | Origin service | `http://crossview-service.crossview.svc.cluster.local:80` |
 
@@ -126,7 +126,7 @@ self-service APIs.
 | Helm chart | `cnpg/cloudnative-pg` |
 | Chart version | `0.28.2` |
 | App version | `1.29.1` |
-| GitOps path | `gitops/platform/cloudnative-pg` |
+| GitOps path | `gitops/platform/databases/cloudnative-pg` |
 | Scope | cluster-wide |
 | PodMonitor | enabled |
 | Grafana dashboard | installed in `monitoring` |
@@ -149,6 +149,7 @@ storage path.
 | Storage | `1Gi` on `ceph-block` |
 | Database | `app` |
 | Owner | `app` |
+| GitOps path | `gitops/workloads/databases/postgres-smoke` |
 
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
@@ -163,7 +164,7 @@ operating virtual Kubernetes clusters.
 | Namespace | `vcluster-platform` |
 | Helm chart | `loft/vcluster-platform` |
 | Chart version | `4.9.1` |
-| GitOps path | `gitops/platform/vcluster-platform` |
+| GitOps path | `gitops/platform/virtual-clusters/vcluster-platform` |
 | URL | `https://vcluster.kanadome.com` |
 | Origin service | `http://loft.vcluster-platform.svc.cluster.local:80` |
 | Storage | `10Gi` on `ceph-block` |
@@ -192,7 +193,7 @@ self-service templates.
 | Helm chart | `loft/vcluster` |
 | Chart version | `0.34.1` |
 | Release | `dev-vcluster` |
-| GitOps path | `gitops/platform/dev-vcluster` |
+| GitOps path | `gitops/workloads/virtual-clusters/dev-vcluster` |
 | Storage | `5Gi` on `ceph-block` |
 
 This virtual cluster is for platform validation and development workflows. Do
@@ -209,7 +210,7 @@ Promises. It is installed as a GitOps-managed upstream release manifest.
 | Namespace | `kratix-platform-system` |
 | Release | `latest` |
 | Manifest digest | `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a` |
-| GitOps path | `gitops/platform/kratix` |
+| GitOps path | `gitops/platform/promises/kratix` |
 | Controller | `kratix-platform-controller-manager` |
 | Certificate dependency | `cert-manager` |
 
@@ -246,8 +247,9 @@ Git
 
 ## Next Candidates
 
-- Add the first GitOps-managed production `VMClaim` after ownership and naming
-  rules are decided.
+- Stabilize the first GitOps-managed persistent `VMClaim`,
+  `vm-workloads/debian-12-lan`, and then re-enable pruning on the
+  `vm-workloads` Flux Kustomization after generated resources are healthy.
 - Add a Kratix Promise or UI workflow that creates a `VMClaim`.
 - Add a PostgreSQL Composition backed by CloudNativePG once the backup model is
   settled for application databases.

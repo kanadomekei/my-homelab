@@ -69,11 +69,11 @@ Expected after promotion:
 - `CLUSTER_PROXY_DISABLED=true` on every Talos node;
 - `kube-proxy` DaemonSet is absent.
 
-The production VM LAN pool is tracked in `gitops/network/cilium-l2`:
+The production VM LAN pool is tracked in `gitops/infrastructure/network/cilium-l2`:
 
 - range: `192.168.11.240-192.168.11.249`;
-- first persistent VM: `vm-workloads/debian-12-lan`;
-- first persistent VM SSH IP: `192.168.11.240`.
+- first persistent VM request: `VMClaim/vm-workloads/debian-12-lan`;
+- first persistent VM SSH IP: auto-assigned from the pool.
 
 Keep the full range excluded from the router DHCP scope. Use free addresses in
 that range for future VM LoadBalancer Services.
@@ -100,7 +100,7 @@ confirming it is outside DHCP and unused on the LAN.
 ## Permanent Cilium Values
 
 The permanent rollout uses these values in
-`home-server/gitops/network/cilium/helmrelease.yaml`:
+`home-server/gitops/infrastructure/network/cilium/helmrelease.yaml`:
 
 ```yaml
 k8sServiceHost: localhost
@@ -125,7 +125,7 @@ flux -n flux-system suspend kustomization flux-system
 
 kubectl -n kube-system patch helmrelease.helm.toolkit.fluxcd.io cilium \
   --type merge \
-  --patch-file home-server/gitops/network/cilium/manual-l2-migration-merge-patch.yaml
+  --patch-file home-server/gitops/infrastructure/network/cilium/manual-l2-migration-merge-patch.yaml
 
 flux -n kube-system reconcile helmrelease cilium --with-source
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
@@ -250,7 +250,7 @@ If Service networking breaks, restore the previous Cilium values:
 ```bash
 kubectl -n kube-system patch helmrelease.helm.toolkit.fluxcd.io cilium \
   --type merge \
-  --patch-file home-server/gitops/network/cilium/manual-kube-proxy-retained-merge-patch.yaml
+  --patch-file home-server/gitops/infrastructure/network/cilium/manual-kube-proxy-retained-merge-patch.yaml
 
 talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   patch machineconfig \

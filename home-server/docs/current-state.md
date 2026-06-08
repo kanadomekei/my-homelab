@@ -40,22 +40,12 @@ Checked on 2026-06-08.
 
 - Flux manages the cluster from `home-server/clusters/plain-talos`.
 - The main reconciliation source is the `main` branch of this repository.
-- Current add-on areas:
-  - `backup/velero`
-  - `apps/kite`
-  - `apps/flux-operator`
-  - `apps/wasmcloud`
-  - `network/cilium`
-  - `network/cilium-l2`
-  - `network/cloudflare-tunnel`
-  - `platform/crossplane`
-  - `platform/crossplane-packages`
-  - `platform/vmclaim-api`
-  - `security/external-secrets`
-  - `security/vault`
-  - `serverless`
-  - `storage/rook-ceph-target`
-  - `virtualization`
+- GitOps is organized into three layers:
+  - `infrastructure`: cluster-wide substrate such as networking, storage,
+    security, backup, observability, serverless, and virtualization operators;
+  - `platform`: self-service APIs, catalogs, platform UIs, Crossplane packages,
+    and platform operators;
+  - `workloads`: actual VM, database, app, and virtual cluster requests.
 
 ## Security
 
@@ -95,7 +85,8 @@ Checked on 2026-06-08.
 - First Crossplane platform API: `VMClaim` in
   `platform.kanadome.com/v1alpha1`
 - First VMClaim Composition: `standard-vmclaim`
-- Persistent VMClaims: none yet
+- Persistent VMClaims:
+  - `vm-workloads/debian-12-lan`
 
 ## Observability And UI
 
@@ -148,5 +139,5 @@ Checked on 2026-06-08.
 - Kata extension version: `3.26.0`
 - `RuntimeClass/kata`: managed by GitOps
 - Standard VM catalog: Debian 12 genericcloud image in `vm-images`
-- First persistent VM: `vm-workloads/debian-12-lan`
-- First persistent VM SSH: `kanadome@192.168.11.240`
+- First persistent VMClaim: `vm-workloads/debian-12-lan`
+- First persistent VM SSH: `kanadome@<assigned vm-lan IP>`

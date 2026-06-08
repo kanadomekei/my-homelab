@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - backup/velero
+  - network/cilium
+  - network/cilium-l2
+  - network/cloudflare-tunnel
+  - observability/monitoring
+  - security/cert-manager
+  - security/external-secrets
+  - security/vault
+  - serverless
+  - storage
+  - virtualization

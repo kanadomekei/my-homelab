@@ -79,7 +79,7 @@ Drill cadence:
 | CSI PVC snapshot smoke test | Monthly |
 | Vault Raft snapshot and restore tabletop | Monthly snapshot, quarterly tabletop |
 | Kite PVC restore drill | Quarterly or before large Kite changes |
-| KubeVirt VM PVC snapshot drill | Quarterly for `vm-workloads/debian-12-lan` |
+| KubeVirt VM PVC snapshot drill | Quarterly for `VMClaim/vm-workloads/debian-12-lan` |
 | Destructive rebuild tabletop | Twice a year |
 
 Run and record drills with `runbooks/velero-restore-drill.md`.
@@ -87,8 +87,9 @@ Run and record drills with `runbooks/velero-restore-drill.md`.
 ## VM Disks
 
 KubeVirt VM disks are not considered safely restorable from crash-consistent
-snapshots while the guest is running. Stop `vm-workloads/debian-12-lan` before
-taking manual CSI snapshot backups of its PVC namespace.
+snapshots while the guest is running. Stop the generated
+`VirtualMachine/vm-workloads/debian-12-lan` before taking manual CSI snapshot
+backups of its PVC namespace.
 
 For VM-specific guidance, see `virtualization.md` and
 `runbooks/velero-restore-drill.md`.

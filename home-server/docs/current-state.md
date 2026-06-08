@@ -88,7 +88,7 @@ Checked on 2026-06-08.
 - ComputeInstance storage supports new root PVC creation from the Debian 12
   catalog or controlled attachment of an existing same-namespace root PVC
   through `spec.storage.existingRootPVC`
-- Transitional VMClaim Composition: `standard-vmclaim`
+- Legacy VMClaim Composition retained for compatibility: `standard-vmclaim`
 - Persistent VM requests:
   - `vm-workloads/debian-12-lan`
 

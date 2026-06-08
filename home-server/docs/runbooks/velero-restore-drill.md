@@ -35,7 +35,7 @@ Expected:
 | CSI PVC snapshot smoke test | Monthly | Validates Ceph RBD snapshot and restore |
 | Kite PVC restore drill | Quarterly or before large Kite changes | Restore into `kite-restore-drill` only |
 | Vault Raft snapshot backup and restore tabletop | Monthly snapshot, quarterly tabletop | Do not overwrite production Vault |
-| KubeVirt VM PVC snapshot drill | Quarterly for `VMClaim/vm-workloads/debian-12-lan` | Stop the generated VM first |
+| KubeVirt VM PVC snapshot drill | Quarterly for `ComputeInstance/vm-workloads/debian-12-lan` | Stop the generated VM first |
 | Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
 
 After each drill, update `restore-drill-evidence.json` and validate it:

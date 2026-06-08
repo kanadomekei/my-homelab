@@ -12,5 +12,5 @@ Use `virtctl ssh` or `virtctl port-forward` for local operator access. Apply
 
 `debian-12-lan-gitops/` is the previous direct GitOps version of the persistent
 LAN VM. Keep it as a reference only. The live VM workload is now represented by
-`gitops/workloads/vm/debian-12-lan/vmclaim.yaml`; Crossplane generates the
+`gitops/workloads/vm/debian-12-lan/computeinstance.yaml`; Crossplane generates the
 concrete `VirtualMachine`, SSH `Service`, and cloud-init `Secret`.

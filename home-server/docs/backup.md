@@ -79,7 +79,7 @@ Drill cadence:
 | CSI PVC snapshot smoke test | Monthly |
 | Vault Raft snapshot and restore tabletop | Monthly snapshot, quarterly tabletop |
 | Kite PVC restore drill | Quarterly or before large Kite changes |
-| KubeVirt VM PVC snapshot drill | Quarterly for `VMClaim/vm-workloads/debian-12-lan` |
+| KubeVirt VM PVC snapshot drill | Quarterly for `ComputeInstance/vm-workloads/debian-12-lan` |
 | Destructive rebuild tabletop | Twice a year |
 
 Run and record drills with `runbooks/velero-restore-drill.md`.

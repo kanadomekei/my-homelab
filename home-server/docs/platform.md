@@ -107,10 +107,8 @@ MVP limits:
 
 Examples are in `examples/computeinstance`.
 
-`VMClaim` remains as a transitional compatibility API for the existing
-`vm-workloads/debian-12-lan` instance until the persistent VM migration is
-planned separately. New disposable validation and future user-facing VM
-requests should use `ComputeInstance`.
+`VMClaim` remains as a legacy compatibility API, but persistent VM workloads
+should use `ComputeInstance`.
 
 ## Crossview
 

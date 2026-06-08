@@ -49,6 +49,8 @@ Checked on 2026-06-08.
   - `network/cilium-l2`
   - `network/cloudflare-tunnel`
   - `platform/crossplane`
+  - `platform/crossplane-packages`
+  - `platform/vmclaim-api`
   - `security/external-secrets`
   - `security/vault`
   - `serverless`
@@ -86,8 +88,14 @@ Checked on 2026-06-08.
 - Kratix: `latest` release manifest, digest
   `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a`
 - Kratix namespace: `kratix-platform-system`
-- Providers, Functions, Configurations, XRDs, Compositions, and Claims: not
-  installed yet
+- Crossplane provider-kubernetes: `v1.2.1`
+- Crossplane functions:
+  - `function-go-templating` `v0.12.1`
+  - `function-auto-ready` `v0.6.5`
+- First Crossplane platform API: `VMClaim` in
+  `platform.kanadome.com/v1alpha1`
+- First VMClaim Composition: `standard-vmclaim`
+- Persistent VMClaims: none yet
 
 ## Observability And UI
 

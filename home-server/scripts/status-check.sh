@@ -362,7 +362,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
+	local crossplane_ready rbac_ready provider_kubernetes_healthy function_go_templating_healthy function_auto_ready_healthy vmclaim_xrd_established cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc dev_vcluster_ready dev_vcluster_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -375,6 +375,46 @@ check_platform_api() {
 		pass "Crossplane RBAC Manager deployment ready $rbac_ready"
 	else
 		fail "Crossplane RBAC Manager deployment ready ${rbac_ready:-missing}"
+	fi
+
+	provider_kubernetes_healthy="$(kubectl get provider.pkg.crossplane.io provider-kubernetes -o jsonpath='{.status.conditions[?(@.type=="Healthy")].status}' 2>/dev/null || true)"
+	if [[ "$provider_kubernetes_healthy" == "True" ]]; then
+		pass "Crossplane provider-kubernetes is Healthy"
+	else
+		fail "Crossplane provider-kubernetes Healthy condition is ${provider_kubernetes_healthy:-missing}"
+	fi
+
+	function_go_templating_healthy="$(kubectl get function.pkg.crossplane.io function-go-templating -o jsonpath='{.status.conditions[?(@.type=="Healthy")].status}' 2>/dev/null || true)"
+	if [[ "$function_go_templating_healthy" == "True" ]]; then
+		pass "Crossplane function-go-templating is Healthy"
+	else
+		fail "Crossplane function-go-templating Healthy condition is ${function_go_templating_healthy:-missing}"
+	fi
+
+	function_auto_ready_healthy="$(kubectl get function.pkg.crossplane.io function-auto-ready -o jsonpath='{.status.conditions[?(@.type=="Healthy")].status}' 2>/dev/null || true)"
+	if [[ "$function_auto_ready_healthy" == "True" ]]; then
+		pass "Crossplane function-auto-ready is Healthy"
+	else
+		fail "Crossplane function-auto-ready Healthy condition is ${function_auto_ready_healthy:-missing}"
+	fi
+
+	if kubectl get clusterproviderconfig.kubernetes.m.crossplane.io in-cluster >/dev/null 2>&1; then
+		pass "provider-kubernetes ClusterProviderConfig/in-cluster exists"
+	else
+		fail "provider-kubernetes ClusterProviderConfig/in-cluster is missing"
+	fi
+
+	vmclaim_xrd_established="$(kubectl get xrd vmclaims.platform.kanadome.com -o jsonpath='{.status.conditions[?(@.type=="Established")].status}' 2>/dev/null || true)"
+	if [[ "$vmclaim_xrd_established" == "True" ]]; then
+		pass "VMClaim XRD is Established"
+	else
+		fail "VMClaim XRD Established condition is ${vmclaim_xrd_established:-missing}"
+	fi
+
+	if kubectl get composition.apiextensions.crossplane.io standard-vmclaim >/dev/null 2>&1; then
+		pass "Composition/standard-vmclaim exists"
+	else
+		fail "Composition/standard-vmclaim is missing"
 	fi
 
 	cnpg_ready="$(kubectl -n cnpg-system get deploy cnpg-cloudnative-pg -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
@@ -479,6 +519,18 @@ check_platform_api() {
 		pass "Crossplane package API resources are registered"
 	else
 		fail "Crossplane package API resources are missing"
+	fi
+
+	if kubectl api-resources --api-group=kubernetes.m.crossplane.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
+		pass "provider-kubernetes namespaced API resources are registered"
+	else
+		fail "provider-kubernetes namespaced API resources are missing"
+	fi
+
+	if kubectl api-resources --api-group=platform.kanadome.com 2>/dev/null | awk '$1 == "vmclaims" {found=1} END {exit !found}'; then
+		pass "VMClaim platform API resource is registered"
+	else
+		fail "VMClaim platform API resource is missing"
 	fi
 
 	if kubectl api-resources --api-group=postgresql.cnpg.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then

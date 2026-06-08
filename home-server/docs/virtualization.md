@@ -13,6 +13,7 @@ operations, and vendored manifest updates.
 | KubeVirt Manager | `v1.5.4` bundled manifest | Flux Kustomization |
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
 | Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
+| VMClaim API | `platform.kanadome.com/v1alpha1` | Crossplane Composition |
 | VM Workloads | `debian-12-lan` on `192.168.11.240` | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
@@ -64,6 +65,38 @@ The disposable standard VM examples remain in:
 ```text
 ../examples/standard-vm
 ```
+
+The Crossplane VMClaim API is tracked in:
+
+```text
+../gitops/platform/vmclaim-api
+```
+
+It exposes the first self-service VM abstraction:
+
+```yaml
+apiVersion: platform.kanadome.com/v1alpha1
+kind: VMClaim
+spec:
+  image: debian-12
+  size: small
+  storage:
+    root: 16Gi
+  access:
+    ssh:
+      username: kanadome
+      publicKeySecretRef:
+        name: kanadome-ssh-public-key
+    lan:
+      enabled: true
+      ipMode: Auto
+  power: Running
+```
+
+`VMClaim` currently supports only standard Debian 12 VMs from the catalog. It
+creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
+`LoadBalancer` Service. The SSH public key Secret must be in the same namespace
+as the `VMClaim`.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian

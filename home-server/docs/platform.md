@@ -51,6 +51,7 @@ spec:
   size: small
   storage:
     root: 16Gi
+    deletionPolicy: Delete
   access:
     ssh:
       username: kanadome
@@ -65,6 +66,7 @@ spec:
 The Composition creates:
 
 - a cloud-init `Secret`;
+- a CDI `DataVolume` for generated root disks;
 - a KubeVirt `VirtualMachine`;
 - an SSH `Service/type: LoadBalancer` using Cilium L2.
 
@@ -78,7 +80,12 @@ on the Debian 12 genericcloud image.
 
 For normal new VMs, omit `storage.existingRootPVC` and set `storage.root`.
 Crossplane then creates a new CDI `DataVolume` and root PVC from the Debian 12
-catalog image.
+catalog image. Set `storage.deletionPolicy` explicitly:
+
+| Policy | Meaning |
+| --- | --- |
+| `Delete` | Delete the generated `DataVolume` and root PVC when the `ComputeInstance` is deleted. Use this for disposable VMs and smoke tests. |
+| `Retain` | Leave the generated `DataVolume` and root PVC behind when the `ComputeInstance` is deleted. Use this before destructive API ownership changes or when the root disk should survive VM request deletion. |
 
 For a controlled migration or recovery, `storage.existingRootPVC` can point at
 an existing PVC in the same namespace:
@@ -87,12 +94,27 @@ an existing PVC in the same namespace:
 spec:
   storage:
     existingRootPVC: debian-12-lan-root
+    deletionPolicy: Retain
 ```
 
 When `existingRootPVC` is set, the Composition does not create a
-`dataVolumeTemplates` entry. It attaches the named PVC through KubeVirt
-`persistentVolumeClaim` instead. The referenced PVC must already exist, be a
-bootable VM disk, and be safe to attach to the new VM.
+root `DataVolume`. It attaches the named PVC through KubeVirt
+`persistentVolumeClaim` instead, and the effective disk policy is always
+`Retain`. The referenced PVC must already exist, be a bootable VM disk, and be
+safe to attach to the new VM.
+
+`ComputeInstance.status` is the UI/API read model for the MVP:
+
+| Field | Meaning |
+| --- | --- |
+| `phase` | KubeVirt printable VM status. |
+| `rootPVC` | Root disk PVC name used by the generated VM. |
+| `diskDeletionPolicy` | Effective generated disk policy: `Delete` or `Retain`. Existing root PVCs report `Retain`. |
+| `vmReady` | Generated KubeVirt VM reports `status.ready=true`. |
+| `sshReady` | LAN SSH Service has a LoadBalancer IP. This does not prove guest SSH login. |
+| `restartRequired` | KubeVirt reports that a non-live-updatable VM template field changed and a planned restart is needed. |
+| `lanIP` | Cilium L2 LoadBalancer IP for SSH when LAN access is enabled. |
+| `sshCommand` | Convenience SSH command when `lanIP` is assigned. |
 
 MVP limits:
 
@@ -100,6 +122,7 @@ MVP limits:
 - `size`: `small`, `medium`, or `large`;
 - new root disk: `16Gi-100Gi` on `ceph-block`, or an existing same-namespace
   root PVC through `storage.existingRootPVC`;
+- root disk deletion policy: `Delete` or `Retain` for generated root disks;
 - LAN IP: auto-assigned from the Cilium `vm-lan` pool;
 - SSH key: `SecretRef` only, no inline public keys;
 - no arbitrary cloud-init passthrough;
@@ -109,6 +132,13 @@ Examples are in `examples/computeinstance`.
 
 `VMClaim` remains as a legacy compatibility API, but persistent VM workloads
 should use `ComputeInstance`.
+
+The first UI should create and update only `ComputeInstance` resources. It
+should not expose raw KubeVirt VM YAML. Keep the initial UI form aligned to
+these stable inputs: `metadata.name`, namespace, `image`, `size`,
+`storage.root` or `storage.existingRootPVC`, `storage.deletionPolicy`,
+`access.ssh.username`, `access.ssh.publicKeySecretRef.name`,
+`access.lan.enabled`, and `power`.
 
 ## Crossview
 

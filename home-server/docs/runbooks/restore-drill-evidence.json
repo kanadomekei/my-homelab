@@ -43,10 +43,10 @@
       "id": "kubevirt-vm-pvc-snapshot",
       "name": "KubeVirt VM PVC snapshot drill",
       "cadence_days": 100,
-      "last_success_at": "2026-06-07T04:11:53Z",
-      "backup": "manual-kubevirt-vm-pvc-20260607131129",
-      "restore": "manual-kubevirt-vm-pvc-20260607131129-restore",
-      "result": "Stopped test VM object and ceph-block PVC restored; reader Pod verified kubevirt-vm-pvc-ok.",
+      "last_success_at": "2026-06-08T15:41:41Z",
+      "backup": "manual-kubevirt-vm-pvc-20260609004037",
+      "restore": "manual-kubevirt-vm-pvc-20260609004037-restore",
+      "result": "Automated stopped test VM drill restored a ceph-block PVC and reader Pod verified kubevirt-vm-pvc-ok.",
       "cleanup": "Source and restore namespaces deleted."
     },
     {

@@ -8,6 +8,7 @@ spec:
   size: small
   storage:
     root: 16Gi
+    deletionPolicy: Delete
   access:
     ssh:
       username: kanadome

@@ -161,6 +161,7 @@ kubectl -n vm-images get datasource debian-12-genericcloud-amd64 >/dev/null
 
 ensure_absent "computeinstance/$VM_NAME"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit"
+ensure_absent "objects.kubernetes.m.crossplane.io/${ROOT_PVC}-datavolume"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-ssh"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-vm"
 ensure_absent "secret/$SECRET_NAME"
@@ -263,6 +264,23 @@ kubectl -n "$NAMESPACE" wait "computeinstance/$VM_NAME" \
 	--for=condition=Ready \
 	--timeout="$INSTANCE_TIMEOUT"
 pass "ComputeInstance and Crossplane Objects are Ready"
+
+section "Verify ComputeInstance status"
+status_root_pvc="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.rootPVC}')"
+status_disk_policy="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.diskDeletionPolicy}')"
+status_vm_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.vmReady}')"
+status_ssh_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.sshReady}')"
+status_restart_required="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.restartRequired}')"
+
+[[ "$status_root_pvc" == "$ROOT_PVC" ]] || fail "status.rootPVC is ${status_root_pvc:-missing}"
+[[ "$status_disk_policy" == "Retain" ]] || fail "status.diskDeletionPolicy is ${status_disk_policy:-missing}, expected Retain"
+[[ "$status_vm_ready" == "true" ]] || fail "status.vmReady is ${status_vm_ready:-missing}"
+[[ "$status_ssh_ready" == "true" ]] || fail "status.sshReady is ${status_ssh_ready:-missing}"
+[[ "$status_restart_required" == "false" ]] || fail "status.restartRequired is ${status_restart_required:-missing}"
+if kubectl -n "$NAMESPACE" get "objects.kubernetes.m.crossplane.io/${ROOT_PVC}-datavolume" >/dev/null 2>&1; then
+	fail "existingRootPVC path should not create Crossplane root DataVolume Object"
+fi
+pass "ComputeInstance status exposes retained existing root PVC state"
 
 section "Wait for VM runtime"
 wait_for_resource "vmi/$VM_NAME" 180

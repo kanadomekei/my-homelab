@@ -31,6 +31,7 @@ spec:
             {{- $storage := dig "storage" (dict) $spec -}}
             {{- $rootSize := dig "root" "16Gi" $storage -}}
             {{- $existingRootPVC := dig "existingRootPVC" "" $storage -}}
+            {{- $deletionPolicy := dig "deletionPolicy" "Delete" $storage -}}
             {{- $power := dig "power" "Running" $spec -}}
             {{- $runStrategy := "Always" -}}
             {{- if eq $power "Stopped" -}}{{- $runStrategy = "Halted" -}}{{- end -}}
@@ -41,8 +42,11 @@ spec:
             {{- $lanEnabled := dig "enabled" true $lan -}}
             {{- $rootPVC := printf "%s-root" $name -}}
             {{- if ne $existingRootPVC "" -}}{{- $rootPVC = $existingRootPVC -}}{{- end -}}
+            {{- $effectiveDeletionPolicy := $deletionPolicy -}}
+            {{- if ne $existingRootPVC "" -}}{{- $effectiveDeletionPolicy = "Retain" -}}{{- end -}}
             {{- $cloudinitSecret := printf "%s-cloudinit" $name -}}
             {{- $sshService := printf "%s-ssh" $name -}}
+            {{- $rootDataVolumeObject := printf "%s-datavolume" $rootPVC -}}
             {{- $sshKeys := list -}}
             {{- $sshKeyResources := getExtraResources . "ssh-public-key" -}}
             {{- if gt (len (default (list) $sshKeyResources)) 0 -}}
@@ -64,12 +68,22 @@ spec:
             {{- if and $observed (hasKey $observed "ssh-service") -}}
             {{- $svcObj = (index $observed "ssh-service").resource -}}
             {{- end -}}
-            {{- $phase := dig "status" "atProvider" "manifest" "status" "printableStatus" "Pending" $vmObj -}}
+            {{- $vmStatus := dig "status" "atProvider" "manifest" "status" (dict) $vmObj -}}
+            {{- $phase := dig "printableStatus" "Pending" $vmStatus -}}
+            {{- $vmReady := dig "ready" false $vmStatus -}}
+            {{- $restartRequired := false -}}
+            {{- $vmConditions := dig "conditions" (list) $vmStatus -}}
+            {{- range $condition := $vmConditions -}}
+            {{- if and (eq (dig "type" "" $condition) "RestartRequired") (eq (dig "status" "" $condition) "True") -}}
+            {{- $restartRequired = true -}}
+            {{- end -}}
+            {{- end -}}
             {{- $ingress := dig "status" "atProvider" "manifest" "status" "loadBalancer" "ingress" (list) $svcObj -}}
             {{- $lanIP := "" -}}
             {{- if gt (len $ingress) 0 -}}
             {{- $lanIP = dig "ip" "" (index $ingress 0) -}}
-            {{- end }}
+            {{- end -}}
+            {{- $sshReady := and $lanEnabled (ne $lanIP "") }}
             ---
             apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
             kind: ExtraResources
@@ -90,6 +104,10 @@ spec:
               phase: WaitingForSSHKeySecret
               vmName: {{ $name | quote }}
               rootPVC: {{ $rootPVC | quote }}
+              diskDeletionPolicy: {{ $effectiveDeletionPolicy | quote }}
+              vmReady: false
+              sshReady: false
+              restartRequired: false
               {{- if $lanEnabled }}
               sshServiceName: {{ $sshService | quote }}
               {{- end }}
@@ -139,6 +157,54 @@ spec:
               providerConfigRef:
                 kind: ClusterProviderConfig
                 name: in-cluster
+            {{- if eq $existingRootPVC "" }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ $rootDataVolumeObject }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "root-datavolume" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: computeinstance-api
+            spec:
+              {{- if eq $effectiveDeletionPolicy "Retain" }}
+              managementPolicies:
+                - Observe
+                - Create
+                - Update
+                - LateInitialize
+              {{- end }}
+              forProvider:
+                manifest:
+                  apiVersion: cdi.kubevirt.io/v1beta1
+                  kind: DataVolume
+                  metadata:
+                    name: {{ $rootPVC }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: computeinstance-api
+                      platform.kanadome.com/computeinstance: {{ $name }}
+                  spec:
+                    sourceRef:
+                      kind: DataSource
+                      name: debian-12-genericcloud-amd64
+                      namespace: vm-images
+                    storage:
+                      storageClassName: ceph-block
+                      accessModes:
+                        - ReadWriteOnce
+                      volumeMode: Filesystem
+                      resources:
+                        requests:
+                          storage: {{ $rootSize }}
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: in-cluster
+            {{- end }}
             ---
             apiVersion: kubernetes.m.crossplane.io/v1alpha1
             kind: Object
@@ -160,6 +226,13 @@ spec:
                     kind: Object
                     name: {{ $cloudinitSecret }}
                     namespace: {{ $namespace }}
+                {{- if eq $existingRootPVC "" }}
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ $rootDataVolumeObject }}
+                    namespace: {{ $namespace }}
+                {{- end }}
               forProvider:
                 manifest:
                   apiVersion: kubevirt.io/v1
@@ -176,26 +249,7 @@ spec:
                     instancetype:
                       kind: VirtualMachineClusterInstancetype
                       name: {{ $instancetype }}
-                    {{ if eq $existingRootPVC "" }}
-                    dataVolumeTemplates:
-                      - metadata:
-                          name: {{ $rootPVC }}
-                        spec:
-                          sourceRef:
-                            kind: DataSource
-                            name: debian-12-genericcloud-amd64
-                            namespace: vm-images
-                          storage:
-                            storageClassName: ceph-block
-                            accessModes:
-                              - ReadWriteOnce
-                            volumeMode: Filesystem
-                            resources:
-                              requests:
-                                storage: {{ $rootSize }}
-                    {{ else }}
                     dataVolumeTemplates: []
-                    {{ end }}
                     template:
                       metadata:
                         labels:
@@ -304,6 +358,10 @@ spec:
               phase: {{ $phase | quote }}
               vmName: {{ $name | quote }}
               rootPVC: {{ $rootPVC | quote }}
+              diskDeletionPolicy: {{ $effectiveDeletionPolicy | quote }}
+              vmReady: {{ $vmReady }}
+              sshReady: {{ $sshReady }}
+              restartRequired: {{ $restartRequired }}
               {{- if $lanEnabled }}
               sshServiceName: {{ $sshService | quote }}
               lanIP: {{ $lanIP | quote }}

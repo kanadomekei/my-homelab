@@ -121,6 +121,8 @@ spec:
                   stringData:
                     userdata: |
                       #cloud-config
+                      bootcmd:
+                        - [sh, -c, "printf '[Match]\nName=enp1s0\n\n[Network]\nDHCP=yes\n' > /etc/systemd/network/10-enp1s0.network"]
                       users:
                         - name: {{ $ssh.username }}
                           groups: sudo
@@ -236,6 +238,12 @@ spec:
                             cloudInitNoCloud:
                               secretRef:
                                 name: {{ $cloudinitSecret }}
+                              networkData: |
+                                version: 2
+                                ethernets:
+                                  enp1s0:
+                                    dhcp4: true
+                                    dhcp6: false
               providerConfigRef:
                 kind: ClusterProviderConfig
                 name: in-cluster

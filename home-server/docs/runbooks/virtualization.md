@@ -53,6 +53,29 @@ no VM Pod consumer to trigger PVC binding.
 
 ## Standard Debian VM
 
+The first GitOps-managed persistent VM is `vm-workloads/debian-12-lan`.
+It uses the Debian 12 catalog image, starts with `runStrategy: Always`, and
+exposes SSH through Cilium L2 at `192.168.11.240`.
+
+```bash
+flux -n flux-system get kustomization vm-workloads
+kubectl -n vm-workloads get vm,vmi,datavolume,pvc,svc -o wide
+ssh -i ~/.ssh/id_ed25519 kanadome@192.168.11.240
+```
+
+Expected:
+
+- `VirtualMachine/debian-12-lan` exists;
+- `VirtualMachineInstance/debian-12-lan` is `Running` and `Ready`;
+- `PVC/debian-12-lan-root` is `Bound`;
+- `Service/debian-12-lan-ssh` has external IP `192.168.11.240`;
+- SSH reaches the VM as user `kanadome`.
+
+The production VM LAN range is `192.168.11.240-192.168.11.249`. Keep that
+range excluded from the router DHCP scope before assigning more VM IPs.
+
+## Disposable Standard Debian VM
+
 Create a stopped Debian 12 VM from the catalog example. The example VM clones
 its root disk from `DataSource/vm-images/debian-12-genericcloud-amd64` and uses
 a cloud-init Secret for SSH key injection.
@@ -109,9 +132,7 @@ Do not use `kubectl port-forward svc/debian-12-demo-ssh 2222:22` for the
 masquerade VM path. Kubernetes port-forward connects to `localhost:22` inside
 the virt-launcher Pod network namespace, not to the guest VM SSH service.
 
-NodePort access is the short-term LAN exposure path while Cilium
-LoadBalancer/L2 announcement support is not yet promoted into permanent
-GitOps:
+NodePort access is kept as a fallback LAN exposure example:
 
 ```bash
 kubectl apply -f home-server/examples/standard-vm/debian-12-nodeport.yaml
@@ -127,13 +148,8 @@ home-server/examples/cilium-lb-ipam-l2
 ```
 
 The 2026-06-08 canary verified VM SSH through Cilium LB IPAM and L2
-announcements with `192.168.11.240`. The cluster was rolled back to the
-current kube-proxy retained baseline after testing. Do not apply the L2
-resources again until a LAN IP is reserved and Cilium is migrated to
-`kubeProxyReplacement: true` with `l2announcements.enabled: true`. On Talos,
-that migration should also disable kube-proxy with
-`cluster.proxy.disabled: true`. When making that Cilium change, use the Talos
-KubePrism API endpoint for Cilium:
+announcements with `192.168.11.240`. Cilium L2 is now the permanent LAN
+exposure baseline. Cilium uses kube-proxy replacement and Talos KubePrism:
 
 ```yaml
 k8sServiceHost: localhost
@@ -153,11 +169,11 @@ Expected after migration:
 - `enable-lb-ipam=true`;
 - `kube-proxy-daemonset=absent`.
 
-After the Cilium/Talos network migration is complete and a LAN IP has been
-reserved outside DHCP, run the canary against the demo VM:
+For a disposable canary, use an address from the reserved VM LAN range that is
+not assigned to a persistent VM:
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.240
+export CILIUM_L2_CANARY_IP=192.168.11.249
 home-server/scripts/cilium-l2-vm-canary.sh apply
 home-server/scripts/cilium-l2-vm-canary.sh ssh
 home-server/scripts/cilium-l2-vm-canary.sh delete

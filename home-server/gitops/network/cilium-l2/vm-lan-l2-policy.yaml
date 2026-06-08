@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: vm-lan
+  labels:
+    app.kubernetes.io/name: vm-lan
+    app.kubernetes.io/part-of: vm-lan-exposure
+spec:
+  loadBalancerIPs: true
+  externalIPs: false
+  serviceSelector:
+    matchLabels:
+      exposure.kanadome.com/l2: "true"
+      exposure.kanadome.com/lb-pool: vm-lan
+  nodeSelector:
+    matchExpressions:
+      - key: kubernetes.io/os
+        operator: In
+        values:
+          - linux

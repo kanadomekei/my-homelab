@@ -304,7 +304,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase runtimeclass missing_devices
+	local kubevirt_phase cdi_phase runtimeclass missing_devices vm_ready vm_phase vm_pvc vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -334,6 +334,28 @@ check_virtualization() {
 		pass "all nodes advertise KubeVirt kvm/tun/vhost-net devices"
 	else
 		fail "nodes missing KubeVirt devices: $missing_devices"
+	fi
+
+	vm_ready="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
+	vm_phase="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$vm_phase" == "Running" && "$vm_ready" == "True" ]]; then
+		pass "VM vm-workloads/debian-12-lan is Running and Ready"
+	else
+		fail "VM vm-workloads/debian-12-lan phase=${vm_phase:-missing} ready=${vm_ready:-missing}"
+	fi
+
+	vm_pvc="$(kubectl -n vm-workloads get pvc debian-12-lan-root -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+	if [[ "$vm_pvc" == "Bound" ]]; then
+		pass "VM root PVC debian-12-lan-root is Bound"
+	else
+		fail "VM root PVC debian-12-lan-root phase is ${vm_pvc:-missing}"
+	fi
+
+	vm_lb_ip="$(kubectl -n vm-workloads get svc debian-12-lan-ssh -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"
+	if [[ "$vm_lb_ip" == "192.168.11.240" ]]; then
+		pass "VM SSH LoadBalancer IP is 192.168.11.240"
+	else
+		fail "VM SSH LoadBalancer IP is ${vm_lb_ip:-missing}, expected 192.168.11.240"
 	fi
 }
 

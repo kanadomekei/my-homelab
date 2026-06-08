@@ -95,6 +95,9 @@ kubectl -n kubevirt get kubevirt kubevirt
 kubectl -n kubevirt get pods
 kubectl -n cdi get cdi cdi
 kubectl -n cdi get pods
+kubectl get ciliumloadbalancerippool vm-lan
+kubectl get ciliuml2announcementpolicy vm-lan
+kubectl -n vm-workloads get vm,vmi,pvc,svc -o wide
 kubectl get runtimeclass kata
 kubectl get nodes -o custom-columns='NAME:.metadata.name,KATA:.metadata.labels.extensions\.talos\.dev/kata-containers,KVM:.status.allocatable.devices\.kubevirt\.io/kvm,TUN:.status.allocatable.devices\.kubevirt\.io/tun,VHOSTNET:.status.allocatable.devices\.kubevirt\.io/vhost-net'
 ```
@@ -103,6 +106,9 @@ Expected:
 
 - KubeVirt is `Deployed`;
 - KubeVirt conditions show `Available=True` and `Degraded=False`;
+- `CiliumLoadBalancerIPPool/vm-lan` covers `192.168.11.240-249`;
+- `vm-workloads/debian-12-lan` is Running and Ready;
+- `Service/vm-workloads/debian-12-lan-ssh` has external IP `192.168.11.240`;
 - every node has `extensions.talos.dev/kata-containers=3.26.0`;
 - every node still advertises KubeVirt `kvm`, `tun`, and `vhost-net` devices.
 

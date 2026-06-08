@@ -13,6 +13,7 @@ operations, and vendored manifest updates.
 | KubeVirt Manager | `v1.5.4` bundled manifest | Flux Kustomization |
 | Kata Containers | `3.26.0` | Talos system extension plus GitOps-managed `RuntimeClass/kata` |
 | Standard VM Catalog | Debian 12 genericcloud image and small/medium/large instance types | Flux Kustomization |
+| VM Workloads | `debian-12-lan` on `192.168.11.240` | Flux Kustomization |
 
 KubeVirt Manager is exposed at:
 
@@ -46,20 +47,23 @@ The first catalog image is `DataSource/vm-images/debian-12-genericcloud-amd64`.
 New VMs should clone from that `DataSource` instead of importing the public HTTP
 image repeatedly.
 
-The first standard VM workload example is tracked in:
+The first GitOps-managed standard VM workload is tracked in:
+
+```text
+../gitops/virtualization/vm-workloads
+```
+
+It creates an always-running Debian 12 VM, injects SSH access through a
+cloud-init Secret, and exposes SSH through Cilium LoadBalancer IPAM and L2
+announcements at `192.168.11.240`. The production VM LAN pool is
+`192.168.11.240-192.168.11.249` and is tracked in
+`../gitops/network/cilium-l2`. The router DHCP scope must exclude that range.
+
+The disposable standard VM examples remain in:
 
 ```text
 ../examples/standard-vm
 ```
-
-It creates a stopped Debian 12 VM, injects SSH access through a cloud-init
-Secret, and exposes SSH through a `ClusterIP` Service whose selector can be
-reused by NodePort or LoadBalancer Services. Use `virtctl ssh` or
-`virtctl port-forward` for local operator access. An optional NodePort Service
-is available for LAN testing while Cilium LoadBalancer IPAM and L2
-announcements remain outside the permanent GitOps baseline. The 2026-06-08
-Cilium L2 canary proved VM SSH through a LoadBalancer IP, then the cluster was
-rolled back to the current kube-proxy retained baseline.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian

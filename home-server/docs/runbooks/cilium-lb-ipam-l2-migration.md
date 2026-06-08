@@ -69,6 +69,15 @@ Expected after promotion:
 - `CLUSTER_PROXY_DISABLED=true` on every Talos node;
 - `kube-proxy` DaemonSet is absent.
 
+The production VM LAN pool is tracked in `gitops/network/cilium-l2`:
+
+- range: `192.168.11.240-192.168.11.249`;
+- first persistent VM: `vm-workloads/debian-12-lan`;
+- first persistent VM SSH IP: `192.168.11.240`.
+
+Keep the full range excluded from the router DHCP scope. Use free addresses in
+that range for future VM LoadBalancer Services.
+
 ## Preconditions
 
 - Standard VM smoke test passes with NodePort:
@@ -197,11 +206,11 @@ LoadBalancer IP, stops and starts the VM, verifies disk persistence, and then
 cleans up.
 
 ```bash
-export CILIUM_L2_CANARY_IP=192.168.11.240
+export CILIUM_L2_CANARY_IP=192.168.11.249
 home-server/scripts/cilium-l2-vm-smoke-test.sh
 ```
 
-Use the actual reserved IP instead of `192.168.11.240`.
+Use a reserved IP that is not already assigned to a persistent VM.
 
 For manual debugging, start with a single demo VM and the same reserved LAN IP:
 
@@ -211,7 +220,7 @@ kubectl apply -f home-server/examples/standard-vm/debian-12.yaml
 virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 
-export CILIUM_L2_CANARY_IP=192.168.11.240
+export CILIUM_L2_CANARY_IP=192.168.11.249
 home-server/scripts/cilium-l2-vm-canary.sh apply
 home-server/scripts/cilium-l2-vm-canary.sh ssh
 ```
@@ -251,6 +260,5 @@ home-server/scripts/talos-kube-proxy-mode.sh
 flux -n flux-system resume kustomization flux-system
 ```
 
-Do not promote VM-specific Cilium L2 resources into GitOps until each workload
-has a reserved LAN IP and a clear owner. Keep first-use IP pools and
-LoadBalancer Services workload-scoped.
+Do not add more VM-specific LoadBalancer Services until each workload has a
+reserved LAN IP and a clear owner.

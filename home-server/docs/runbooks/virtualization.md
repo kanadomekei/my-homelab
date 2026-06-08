@@ -146,6 +146,8 @@ Expected:
 
 - the script creates a temporary CDI `DataVolume` and root PVC;
 - `ComputeInstance` uses `storage.existingRootPVC` to attach that PVC;
+- the VM acts as the first consumer so `ceph-block` can bind and populate the
+  PVC;
 - SSH succeeds through the Cilium LoadBalancer IP;
 - deleting the `ComputeInstance` deletes generated VM resources but retains the
   existing root PVC;

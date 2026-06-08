@@ -30,6 +30,7 @@ spec:
             {{- if eq $size "large" -}}{{- $instancetype = "vm-standard-large" -}}{{- end -}}
             {{- $storage := dig "storage" (dict) $spec -}}
             {{- $rootSize := dig "root" "16Gi" $storage -}}
+            {{- $existingRootPVC := dig "existingRootPVC" "" $storage -}}
             {{- $power := dig "power" "Running" $spec -}}
             {{- $runStrategy := "Always" -}}
             {{- if eq $power "Stopped" -}}{{- $runStrategy = "Halted" -}}{{- end -}}
@@ -39,6 +40,7 @@ spec:
             {{- $lan := dig "lan" (dict "enabled" true "ipMode" "Auto") $access -}}
             {{- $lanEnabled := dig "enabled" true $lan -}}
             {{- $rootPVC := printf "%s-root" $name -}}
+            {{- if ne $existingRootPVC "" -}}{{- $rootPVC = $existingRootPVC -}}{{- end -}}
             {{- $cloudinitSecret := printf "%s-cloudinit" $name -}}
             {{- $sshService := printf "%s-ssh" $name -}}
             {{- $sshKeys := list -}}
@@ -172,6 +174,7 @@ spec:
                     instancetype:
                       kind: VirtualMachineClusterInstancetype
                       name: {{ $instancetype }}
+                    {{- if eq $existingRootPVC "" }}
                     dataVolumeTemplates:
                       - metadata:
                           name: {{ $rootPVC }}
@@ -188,6 +191,7 @@ spec:
                             resources:
                               requests:
                                 storage: {{ $rootSize }}
+                    {{- end }}
                     template:
                       metadata:
                         labels:
@@ -219,8 +223,13 @@ spec:
                             pod: {}
                         volumes:
                           - name: rootdisk
+                            {{- if ne $existingRootPVC "" }}
+                            persistentVolumeClaim:
+                              claimName: {{ $rootPVC }}
+                            {{- else }}
                             dataVolume:
                               name: {{ $rootPVC }}
+                            {{- end }}
                           - name: cloudinitdisk
                             cloudInitNoCloud:
                               secretRef:

@@ -105,8 +105,51 @@ Expected:
 
 For disposable ComputeInstances, the current PVC policy is
 delete-on-instance-deletion. Do not rely on disposable ComputeInstances to
-retain root disks. Add an explicit API
-option before supporting retained VM disks.
+retain generated root disks. Use `existingRootPVC` only for explicitly
+pre-existing PVCs; add a separate retain policy before supporting retained
+generated VM disks.
+
+## Existing Root PVC ComputeInstance
+
+`ComputeInstance.spec.storage.existingRootPVC` is for controlled migration or
+recovery work. It lets a `ComputeInstance` attach an existing root PVC instead
+of creating a new CDI `DataVolume`.
+
+Example:
+
+```yaml
+spec:
+  storage:
+    existingRootPVC: debian-12-lan-root
+```
+
+Use this only when the PVC already contains a bootable VM disk and is not being
+attached by another running VM. This field changes the generated KubeVirt
+`VirtualMachine` shape:
+
+- without `existingRootPVC`, the VM uses `dataVolumeTemplates` and Crossplane
+  creates a disposable root PVC;
+- with `existingRootPVC`, the VM omits `dataVolumeTemplates` and uses
+  `persistentVolumeClaim.claimName`.
+
+This does not by itself migrate an existing `VMClaim`. For
+`debian-12-lan`, first plan the ownership handoff so deleting the legacy
+`VMClaim` does not delete the current root PVC.
+
+Use the dedicated smoke test when changing this behavior:
+
+```bash
+nix develop -c home-server/scripts/computeinstance-existing-root-pvc-smoke-test.sh
+```
+
+Expected:
+
+- the script creates a temporary CDI `DataVolume` and root PVC;
+- `ComputeInstance` uses `storage.existingRootPVC` to attach that PVC;
+- SSH succeeds through the Cilium LoadBalancer IP;
+- deleting the `ComputeInstance` deletes generated VM resources but retains the
+  existing root PVC;
+- the script then deletes the temporary `DataVolume` and PVC.
 
 ## Disposable Standard Debian VM
 

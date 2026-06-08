@@ -13,9 +13,8 @@ Keep `namespace.yaml` at this level. The standard VM catalog grants
 Do not commit generated KubeVirt `VirtualMachine`, SSH `Service`, or cloud-init
 `Secret` resources. Crossplane creates those from the `VMClaim`.
 
-`vm-workloads` temporarily keeps Flux pruning disabled during the direct
-KubeVirt YAML to `VMClaim` migration. After the generated resources are
-confirmed healthy under Crossplane, re-enable pruning for this Kustomization.
+Flux pruning is enabled for `vm-workloads`. The first direct KubeVirt YAML to
+`VMClaim` migration has been verified with Crossplane-owned objects healthy.
 
 The first persistent VM request is:
 

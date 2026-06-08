@@ -15,7 +15,7 @@ services or the whole cluster.
 `platform` is the IaaS/PaaS layer. It contains self-service APIs, catalogs,
 platform operators, and platform UIs.
 
-`workloads` is where actual requested resources live: VMClaims, database
+`workloads` is where actual requested resources live: ComputeInstances, database
 clusters, apps, and virtual cluster instances.
 
 ## Ownership Rule
@@ -24,7 +24,7 @@ Git stores user intent and platform configuration.
 
 Keep these in Git:
 
-- platform APIs such as `VMClaim`;
+- platform APIs such as `ComputeInstance`;
 - database cluster declarations such as CloudNativePG `Cluster`;
 - Crossplane `CompositeResourceDefinition`, `Composition`, and
   `ProviderConfig`;
@@ -45,12 +45,13 @@ Do not commit controller-generated resources:
 
 ```text
 Git
-  -> Flux applies VMClaim
+  -> Flux applies ComputeInstance
     -> Crossplane renders concrete resources
       -> KubeVirt runs the VM
       -> Cilium assigns a LAN LoadBalancer IP
 ```
 
 The live persistent VM request is
-`gitops/workloads/vm/debian-12-lan/vmclaim.yaml`. The old direct KubeVirt YAML
-is kept only as an example under `examples/standard-vm/debian-12-lan-gitops/`.
+still `gitops/workloads/vm/debian-12-lan/vmclaim.yaml` during the
+`VMClaim` to `ComputeInstance` transition. The old direct KubeVirt YAML is kept
+only as an example under `examples/standard-vm/debian-12-lan-gitops/`.

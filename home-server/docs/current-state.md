@@ -82,10 +82,11 @@ Checked on 2026-06-08.
 - Crossplane functions:
   - `function-go-templating` `v0.12.1`
   - `function-auto-ready` `v0.6.5`
-- First Crossplane platform API: `VMClaim` in
+- Preferred Crossplane platform API: `ComputeInstance` in
   `platform.kanadome.com/v1alpha1`
-- First VMClaim Composition: `standard-vmclaim`
-- Persistent VMClaims:
+- Preferred ComputeInstance Composition: `standard-computeinstance`
+- Transitional VMClaim Composition: `standard-vmclaim`
+- Persistent VM requests:
   - `vm-workloads/debian-12-lan`
 
 ## Observability And UI
@@ -139,5 +140,5 @@ Checked on 2026-06-08.
 - Kata extension version: `3.26.0`
 - `RuntimeClass/kata`: managed by GitOps
 - Standard VM catalog: Debian 12 genericcloud image in `vm-images`
-- First persistent VMClaim: `vm-workloads/debian-12-lan`
+- First persistent VM request: `vm-workloads/debian-12-lan`
 - First persistent VM SSH: `kanadome@<assigned vm-lan IP>`

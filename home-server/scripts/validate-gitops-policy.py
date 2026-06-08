@@ -22,6 +22,7 @@ CRITICAL_KUSTOMIZATIONS = {
     ("flux-system", "standard-vm-catalog"),
     ("flux-system", "crossplane-packages"),
     ("flux-system", "vmclaim-api"),
+    ("flux-system", "computeinstance-api"),
     ("flux-system", "vm-workloads"),
     ("flux-system", "knative-serving-crds"),
     ("flux-system", "knative-serving-core"),

@@ -19,30 +19,30 @@ Crossplane packages are managed separately from the Helm release:
 | Package | Version | Purpose |
 | --- | --- | --- |
 | `provider-kubernetes` | `v1.2.1` | Manage Kubernetes resources as Crossplane managed resources |
-| `function-go-templating` | `v0.12.1` | Render composed resources from VMClaim templates |
+| `function-go-templating` | `v0.12.1` | Render composed resources from ComputeInstance templates |
 | `function-auto-ready` | `v0.6.5` | Mark composite resources ready when composed resources are ready |
 
 Package manifests are tracked in `gitops/platform/crossplane/packages`.
 
-## VMClaim
+## ComputeInstance
 
-`VMClaim` is the first Crossplane-backed self-service platform API. It is a
+`ComputeInstance` is the Crossplane-backed self-service VM API. It is a
 namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 
 | Item | Value |
 | --- | --- |
 | API | `platform.kanadome.com/v1alpha1` |
-| Kind | `VMClaim` |
-| XRD | `vmclaims.platform.kanadome.com` |
-| Composition | `standard-vmclaim` |
-| GitOps path | `gitops/platform/apis/vmclaim` |
+| Kind | `ComputeInstance` |
+| XRD | `computeinstances.platform.kanadome.com` |
+| Composition | `standard-computeinstance` |
+| GitOps path | `gitops/platform/apis/computeinstance` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
 The MVP supports standard Debian 12 KubeVirt VMs only:
 
 ```yaml
 apiVersion: platform.kanadome.com/v1alpha1
-kind: VMClaim
+kind: ComputeInstance
 metadata:
   name: debian-dev
   namespace: vm-workloads
@@ -68,7 +68,8 @@ The Composition creates:
 - a KubeVirt `VirtualMachine`;
 - an SSH `Service/type: LoadBalancer` using Cilium L2.
 
-The SSH public key Secret must exist in the same namespace as the `VMClaim`.
+The SSH public key Secret must exist in the same namespace as the
+`ComputeInstance`.
 The Composition reads that public key through Crossplane `ExtraResources` and
 renders it into the generated cloud-init user data. This is intentionally used
 instead of KubeVirt `accessCredentials.noCloud` for the MVP because validation
@@ -85,7 +86,12 @@ MVP limits:
 - no arbitrary cloud-init passthrough;
 - no NixOS, Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
 
-Examples are in `examples/vmclaim`.
+Examples are in `examples/computeinstance`.
+
+`VMClaim` remains as a transitional compatibility API for the existing
+`vm-workloads/debian-12-lan` instance until the persistent VM migration is
+planned separately. New disposable validation and future user-facing VM
+requests should use `ComputeInstance`.
 
 ## Crossview
 
@@ -247,8 +253,8 @@ Git
 
 ## Next Candidates
 
-- Keep the first GitOps-managed persistent `VMClaim`,
+- Keep the first GitOps-managed persistent VM,
   `vm-workloads/debian-12-lan`, stable under normal Flux pruning.
-- Add a Kratix Promise or UI workflow that creates a `VMClaim`.
+- Add a Kratix Promise or UI workflow that creates a `ComputeInstance`.
 - Add a PostgreSQL Composition backed by CloudNativePG once the backup model is
   settled for application databases.

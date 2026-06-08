@@ -31,7 +31,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 - `docs/`: Reference documentation, current state, architecture, operations, recovery, security, public access, and virtualization notes.
 - `gitops/infrastructure/`: Cluster-wide substrate such as networking, storage, security, backup, observability, serverless, and virtualization operators.
 - `gitops/platform/`: Self-service APIs, catalogs, platform UIs, Crossplane packages, and platform operators.
-- `gitops/workloads/`: VMClaims, database clusters, apps, and virtual cluster instances.
+- `gitops/workloads/`: ComputeInstances, database clusters, apps, and virtual cluster instances.
 - `docs/runbooks/`: Step-by-step operational procedures.
 - `scripts/`: Local helper scripts.
 

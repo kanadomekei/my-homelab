@@ -1,0 +1,298 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: standard-computeinstance
+  labels:
+    app.kubernetes.io/name: standard-computeinstance
+    app.kubernetes.io/part-of: computeinstance-api
+spec:
+  compositeTypeRef:
+    apiVersion: platform.kanadome.com/v1alpha1
+    kind: ComputeInstance
+  mode: Pipeline
+  pipeline:
+    - step: render-standard-vm
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource -}}
+            {{- $name := $xr.metadata.name -}}
+            {{- $namespace := $xr.metadata.namespace -}}
+            {{- $spec := $xr.spec -}}
+            {{- $size := dig "size" "small" $spec -}}
+            {{- $instancetype := "vm-standard-small" -}}
+            {{- if eq $size "medium" -}}{{- $instancetype = "vm-standard-medium" -}}{{- end -}}
+            {{- if eq $size "large" -}}{{- $instancetype = "vm-standard-large" -}}{{- end -}}
+            {{- $storage := dig "storage" (dict) $spec -}}
+            {{- $rootSize := dig "root" "16Gi" $storage -}}
+            {{- $power := dig "power" "Running" $spec -}}
+            {{- $runStrategy := "Always" -}}
+            {{- if eq $power "Stopped" -}}{{- $runStrategy = "Halted" -}}{{- end -}}
+            {{- $access := $spec.access -}}
+            {{- $ssh := $access.ssh -}}
+            {{- $sshKeySecretName := $ssh.publicKeySecretRef.name -}}
+            {{- $lan := dig "lan" (dict "enabled" true "ipMode" "Auto") $access -}}
+            {{- $lanEnabled := dig "enabled" true $lan -}}
+            {{- $rootPVC := printf "%s-root" $name -}}
+            {{- $cloudinitSecret := printf "%s-cloudinit" $name -}}
+            {{- $sshService := printf "%s-ssh" $name -}}
+            {{- $sshKeys := list -}}
+            {{- $sshKeyResources := getExtraResources . "ssh-public-key" -}}
+            {{- if gt (len (default (list) $sshKeyResources)) 0 -}}
+            {{- $sshKeySecret := (index $sshKeyResources 0).resource -}}
+            {{- $sshKeyData := dig "data" (dict) $sshKeySecret -}}
+            {{- range $key, $value := $sshKeyData -}}
+            {{- $decoded := $value | b64dec | trim -}}
+            {{- if ne $decoded "" -}}
+            {{- $sshKeys = append $sshKeys $decoded -}}
+            {{- end -}}
+            {{- end -}}
+            {{- end -}}
+            {{- $observed := .observed.resources -}}
+            {{- $vmObj := dict -}}
+            {{- if and $observed (hasKey $observed "virtualmachine") -}}
+            {{- $vmObj = (index $observed "virtualmachine").resource -}}
+            {{- end -}}
+            {{- $svcObj := dict -}}
+            {{- if and $observed (hasKey $observed "ssh-service") -}}
+            {{- $svcObj = (index $observed "ssh-service").resource -}}
+            {{- end -}}
+            {{- $phase := dig "status" "atProvider" "manifest" "status" "printableStatus" "Pending" $vmObj -}}
+            {{- $ingress := dig "status" "atProvider" "manifest" "status" "loadBalancer" "ingress" (list) $svcObj -}}
+            {{- $lanIP := "" -}}
+            {{- if gt (len $ingress) 0 -}}
+            {{- $lanIP = dig "ip" "" (index $ingress 0) -}}
+            {{- end }}
+            ---
+            apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
+            kind: ExtraResources
+            requirements:
+              ssh-public-key:
+                apiVersion: v1
+                kind: Secret
+                matchName: {{ $sshKeySecretName }}
+                namespace: {{ $namespace }}
+            {{- if eq (len $sshKeys) 0 }}
+            ---
+            apiVersion: {{ $xr.apiVersion }}
+            kind: {{ $xr.kind }}
+            metadata:
+              annotations:
+                gotemplating.fn.crossplane.io/ready: "False"
+            status:
+              phase: WaitingForSSHKeySecret
+              vmName: {{ $name | quote }}
+              rootPVC: {{ $rootPVC | quote }}
+              {{- if $lanEnabled }}
+              sshServiceName: {{ $sshService | quote }}
+              {{- end }}
+            {{- else }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ $cloudinitSecret }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "cloudinit-secret" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: computeinstance-api
+            spec:
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: Secret
+                  metadata:
+                    name: {{ $cloudinitSecret }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: computeinstance-api
+                      platform.kanadome.com/computeinstance: {{ $name }}
+                  type: Opaque
+                  stringData:
+                    userdata: |
+                      #cloud-config
+                      users:
+                        - name: {{ $ssh.username }}
+                          groups: sudo
+                          shell: /bin/bash
+                          sudo: ALL=(ALL) NOPASSWD:ALL
+                          lock_passwd: true
+                          ssh_authorized_keys:
+                          {{- range $sshKeys }}
+                            - {{ . | quote }}
+                          {{- end }}
+                      ssh_pwauth: false
+                      disable_root: true
+                      package_update: false
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: in-cluster
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ $name }}-vm
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "virtualmachine" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: computeinstance-api
+            spec:
+              readiness:
+                policy: DeriveFromCelQuery
+                celQuery: has(object.status) && has(object.status.ready) && object.status.ready == true
+              references:
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ $cloudinitSecret }}
+                    namespace: {{ $namespace }}
+              forProvider:
+                manifest:
+                  apiVersion: kubevirt.io/v1
+                  kind: VirtualMachine
+                  metadata:
+                    name: {{ $name }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: computeinstance-api
+                      platform.kanadome.com/computeinstance: {{ $name }}
+                  spec:
+                    runStrategy: {{ $runStrategy }}
+                    instancetype:
+                      kind: VirtualMachineClusterInstancetype
+                      name: {{ $instancetype }}
+                    dataVolumeTemplates:
+                      - metadata:
+                          name: {{ $rootPVC }}
+                        spec:
+                          sourceRef:
+                            kind: DataSource
+                            name: debian-12-genericcloud-amd64
+                            namespace: vm-images
+                          storage:
+                            storageClassName: ceph-block
+                            accessModes:
+                              - ReadWriteOnce
+                            volumeMode: Filesystem
+                            resources:
+                              requests:
+                                storage: {{ $rootSize }}
+                    template:
+                      metadata:
+                        labels:
+                          app.kubernetes.io/name: {{ $name }}
+                          app.kubernetes.io/part-of: computeinstance-api
+                          kubevirt.io/domain: {{ $name }}
+                          platform.kanadome.com/computeinstance: {{ $name }}
+                      spec:
+                        domain:
+                          devices:
+                            disks:
+                              - name: rootdisk
+                                disk:
+                                  bus: virtio
+                              - name: cloudinitdisk
+                                disk:
+                                  bus: virtio
+                            interfaces:
+                              - name: default
+                                masquerade: {}
+                                ports:
+                                  - name: ssh
+                                    port: 22
+                                    protocol: TCP
+                          features:
+                            acpi: {}
+                        networks:
+                          - name: default
+                            pod: {}
+                        volumes:
+                          - name: rootdisk
+                            dataVolume:
+                              name: {{ $rootPVC }}
+                          - name: cloudinitdisk
+                            cloudInitNoCloud:
+                              secretRef:
+                                name: {{ $cloudinitSecret }}
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: in-cluster
+            {{- if $lanEnabled }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ $sshService }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "ssh-service" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: computeinstance-api
+            spec:
+              readiness:
+                policy: DeriveFromCelQuery
+                celQuery: has(object.status) && has(object.status.loadBalancer) && has(object.status.loadBalancer.ingress) && object.status.loadBalancer.ingress.exists(i, has(i.ip) && i.ip != '')
+              references:
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ $name }}-vm
+                    namespace: {{ $namespace }}
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: Service
+                  metadata:
+                    name: {{ $sshService }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: computeinstance-api
+                      exposure.kanadome.com/l2: "true"
+                      exposure.kanadome.com/lb-pool: vm-lan
+                      platform.kanadome.com/computeinstance: {{ $name }}
+                  spec:
+                    type: LoadBalancer
+                    loadBalancerClass: io.cilium/l2-announcer
+                    externalTrafficPolicy: Cluster
+                    selector:
+                      kubevirt.io/domain: {{ $name }}
+                    ports:
+                      - name: ssh
+                        port: 22
+                        protocol: TCP
+                        targetPort: 22
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: in-cluster
+            {{- end }}
+            ---
+            apiVersion: {{ $xr.apiVersion }}
+            kind: {{ $xr.kind }}
+            status:
+              phase: {{ $phase | quote }}
+              vmName: {{ $name | quote }}
+              rootPVC: {{ $rootPVC | quote }}
+              {{- if $lanEnabled }}
+              sshServiceName: {{ $sshService | quote }}
+              lanIP: {{ $lanIP | quote }}
+              {{- if ne $lanIP "" }}
+              sshCommand: {{ printf "ssh %s@%s" $ssh.username $lanIP | quote }}
+              {{- end }}
+              {{- end }}
+            {{- end }}
+    - step: automatically-detect-ready-composed-resources
+      functionRef:
+        name: function-auto-ready

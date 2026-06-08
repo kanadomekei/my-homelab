@@ -97,6 +97,9 @@ KubeVirt VM agree on the desired state. Restore drills should restore into a
 separate namespace and keep the restored VM stopped until the PVCs have been
 inspected.
 
+Use `home-server/scripts/kubevirt-vm-restore-drill.sh` for the recurring
+disposable stopped-VM restore drill before touching production VM disks.
+
 For VM-specific guidance, see `virtualization.md` and
 `runbooks/velero-restore-drill.md`.
 

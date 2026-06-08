@@ -33,10 +33,19 @@ def run_jsonpath(kind, namespace, name, path):
     return result.stdout.strip(), None
 
 
+VELERO_RESOURCES = {
+    "backup": "backups.velero.io",
+    "restore": "restores.velero.io",
+}
+
+
 def check_velero_resource(kind, name):
-    phase, error = run_jsonpath(kind, "velero", name, "{.status.phase}")
+    resource = VELERO_RESOURCES[kind]
+    phase, error = run_jsonpath(resource, "velero", name, "{.status.phase}")
     if error:
-        return False, f"{kind}/{name} not found or unreadable: {error}"
+        if "NotFound" in error or "not found" in error:
+            return True, f"{kind}/{name} is no longer present; relying on ledger evidence after Velero TTL cleanup"
+        return False, f"{kind}/{name} unreadable: {error}"
     if phase != "Completed":
         return False, f"{kind}/{name} phase is {phase or 'empty'}, expected Completed"
     return True, f"{kind}/{name} is Completed"

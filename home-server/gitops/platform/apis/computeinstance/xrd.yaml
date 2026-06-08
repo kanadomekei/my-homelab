@@ -31,6 +31,18 @@ spec:
         - name: LAN-IP
           type: string
           jsonPath: .status.lanIP
+        - name: RootPVC
+          type: string
+          jsonPath: .status.rootPVC
+        - name: VMReady
+          type: boolean
+          jsonPath: .status.vmReady
+        - name: SSHReady
+          type: boolean
+          jsonPath: .status.sshReady
+        - name: Restart
+          type: boolean
+          jsonPath: .status.restartRequired
       schema:
         openAPIV3Schema:
           type: object
@@ -70,6 +82,13 @@ spec:
                       type: string
                       description: Existing root PVC in the ComputeInstance namespace. When set, ComputeInstance attaches this PVC instead of creating a new DataVolume.
                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                    deletionPolicy:
+                      type: string
+                      description: Deletion policy for a generated root DataVolume and PVC. Delete removes generated root storage with the ComputeInstance. Retain leaves generated root storage behind. Existing root PVCs are always retained.
+                      default: Delete
+                      enum:
+                        - Delete
+                        - Retain
                 access:
                   type: object
                   required:
@@ -131,4 +150,12 @@ spec:
                 lanIP:
                   type: string
                 sshCommand:
+                  type: string
+                vmReady:
+                  type: boolean
+                sshReady:
+                  type: boolean
+                restartRequired:
+                  type: boolean
+                diskDeletionPolicy:
                   type: string

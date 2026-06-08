@@ -19,6 +19,10 @@ kubectl -n vm-workloads get computeinstances.platform.kanadome.com
 kubectl -n vm-workloads get vm,svc,pvc
 ```
 
+`storage.deletionPolicy: Delete` removes the generated root `DataVolume` and
+PVC when the `ComputeInstance` is deleted. Use `Retain` only when the generated
+root disk should survive request deletion.
+
 For migration or recovery testing with an existing bootable root PVC, review:
 
 ```bash

@@ -8,6 +8,7 @@ spec:
   size: small
   storage:
     existingRootPVC: debian-12-lan-root
+    deletionPolicy: Retain
   access:
     ssh:
       username: kanadome

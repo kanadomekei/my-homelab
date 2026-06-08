@@ -9,6 +9,7 @@ USERNAME="${COMPUTEINSTANCE_SMOKE_USERNAME:-validator}"
 IMAGE="${COMPUTEINSTANCE_SMOKE_IMAGE:-debian-12}"
 SIZE="${COMPUTEINSTANCE_SMOKE_SIZE:-small}"
 ROOT_SIZE="${COMPUTEINSTANCE_SMOKE_ROOT_SIZE:-16Gi}"
+DELETION_POLICY="${COMPUTEINSTANCE_SMOKE_DELETION_POLICY:-Delete}"
 INSTANCE_TIMEOUT="${COMPUTEINSTANCE_SMOKE_INSTANCE_TIMEOUT:-20m}"
 VM_TIMEOUT="${COMPUTEINSTANCE_SMOKE_VM_TIMEOUT:-15m}"
 DELETE_TIMEOUT_SECONDS="${COMPUTEINSTANCE_SMOKE_DELETE_TIMEOUT_SECONDS:-600}"
@@ -55,6 +56,7 @@ cleanup_on_failure() {
 
 	kubectl -n "$NAMESPACE" delete "computeinstance/$VM_NAME" --ignore-not-found --wait=false >/dev/null 2>&1 || true
 	kubectl -n "$NAMESPACE" delete "secret/$SECRET_NAME" --ignore-not-found >/dev/null 2>&1 || true
+	kubectl -n "$NAMESPACE" delete "datavolume/${VM_NAME}-root" --ignore-not-found --wait=false >/dev/null 2>&1 || true
 }
 
 ensure_absent() {
@@ -150,6 +152,9 @@ require_command ssh-keygen
 if [[ "$VM_NAME" == "debian-12-lan" ]]; then
 	fail "refusing to use persistent VM name debian-12-lan"
 fi
+if [[ "$DELETION_POLICY" != "Delete" && "$DELETION_POLICY" != "Retain" ]]; then
+	fail "COMPUTEINSTANCE_SMOKE_DELETION_POLICY must be Delete or Retain"
+fi
 
 section "Preflight"
 kubectl get namespace "$NAMESPACE" >/dev/null
@@ -159,6 +164,7 @@ kubectl -n vm-images get datasource debian-12-genericcloud-amd64 >/dev/null
 
 ensure_absent "computeinstance/$VM_NAME"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit"
+ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-root-datavolume"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-ssh"
 ensure_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-vm"
 ensure_absent "secret/$SECRET_NAME"
@@ -195,6 +201,7 @@ spec:
   size: ${SIZE}
   storage:
     root: ${ROOT_SIZE}
+    deletionPolicy: ${DELETION_POLICY}
   access:
     ssh:
       username: ${USERNAME}
@@ -209,10 +216,14 @@ created_resources="true"
 
 section "Wait for Crossplane generated resources"
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit" 180
+wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-root-datavolume" 180
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-vm" 180
 wait_for_resource "objects.kubernetes.m.crossplane.io/${VM_NAME}-ssh" 180
 
 kubectl -n "$NAMESPACE" wait "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit" \
+	--for=condition=Ready \
+	--timeout="$INSTANCE_TIMEOUT"
+kubectl -n "$NAMESPACE" wait "objects.kubernetes.m.crossplane.io/${VM_NAME}-root-datavolume" \
 	--for=condition=Ready \
 	--timeout="$INSTANCE_TIMEOUT"
 kubectl -n "$NAMESPACE" wait "objects.kubernetes.m.crossplane.io/${VM_NAME}-vm" \
@@ -225,6 +236,20 @@ kubectl -n "$NAMESPACE" wait "computeinstance/$VM_NAME" \
 	--for=condition=Ready \
 	--timeout="$INSTANCE_TIMEOUT"
 pass "ComputeInstance and Crossplane Objects are Ready"
+
+section "Verify ComputeInstance status"
+status_root_pvc="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.rootPVC}')"
+status_disk_policy="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.diskDeletionPolicy}')"
+status_vm_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.vmReady}')"
+status_ssh_ready="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.sshReady}')"
+status_restart_required="$(kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" -o jsonpath='{.status.restartRequired}')"
+
+[[ "$status_root_pvc" == "${VM_NAME}-root" ]] || fail "status.rootPVC is ${status_root_pvc:-missing}"
+[[ "$status_disk_policy" == "$DELETION_POLICY" ]] || fail "status.diskDeletionPolicy is ${status_disk_policy:-missing}, expected $DELETION_POLICY"
+[[ "$status_vm_ready" == "true" ]] || fail "status.vmReady is ${status_vm_ready:-missing}"
+[[ "$status_ssh_ready" == "true" ]] || fail "status.sshReady is ${status_ssh_ready:-missing}"
+[[ "$status_restart_required" == "false" ]] || fail "status.restartRequired is ${status_restart_required:-missing}"
+pass "ComputeInstance status exposes rootPVC, diskDeletionPolicy, vmReady, sshReady, and restartRequired"
 
 section "Wait for VM runtime"
 wait_for_resource "vmi/$VM_NAME" 180
@@ -254,6 +279,9 @@ fi
 if ! wait_for_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-cloudinit" "$DELETE_TIMEOUT_SECONDS"; then
 	fail "Crossplane Object ${VM_NAME}-cloudinit was not deleted"
 fi
+if ! wait_for_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-root-datavolume" "$DELETE_TIMEOUT_SECONDS"; then
+	fail "Crossplane Object ${VM_NAME}-root-datavolume was not deleted"
+fi
 if ! wait_for_absent "objects.kubernetes.m.crossplane.io/${VM_NAME}-ssh" "$DELETE_TIMEOUT_SECONDS"; then
 	fail "Crossplane Object ${VM_NAME}-ssh was not deleted"
 fi
@@ -272,13 +300,28 @@ fi
 if ! wait_for_absent "vmi/$VM_NAME" "$DELETE_TIMEOUT_SECONDS"; then
 	fail "VirtualMachineInstance/$VM_NAME was not deleted"
 fi
-if ! wait_for_absent "datavolume/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
-	fail "DataVolume/${VM_NAME}-root was not deleted"
+if [[ "$DELETION_POLICY" == "Delete" ]]; then
+	if ! wait_for_absent "datavolume/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
+		fail "DataVolume/${VM_NAME}-root was not deleted"
+	fi
+	if ! wait_for_absent "pvc/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
+		fail "PVC/${VM_NAME}-root was not deleted"
+	fi
+	pass "generated VM resources and root PVC were deleted"
+else
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" >/dev/null
+	kubectl -n "$NAMESPACE" get "pvc/${VM_NAME}-root" >/dev/null
+	pass "generated root DataVolume and PVC were retained"
+
+	kubectl -n "$NAMESPACE" delete "datavolume/${VM_NAME}-root" --wait=false
+	if ! wait_for_absent "datavolume/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
+		fail "retained DataVolume/${VM_NAME}-root was not deleted during cleanup"
+	fi
+	if ! wait_for_absent "pvc/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
+		fail "retained PVC/${VM_NAME}-root was not deleted during cleanup"
+	fi
+	pass "retained root DataVolume and PVC cleanup completed"
 fi
-if ! wait_for_absent "pvc/${VM_NAME}-root" "$DELETE_TIMEOUT_SECONDS"; then
-	fail "PVC/${VM_NAME}-root was not deleted"
-fi
-pass "generated VM resources and root PVC were deleted"
 
 section "Delete input SSH key Secret"
 kubectl -n "$NAMESPACE" delete "secret/$SECRET_NAME" --ignore-not-found
@@ -291,4 +334,4 @@ rm -rf "$tmpdir"
 tmpdir=""
 
 section "PVC policy"
-pass "Disposable ComputeInstance root PVC policy is Delete on ComputeInstance deletion"
+pass "Disposable ComputeInstance root PVC policy is $DELETION_POLICY"

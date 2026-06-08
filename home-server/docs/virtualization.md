@@ -86,6 +86,7 @@ spec:
   size: small
   storage:
     root: 16Gi
+    deletionPolicy: Delete
   access:
     ssh:
       username: kanadome
@@ -103,24 +104,32 @@ creates a KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 Flux. The SSH public key Secret must be in the same namespace as the
 `ComputeInstance`.
 
-For new VMs, `storage.root` creates a fresh root disk from the catalog
-`DataSource`. That generated root disk is disposable today: deleting the
-`ComputeInstance` deletes the generated VM resources, `DataVolume`, and root
-PVC. For migrations or recovery, `storage.existingRootPVC` can attach an
-existing same-namespace bootable PVC instead:
+For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
+catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle
+explicit. `Delete` removes the generated `DataVolume` and PVC when the
+`ComputeInstance` is deleted. `Retain` leaves them behind for recovery or
+ownership handoff work.
+
+For migrations or recovery, `storage.existingRootPVC` can attach an existing
+same-namespace bootable PVC instead:
 
 ```yaml
 spec:
   storage:
     existingRootPVC: debian-12-lan-root
+    deletionPolicy: Retain
 ```
 
 When `existingRootPVC` is set, the generated KubeVirt `VirtualMachine` does not
 include `dataVolumeTemplates`; its `rootdisk` volume references the existing PVC
 with `persistentVolumeClaim.claimName`. That existing PVC is external to the
 `ComputeInstance` lifecycle and is retained when the `ComputeInstance` is
-deleted. Add an explicit root disk retention field before offering retained
-generated root disks.
+deleted.
+
+The status fields intended for a future UI/API are `phase`, `rootPVC`,
+`diskDeletionPolicy`, `vmReady`, `sshReady`, `restartRequired`, `lanIP`, and
+`sshCommand`. `sshReady` means the LAN Service has a LoadBalancer IP; it does
+not replace an actual SSH login test.
 
 Cross-namespace clones from `vm-images` require RBAC in the source namespace.
 The catalog grants `vm-workloads/default` read access to the Debian

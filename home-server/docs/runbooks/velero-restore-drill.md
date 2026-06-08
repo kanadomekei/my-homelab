@@ -491,6 +491,19 @@ Use this when validating VM restore mechanics without touching production
 workloads. The VM is never started; the drill proves that a VM object and its
 PVC can be snapshotted and restored.
 
+Run the automated drill:
+
+```bash
+nix develop -c home-server/scripts/kubevirt-vm-restore-drill.sh
+```
+
+The script creates a temporary namespace, writes a marker into a `ceph-block`
+PVC, creates a stopped KubeVirt VM object, takes a Velero CSI snapshot backup,
+restores into a separate namespace, verifies the restored PVC with a reader
+Pod, prints the backup and restore names, and deletes the temporary namespaces.
+
+The equivalent manual flow is:
+
 ```bash
 NS=kv-vm-restore-smoke
 RESTORE_NS=${NS}-restore

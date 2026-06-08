@@ -41,7 +41,7 @@ Standard KubeVirt VM access is intentionally staged:
 | --- | --- | --- |
 | Operator access | `virtctl ssh` / `virtctl port-forward` | Supported for local administration |
 | Short-term LAN access | `Service/type: NodePort` | Standard VM smoke test verifies SSH through NodePort |
-| Medium-term LAN access | Cilium LoadBalancer IPAM + L2 announcements | Permanent GitOps baseline; smoke verified on 2026-06-08 |
+| Medium-term LAN access | Cilium LoadBalancer IPAM + L2 announcements | Permanent GitOps baseline; `debian-12-lan` uses `192.168.11.240` |
 | Public internet access | Cloudflare Tunnel or bastion | Future path; should not expose raw SSH directly without an access boundary |
 
 For KubeVirt masquerade VMs, do not use `kubectl port-forward svc/<vm-ssh>`.
@@ -56,12 +56,17 @@ including VM stop/start and disk persistence checks. The permanent baseline
 disables kube-proxy through Talos machine configuration and points Cilium at
 the local KubePrism endpoint, `localhost:7445`.
 
+The production VM LAN range is `192.168.11.240-192.168.11.249` and is managed
+by `gitops/network/cilium-l2`. The router DHCP scope must exclude this range;
+Git can reserve it for Cilium but cannot enforce the router DHCP setting. The
+first GitOps-managed VM is `vm-workloads/debian-12-lan`, exposed for SSH at
+`192.168.11.240`.
+
 ```bash
 home-server/scripts/cilium-l2-vm-canary.sh check
 home-server/scripts/talos-kube-proxy-mode.sh
 
-export CILIUM_L2_CANARY_IP=192.168.11.240
-home-server/scripts/cilium-l2-vm-smoke-test.sh
+ssh -i ~/.ssh/id_ed25519 kanadome@192.168.11.240
 ```
 
 ## Management Boundary

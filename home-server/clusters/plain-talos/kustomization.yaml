@@ -8,6 +8,7 @@ resources:
   - ../../gitops/apps/kite
   - ../../gitops/apps/wasmcloud
   - ../../gitops/network/cilium
+  - ../../gitops/network/cilium-l2
   - ../../gitops/network/cloudflare-tunnel
   - ../../gitops/observability/monitoring
   - ../../gitops/security/cert-manager

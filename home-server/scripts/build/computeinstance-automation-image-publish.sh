@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 CONTROLLER_DIR="${ROOT_DIR}/home-server/controllers/computeinstance-automation"
-HARBOR_REGISTRY="${HARBOR_REGISTRY:-harbor.kanadome.com}"
+HARBOR_REGISTRY="${HARBOR_REGISTRY:-harbor.lan.kanadome.com}"
 HARBOR_PROJECT="${HARBOR_PROJECT:-platform}"
 IMAGE_REPO="${COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO:-${HARBOR_REGISTRY}/${HARBOR_PROJECT}/computeinstance-automation}"
 IMAGE_TAG="${COMPUTEINSTANCE_AUTOMATION_IMAGE_TAG:-$(git -C "$ROOT_DIR" rev-parse --short HEAD)}"

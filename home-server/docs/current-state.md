@@ -98,6 +98,9 @@ Checked on 2026-06-08.
   `rootDiskSource`, `rootDiskManaged`, `rootDiskRetainedOnDelete`, `vmReady`,
   `sshReady`, `restartRequired`, `backupEnabled`, `backupSchedule`, and
   `backupRetention` for future UI/API use.
+- Latest live disk lifecycle smoke verification: 2026-06-09. `Delete`,
+  `Retain`, and `existingRootPVC` cases all passed on disposable Debian 12
+  ComputeInstances.
 - ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for
   standard cloud images and the generated NixOS image.
 - The older VM request API has been removed; VM workloads use

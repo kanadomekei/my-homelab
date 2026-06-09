@@ -18,6 +18,8 @@ KEEP_ON_FAILURE="${COMPUTEINSTANCE_SMOKE_KEEP_ON_FAILURE:-false}"
 BACKUP_ENABLED="${COMPUTEINSTANCE_SMOKE_BACKUP_ENABLED:-false}"
 BACKUP_SCHEDULE="${COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE:-manual}"
 BACKUP_RETENTION="${COMPUTEINSTANCE_SMOKE_BACKUP_RETENTION:-168h}"
+LIFECYCLE_CHECK="${COMPUTEINSTANCE_SMOKE_LIFECYCLE_CHECK:-false}"
+LIFECYCLE_RESIZE_SIZE="${COMPUTEINSTANCE_SMOKE_LIFECYCLE_RESIZE_SIZE:-}"
 
 tmpdir=""
 created_resources="false"
@@ -48,6 +50,7 @@ image_datasource() {
 	debian-12) printf 'debian-12-genericcloud-amd64' ;;
 	ubuntu-24.04) printf 'ubuntu-24-04-noble-cloudimg-amd64' ;;
 	fedora-44) printf 'fedora-44-cloud-base-amd64' ;;
+	nixos-26.05) printf 'nixos-26-05-cloudinit-amd64' ;;
 	*) fail "unsupported COMPUTEINSTANCE_SMOKE_IMAGE: $1" ;;
 	esac
 }
@@ -170,6 +173,13 @@ fi
 if [[ "$BACKUP_ENABLED" != "true" && "$BACKUP_ENABLED" != "false" ]]; then
 	fail "COMPUTEINSTANCE_SMOKE_BACKUP_ENABLED must be true or false"
 fi
+if [[ "$LIFECYCLE_CHECK" != "true" && "$LIFECYCLE_CHECK" != "false" ]]; then
+	fail "COMPUTEINSTANCE_SMOKE_LIFECYCLE_CHECK must be true or false"
+fi
+case "$LIFECYCLE_RESIZE_SIZE" in
+"" | small | medium | large) ;;
+*) fail "COMPUTEINSTANCE_SMOKE_LIFECYCLE_RESIZE_SIZE must be small, medium, or large" ;;
+esac
 case "$BACKUP_SCHEDULE" in
 manual | daily | weekly | monthly) ;;
 *) fail "COMPUTEINSTANCE_SMOKE_BACKUP_SCHEDULE must be manual, daily, weekly, or monthly" ;;
@@ -299,10 +309,84 @@ kubectl -n "$NAMESPACE" wait "pvc/${VM_NAME}-root" \
 wait_for_lb_ip 300
 pass "VM is Running and Ready with SSH IP $lan_ip"
 
+section "Verify root disk clone"
+root_dv_source_kind="$(
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" \
+		-o jsonpath='{.spec.sourceRef.kind}'
+)"
+root_dv_source_name="$(
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" \
+		-o jsonpath='{.spec.sourceRef.name}'
+)"
+root_dv_source_namespace="$(
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" \
+		-o jsonpath='{.spec.sourceRef.namespace}'
+)"
+root_dv_storage_class="$(
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" \
+		-o jsonpath='{.spec.storage.storageClassName}'
+)"
+root_dv_volume_mode="$(
+	kubectl -n "$NAMESPACE" get "datavolume/${VM_NAME}-root" \
+		-o jsonpath='{.spec.storage.volumeMode}'
+)"
+root_pvc_storage_class="$(
+	kubectl -n "$NAMESPACE" get "pvc/${VM_NAME}-root" \
+		-o jsonpath='{.spec.storageClassName}'
+)"
+root_pvc_volume_mode="$(
+	kubectl -n "$NAMESPACE" get "pvc/${VM_NAME}-root" \
+		-o jsonpath='{.spec.volumeMode}'
+)"
+
+[[ "$root_dv_source_kind" == "DataSource" ]] || fail "root DataVolume sourceRef.kind is ${root_dv_source_kind:-missing}"
+[[ "$root_dv_source_name" == "$IMAGE_DATASOURCE" ]] || fail "root DataVolume sourceRef.name is ${root_dv_source_name:-missing}, expected $IMAGE_DATASOURCE"
+[[ "$root_dv_source_namespace" == "vm-images" ]] || fail "root DataVolume sourceRef.namespace is ${root_dv_source_namespace:-missing}"
+[[ "$root_dv_storage_class" == "ceph-block" ]] || fail "root DataVolume storageClassName is ${root_dv_storage_class:-missing}"
+[[ "$root_dv_volume_mode" == "Filesystem" ]] || fail "root DataVolume volumeMode is ${root_dv_volume_mode:-missing}"
+[[ "$root_pvc_storage_class" == "ceph-block" ]] || fail "root PVC storageClassName is ${root_pvc_storage_class:-missing}"
+[[ "$root_pvc_volume_mode" == "Filesystem" ]] || fail "root PVC volumeMode is ${root_pvc_volume_mode:-missing}"
+pass "root disk clones ${IMAGE_DATASOURCE} onto ceph-block Filesystem PVC"
+
 section "Verify SSH"
 wait_for_ssh
 ssh_remote "cloud-init status --wait >/dev/null 2>&1 || true; printf 'computeinstance-smoke-ok %s\n' \"\$(hostname)\""
 pass "SSH verified via LoadBalancer IP $lan_ip"
+
+if [[ "$LIFECYCLE_CHECK" == "true" ]]; then
+	section "Verify lifecycle helper"
+	COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
+		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
+		COMPUTEINSTANCE_LIFECYCLE_ACTION=stop \
+		COMPUTEINSTANCE_LIFECYCLE_SSH_CHECK=false \
+		home-server/scripts/computeinstance-lifecycle.sh
+	COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
+		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
+		COMPUTEINSTANCE_LIFECYCLE_ACTION=start \
+		COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
+		home-server/scripts/computeinstance-lifecycle.sh
+	COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
+		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
+		COMPUTEINSTANCE_LIFECYCLE_ACTION=planned-restart \
+		COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
+		home-server/scripts/computeinstance-lifecycle.sh
+	pass "lifecycle stop, start, and planned restart verified"
+
+	if [[ -n "$LIFECYCLE_RESIZE_SIZE" ]]; then
+		COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
+			COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
+			COMPUTEINSTANCE_LIFECYCLE_ACTION=resize \
+			COMPUTEINSTANCE_LIFECYCLE_SIZE="$LIFECYCLE_RESIZE_SIZE" \
+			COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
+			home-server/scripts/computeinstance-lifecycle.sh
+		resized_size="$(
+			kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" \
+				-o jsonpath='{.spec.size}'
+		)"
+		[[ "$resized_size" == "$LIFECYCLE_RESIZE_SIZE" ]] || fail "ComputeInstance size is $resized_size, expected $LIFECYCLE_RESIZE_SIZE"
+		pass "lifecycle stopped resize to $LIFECYCLE_RESIZE_SIZE verified"
+	fi
+fi
 
 section "Delete ComputeInstance"
 kubectl -n "$NAMESPACE" delete "computeinstance/$VM_NAME" --wait=false

@@ -88,8 +88,8 @@ Checked on 2026-06-08.
 - ComputeInstance storage supports new root PVC creation from the standard VM
   catalog or controlled attachment of an existing same-namespace root PVC
   through `spec.storage.existingRootPVC`.
-- Standard ComputeInstance images: `debian-12`, `ubuntu-24.04`, and
-  `fedora-44`.
+- Standard ComputeInstance images: `debian-12`, `ubuntu-24.04`, `fedora-44`,
+  and generated `nixos-26.05`.
 - Generated ComputeInstance root disks support explicit
   `spec.storage.deletionPolicy: Delete | Retain`; existing root PVCs are always
   retained.
@@ -97,7 +97,7 @@ Checked on 2026-06-08.
   `sshReady`, `restartRequired`, `backupEnabled`, `backupSchedule`, and
   `backupRetention` for future UI/API use.
 - ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for
-  standard cloud images.
+  standard cloud images and the generated NixOS image.
 - The older VM request API has been removed; VM workloads use
   `ComputeInstance` only.
 - Persistent VM requests:

@@ -28,6 +28,7 @@ spec:
             {{- $imageDataSource := "debian-12-genericcloud-amd64" -}}
             {{- if eq $image "ubuntu-24.04" -}}{{- $imageDataSource = "ubuntu-24-04-noble-cloudimg-amd64" -}}{{- end -}}
             {{- if eq $image "fedora-44" -}}{{- $imageDataSource = "fedora-44-cloud-base-amd64" -}}{{- end -}}
+            {{- if eq $image "nixos-26.05" -}}{{- $imageDataSource = "nixos-26-05-cloudinit-amd64" -}}{{- end -}}
             {{- $size := dig "size" "small" $spec -}}
             {{- $instancetype := "vm-standard-small" -}}
             {{- if eq $size "medium" -}}{{- $instancetype = "vm-standard-medium" -}}{{- end -}}
@@ -148,6 +149,7 @@ spec:
                       platform.kanadome.com/computeinstance: {{ $name }}
                       platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
                       platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
+                      platform.kanadome.com/backup-retention: {{ $backupRetention | quote }}
                   type: Opaque
                   stringData:
                     userdata: |
@@ -156,7 +158,9 @@ spec:
                         - [sh, -c, "printf '[Match]\nName=enp1s0\n\n[Network]\nDHCP=yes\n' > /etc/systemd/network/10-enp1s0.network"]
                       users:
                         - name: {{ $ssh.username }}
-                          groups: sudo
+                          groups:
+                            - sudo
+                            - wheel
                           shell: /bin/bash
                           sudo: ALL=(ALL) NOPASSWD:ALL
                           lock_passwd: true
@@ -203,6 +207,7 @@ spec:
                       platform.kanadome.com/computeinstance: {{ $name }}
                       platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
                       platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
+                      platform.kanadome.com/backup-retention: {{ $backupRetention | quote }}
                   spec:
                     sourceRef:
                       kind: DataSource
@@ -261,6 +266,7 @@ spec:
                       platform.kanadome.com/computeinstance: {{ $name }}
                       platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
                       platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
+                      platform.kanadome.com/backup-retention: {{ $backupRetention | quote }}
                   spec:
                     runStrategy: {{ $runStrategy }}
                     instancetype:
@@ -355,6 +361,7 @@ spec:
                       platform.kanadome.com/computeinstance: {{ $name }}
                       platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
                       platform.kanadome.com/backup-schedule: {{ $backupSchedule | quote }}
+                      platform.kanadome.com/backup-retention: {{ $backupRetention | quote }}
                   spec:
                     type: LoadBalancer
                     loadBalancerClass: io.cilium/l2-announcer

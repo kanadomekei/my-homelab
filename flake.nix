@@ -88,7 +88,9 @@
             ++ optionalPackage "sops"
             ++ optionalPackage "age"
             ++ optionalPackage "vcluster"
-            ++ optionalPackage "kubevirt";
+            ++ optionalPackage "kubevirt"
+            ++ optionalPackage "nixos-generators"
+            ++ optionalPackage "qemu";
         in
         {
           default = pkgs.mkShell {

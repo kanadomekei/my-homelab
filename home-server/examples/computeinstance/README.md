@@ -26,6 +26,7 @@ Supported examples:
 | `debian-12.example.yaml` | `debian-12` |
 | `ubuntu-24-04.example.yaml` | `ubuntu-24.04` |
 | `fedora-44.example.yaml` | `fedora-44` |
+| `nixos-26-05.example.yaml` | `nixos-26.05` |
 
 `storage.deletionPolicy: Delete` removes the generated root `DataVolume` and
 PVC when the `ComputeInstance` is deleted. Use `Retain` only when the generated

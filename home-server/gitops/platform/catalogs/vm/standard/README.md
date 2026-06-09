@@ -14,6 +14,15 @@ repeatedly.
 | `debian-12` | `debian-12-genericcloud-amd64` | Debian 12 genericcloud |
 | `ubuntu-24.04` | `ubuntu-24-04-noble-cloudimg-amd64` | Ubuntu 24.04 Noble cloud image |
 | `fedora-44` | `fedora-44-cloud-base-amd64` | Fedora Cloud Base 44 generic qcow2 |
+| `nixos-26.05` | `nixos-26-05-cloudinit-amd64` | NixOS 26.05 generated with `nixos-generators -f kubevirt` |
+
+NixOS is not imported from a public HTTP qcow2. Build it from the repository
+configuration with the `nixos-26.05` nixpkgs branch and upload it to the
+catalog `DataVolume`:
+
+```bash
+home-server/scripts/nixos-computeinstance-image-upload.sh
+```
 
 The `DataVolume` explicitly sets:
 
@@ -34,6 +43,10 @@ cdi.kubevirt.io/storage.bind.immediate.requested: "true"
 This is required because `ceph-block` uses `WaitForFirstConsumer`. A standalone
 catalog import has no VM Pod consumer, so the PVC stays `Pending` unless CDI is
 told to bind it immediately.
+
+The NixOS catalog entry uses `source.upload` because the qcow2 is generated
+locally by Nix. Flux creates the `DataVolume`, `DataSource`, and
+`VolumeCloneSource`; the upload script fills the catalog PVC through CDI.
 
 `clone-rbac.yaml` grants `vm-workloads/default` and the provider-kubernetes
 compute service account permission to read catalog `DataSource`,

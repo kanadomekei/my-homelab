@@ -90,6 +90,12 @@ Supported catalog images:
 | `debian-12` | `vm-images/debian-12-genericcloud-amd64` |
 | `ubuntu-24.04` | `vm-images/ubuntu-24-04-noble-cloudimg-amd64` |
 | `fedora-44` | `vm-images/fedora-44-cloud-base-amd64` |
+| `nixos-26.05` | `vm-images/nixos-26-05-cloudinit-amd64` |
+
+The NixOS catalog image is generated from
+`home-server/nix/vm-images/nixos-26-05-computeinstance.nix` with
+`nixos-generators -f kubevirt` and uploaded to CDI. It is not fetched from a
+public HTTP qcow2 URL.
 
 For normal new VMs, omit `storage.existingRootPVC` and set `storage.root`.
 Crossplane then creates a new CDI `DataVolume` and root PVC from the selected
@@ -127,6 +133,10 @@ safe to attach to the new VM.
 The MVP does not create Velero `Schedule` resources automatically. The policy
 is surfaced in status and labels so runbooks or future automation can select
 the VM resources and create Velero CSI snapshot backups consistently.
+Generated VM resources carry `platform.kanadome.com/computeinstance`,
+`platform.kanadome.com/backup-enabled`,
+`platform.kanadome.com/backup-schedule`, and
+`platform.kanadome.com/backup-retention` labels.
 
 `ComputeInstance.status` is the UI/API read model for the MVP:
 
@@ -146,7 +156,7 @@ the VM resources and create Velero CSI snapshot backups consistently.
 
 MVP limits:
 
-- `image`: `debian-12`, `ubuntu-24.04`, or `fedora-44`;
+- `image`: `debian-12`, `ubuntu-24.04`, `fedora-44`, or `nixos-26.05`;
 - `size`: `small`, `medium`, or `large`;
 - new root disk: `16Gi-100Gi` on `ceph-block`, or an existing same-namespace
   root PVC through `storage.existingRootPVC`;
@@ -155,7 +165,7 @@ MVP limits:
 - SSH key: `SecretRef` only, no inline public keys;
 - backup policy is metadata and runbook driven, not an automatic scheduler yet;
 - no arbitrary cloud-init passthrough;
-- no NixOS, Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
+- no Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
 
 Examples are in `examples/computeinstance`.
 

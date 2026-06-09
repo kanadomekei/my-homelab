@@ -70,6 +70,7 @@
 
           ciTools = [
             pkgs.gh
+            pkgs.go
             pkgs.shellcheck
             pkgs.shfmt
             pkgs.yq-go

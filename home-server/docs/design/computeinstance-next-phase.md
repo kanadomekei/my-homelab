@@ -238,6 +238,10 @@ Implementation direction:
 - schedule API implementation: use a small purpose-built controller that
   creates one Kubernetes `CronJob` per `ComputeInstanceBackupSchedule`; each
   CronJob run creates one `ComputeInstanceBackup`;
+- controller-runtime migration: keep shell controllers deployed while a Go
+  controller-runtime module reaches parity. Start with
+  `ComputeInstanceBackupSchedule` because it has the smallest reconciliation
+  surface: one schedule request maps to one CronJob.
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
   cross-resource workflows.
@@ -713,11 +717,12 @@ Recommended order:
 12. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
     restore semantics. Done in this design note.
 13. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
-14. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
+14. Add controller-runtime scaffold for `ComputeInstanceBackupSchedule`. Done.
+15. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
-15. Start portal design with a YAML generator, then GitOps PR creation as the
+16. Start portal design with a YAML generator, then GitOps PR creation as the
     production flow and direct API creation as the dev flow.
-14. Revisit Temporal after the simple API path proves the data model and the
+17. Revisit Temporal after the simple API path proves the data model and the
     platform has more than one long-running operation type.
 
 ## Open Questions

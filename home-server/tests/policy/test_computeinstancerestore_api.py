@@ -131,7 +131,7 @@ def test_computeinstance_go_controller_candidate_is_disabled():
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
     assert container["name"] == "manager"
     assert container["image"] == (
-        "ghcr.io/kanadomekei/my-cozystack/computeinstance-automation:unpublished"
+        "harbor.kanadome.com/platform/computeinstance-automation:unpublished"
     )
     assert "--controller-namespace=computeinstance-automation" in container["args"]
     assert "--leader-elect=false" in container["args"]

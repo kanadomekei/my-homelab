@@ -29,8 +29,9 @@ nix develop -c home-server/scripts/build/computeinstance-automation-image-publis
 
 The helper uses `ko` and writes the digest-pinned image reference to
 `.local/images/computeinstance-automation-image.txt`. Override
-`COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO` before publishing to a different
-registry.
+`HARBOR_REGISTRY`, `HARBOR_PROJECT`, or `COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO`
+before publishing to a different Harbor project. If the local Docker config is
+not already logged in, set `HARBOR_USERNAME` and `HARBOR_PASSWORD`.
 
 The GitOps package still deploys the shell controllers from
 `home-server/gitops/platform/services/compute/backup-automation`.

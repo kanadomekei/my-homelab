@@ -3,7 +3,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 CONTROLLER_DIR="${ROOT_DIR}/home-server/controllers/computeinstance-automation"
-IMAGE_REPO="${COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO:-ghcr.io/kanadomekei/my-cozystack/computeinstance-automation}"
+HARBOR_REGISTRY="${HARBOR_REGISTRY:-harbor.kanadome.com}"
+HARBOR_PROJECT="${HARBOR_PROJECT:-platform}"
+IMAGE_REPO="${COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO:-${HARBOR_REGISTRY}/${HARBOR_PROJECT}/computeinstance-automation}"
 IMAGE_TAG="${COMPUTEINSTANCE_AUTOMATION_IMAGE_TAG:-$(git -C "$ROOT_DIR" rev-parse --short HEAD)}"
 PLATFORMS="${COMPUTEINSTANCE_AUTOMATION_IMAGE_PLATFORMS:-linux/amd64,linux/arm64}"
 OUTPUT_FILE="${COMPUTEINSTANCE_AUTOMATION_IMAGE_OUTPUT:-${ROOT_DIR}/.local/images/computeinstance-automation-image.txt}"
@@ -23,6 +25,12 @@ require_command() {
 require_command git
 require_command ko
 require_command crane
+
+if [[ -n "${HARBOR_USERNAME:-}" && -n "${HARBOR_PASSWORD:-}" ]]; then
+	printf '%s' "$HARBOR_PASSWORD" |
+		crane auth login "$HARBOR_REGISTRY" -u "$HARBOR_USERNAME" --password-stdin >/dev/null
+	printf '[INFO] logged in to Harbor registry %s as %s\n' "$HARBOR_REGISTRY" "$HARBOR_USERNAME"
+fi
 
 if [[ "$ALLOW_DIRTY" != "true" && -n "$(git -C "$ROOT_DIR" status --porcelain)" ]]; then
 	fail "working tree is dirty; commit first or set COMPUTEINSTANCE_AUTOMATION_IMAGE_ALLOW_DIRTY=true"
@@ -48,6 +56,8 @@ pinned_ref="${IMAGE_REPO}@${digest}"
 {
 	printf 'image=%s\n' "$pinned_ref"
 	printf 'taggedImage=%s\n' "${IMAGE_REPO}:${IMAGE_TAG}"
+	printf 'registry=%s\n' "$HARBOR_REGISTRY"
+	printf 'project=%s\n' "$HARBOR_PROJECT"
 	printf 'sourceRevision=%s\n' "$(git -C "$ROOT_DIR" rev-parse HEAD)"
 	printf 'platforms=%s\n' "$PLATFORMS"
 } >"$OUTPUT_FILE"

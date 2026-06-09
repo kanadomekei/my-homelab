@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: ghcr.io/kanadomekei/my-cozystack/computeinstance-automation:unpublished
+          image: harbor.kanadome.com/platform/computeinstance-automation:unpublished
           imagePullPolicy: IfNotPresent
           args:
             - --metrics-bind-address=:8080

@@ -156,6 +156,9 @@ them up.
 a disabled candidate Deployment with `replicas: 0`. Keep it disabled until a
 digest-pinned image has been published with
 `home-server/scripts/build/computeinstance-automation-image-publish.sh`.
+The default image repository is
+`harbor.kanadome.com/platform/computeinstance-automation`; override the Harbor
+registry or project through the publish script environment variables if needed.
 
 The shell controllers remain the active execution path. To test the Go
 candidate, first replace the placeholder image with the published digest, then

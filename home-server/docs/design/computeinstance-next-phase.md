@@ -246,7 +246,7 @@ Implementation direction:
   deployed until the Go controller image has been published, wired into GitOps,
   and live parity evidence exists. Use
   `home-server/scripts/build/computeinstance-automation-image-publish.sh` to
-  publish the candidate image.
+  publish the candidate image to Harbor.
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
   cross-resource workflows.

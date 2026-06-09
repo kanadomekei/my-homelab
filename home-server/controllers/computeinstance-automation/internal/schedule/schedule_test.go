@@ -55,7 +55,8 @@ func TestBuildCronJob(t *testing.T) {
 		Name:        "debian-weekly",
 		TargetName:  "debian-12-lan",
 		Schedule:    "weekly",
-		PowerPolicy: "AutoStopStart",
+		Mode:        "OnlineSnapshot",
+		PowerPolicy: "SnapshotOnly",
 		Retention:   "672h",
 		Suspend:     true,
 	}, "", "", "", "", "")
@@ -90,11 +91,38 @@ func TestBuildCronJob(t *testing.T) {
 	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET"] != "debian-12-lan" {
 		t.Fatalf("target env = %q", env["COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET"])
 	}
-	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY"] != "AutoStopStart" {
+	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE"] != "OnlineSnapshot" {
+		t.Fatalf("mode env = %q", env["COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE"])
+	}
+	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY"] != "SnapshotOnly" {
 		t.Fatalf("power policy env = %q", env["COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY"])
 	}
 	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_RETENTION"] != "672h" {
 		t.Fatalf("retention env = %q", env["COMPUTEINSTANCE_BACKUP_SCHEDULE_RETENTION"])
+	}
+}
+
+func TestBuildCronJobDefaultsModeToStoppedSnapshot(t *testing.T) {
+	cronJob, err := BuildCronJob(ScheduleSpec{
+		Namespace:   "vm-workloads",
+		Name:        "debian-weekly",
+		TargetName:  "debian-12-lan",
+		Schedule:    "weekly",
+		PowerPolicy: "AutoStopStart",
+		Retention:   "672h",
+		Suspend:     true,
+	}, "", "", "", "", "")
+	if err != nil {
+		t.Fatalf("BuildCronJob() returned error: %v", err)
+	}
+
+	container := cronJob.Spec.JobTemplate.Spec.Template.Spec.Containers[0]
+	env := map[string]string{}
+	for _, entry := range container.Env {
+		env[entry.Name] = entry.Value
+	}
+	if env["COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE"] != "StoppedSnapshot" {
+		t.Fatalf("mode env = %q", env["COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE"])
 	}
 }
 
@@ -108,5 +136,19 @@ func TestBuildCronJobRejectsInvalidPowerPolicy(t *testing.T) {
 	}, "", "", "", "", "")
 	if err == nil {
 		t.Fatal("BuildCronJob() returned nil error for invalid power policy")
+	}
+}
+
+func TestBuildCronJobRejectsMismatchedOnlineMode(t *testing.T) {
+	_, err := BuildCronJob(ScheduleSpec{
+		Namespace:   "vm-workloads",
+		Name:        "bad",
+		TargetName:  "debian-12-lan",
+		Schedule:    "weekly",
+		Mode:        "OnlineSnapshot",
+		PowerPolicy: "AutoStopStart",
+	}, "", "", "", "", "")
+	if err == nil {
+		t.Fatal("BuildCronJob() returned nil error for mismatched online mode")
 	}
 }

@@ -40,9 +40,12 @@ def test_computeinstancebackupschedule_xrd_schema_is_minimal():
     )
     assert spec["required"] == ["powerPolicy", "schedule", "targetRef"]
     assert properties["schedule"]["enum"] == ["daily", "weekly", "monthly"]
+    assert properties["mode"]["default"] == "StoppedSnapshot"
+    assert properties["mode"]["enum"] == ["StoppedSnapshot", "OnlineSnapshot"]
     assert properties["powerPolicy"]["enum"] == [
         "RequireStopped",
         "AutoStopStart",
+        "SnapshotOnly",
     ]
     assert properties["retention"]["enum"] == [
         "24h",
@@ -181,13 +184,15 @@ def test_computeinstancebackupschedule_scripts_create_one_shot_backups():
         "monthly)",
         "apply_schedule_cronjob",
         "COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY",
+        "COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE",
+        "OnlineSnapshot requires powerPolicy SnapshotOnly",
         "delete \"cronjob/${job}\"",
         "computeinstance-backup-schedule-runner.sh",
         '"phase": "Ready"',
     ]
     runner_snippets = [
         "kind: ComputeInstanceBackup",
-        "mode: StoppedSnapshot",
+        "mode: ${MODE}",
         "powerPolicy: ${POWER_POLICY}",
         "retention: ${RETENTION}",
         "platform.kanadome.com/computeinstance-backup-schedule",

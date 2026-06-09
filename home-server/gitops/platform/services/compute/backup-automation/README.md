@@ -83,6 +83,7 @@ Runner Job environment:
 | `COMPUTEINSTANCE_BACKUP_NAMESPACE` | Backup request namespace |
 | `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
 | `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup name |
+| `COMPUTEINSTANCE_BACKUP_MODE` | `StoppedSnapshot` or `OnlineSnapshot` |
 | `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` for `RequireStopped`, `false` for `AutoStopStart` |
 | `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped`, `true` for `AutoStopStart` |
 
@@ -90,6 +91,8 @@ Runner Job environment:
 `powerPolicy: AutoStopStart` lets the runner stop a running VM, take the
 stopped CSI snapshot, and restore `spec.power=Running` when the VM was running
 before the backup.
+`mode: OnlineSnapshot` with `powerPolicy: SnapshotOnly` keeps the VMI running
+and creates a crash-consistent Velero CSI snapshot of the labeled root PVC.
 
 The backup controller records the minimal restore read model in
 `ComputeInstanceBackup.status.sourceSpec`: image, size, SSH username, and SSH

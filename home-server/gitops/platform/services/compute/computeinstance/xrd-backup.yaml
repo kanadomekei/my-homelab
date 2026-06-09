@@ -37,7 +37,7 @@ spec:
       schema:
         openAPIV3Schema:
           type: object
-          description: ComputeInstanceBackup requests one stopped-VM backup for a ComputeInstance.
+          description: ComputeInstanceBackup requests one VM root disk backup for a ComputeInstance.
           properties:
             spec:
               type: object
@@ -58,15 +58,17 @@ spec:
                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                 mode:
                   type: string
-                  description: Backup execution mode. The MVP supports stopped VM CSI snapshots only.
+                  description: Backup execution mode. StoppedSnapshot stops or requires a stopped VM. OnlineSnapshot takes a crash-consistent CSI snapshot while the VMI stays running.
                   enum:
                     - StoppedSnapshot
+                    - OnlineSnapshot
                 powerPolicy:
                   type: string
-                  description: Safety policy for target VM power state. RequireStopped refuses to stop a running VM. AutoStopStart stops a running VM for the snapshot and restores the desired running state after backup.
+                  description: Safety policy for target VM power state. RequireStopped refuses to stop a running VM. AutoStopStart stops a running VM for the snapshot and restores the desired running state after backup. SnapshotOnly keeps a running VMI online and is only valid with OnlineSnapshot.
                   enum:
                     - RequireStopped
                     - AutoStopStart
+                    - SnapshotOnly
                 retention:
                   type: string
                   description: Velero TTL for the generated Backup artifact.

@@ -51,7 +51,8 @@ set_phase() {
 		status="True"
 	fi
 
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "${phase}",
@@ -69,7 +70,7 @@ set_phase() {
   }
 }
 EOF
-)"
+	)"
 }
 
 fail_backup() {
@@ -160,6 +161,7 @@ create_runner_job() {
 	local retention="$6"
 	local require_stopped="$7"
 	local restart_after="$8"
+	local backup_mode="$9"
 
 	kubectl -n "$CONTROLLER_NAMESPACE" apply -f - <<EOF
 apiVersion: batch/v1
@@ -209,6 +211,8 @@ spec:
               value: ${velero_backup}
             - name: COMPUTEINSTANCE_BACKUP_RETENTION
               value: ${retention}
+            - name: COMPUTEINSTANCE_BACKUP_MODE
+              value: ${backup_mode}
             - name: COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED
               value: "true"
             - name: COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED
@@ -266,12 +270,20 @@ reconcile_backup() {
 		retention="168h"
 	fi
 
-	if [[ "$mode" != "StoppedSnapshot" ]]; then
+	if [[ "$mode" != "StoppedSnapshot" && "$mode" != "OnlineSnapshot" ]]; then
 		fail_backup "$namespace" "$name" InvalidMode "Unsupported mode ${mode:-missing}"
 		return 0
 	fi
-	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" ]]; then
+	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" && "$power_policy" != "SnapshotOnly" ]]; then
 		fail_backup "$namespace" "$name" InvalidPowerPolicy "Unsupported powerPolicy ${power_policy:-missing}"
+		return 0
+	fi
+	if [[ "$mode" == "OnlineSnapshot" && "$power_policy" != "SnapshotOnly" ]]; then
+		fail_backup "$namespace" "$name" InvalidPowerPolicy "OnlineSnapshot requires powerPolicy SnapshotOnly"
+		return 0
+	fi
+	if [[ "$mode" == "StoppedSnapshot" && "$power_policy" == "SnapshotOnly" ]]; then
+		fail_backup "$namespace" "$name" InvalidPowerPolicy "SnapshotOnly is only valid with OnlineSnapshot"
 		return 0
 	fi
 	require_stopped="true"
@@ -279,6 +291,9 @@ reconcile_backup() {
 	if [[ "$power_policy" == "AutoStopStart" ]]; then
 		require_stopped="false"
 		restart_after="true"
+	elif [[ "$power_policy" == "SnapshotOnly" ]]; then
+		require_stopped="false"
+		restart_after="false"
 	fi
 	if [[ -z "$target" ]]; then
 		fail_backup "$namespace" "$name" MissingTarget "spec.targetRef.name is required"
@@ -322,6 +337,10 @@ reconcile_backup() {
 		fail_backup "$namespace" "$name" TargetRunning "VirtualMachineInstance/${target} exists with phase ${vmi_phase}"
 		return 0
 	fi
+	if [[ "$mode" == "OnlineSnapshot" && -z "$vmi_phase" ]]; then
+		fail_backup "$namespace" "$name" TargetNotRunning "OnlineSnapshot requires a running VirtualMachineInstance/${target}"
+		return 0
+	fi
 
 	job="$(runner_job_name "$namespace" "$name")"
 	velero_backup="$(backup_name "$namespace" "$name")"
@@ -329,7 +348,8 @@ reconcile_backup() {
 	if [[ -z "$started_at" ]]; then
 		started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	fi
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "target": {
@@ -349,10 +369,10 @@ reconcile_backup() {
   }
 }
 EOF
-)"
+	)"
 
 	if ! kubectl -n "$CONTROLLER_NAMESPACE" get "job/${job}" >/dev/null 2>&1; then
-		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention" "$require_stopped" "$restart_after"
+		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention" "$require_stopped" "$restart_after" "$mode"
 	fi
 
 	set_phase "$namespace" "$name" Running Running "Runner Job/${job} is running"
@@ -380,7 +400,8 @@ EOF
 		return 0
 	fi
 
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "Completed",
@@ -400,7 +421,7 @@ EOF
   }
 }
 EOF
-)"
+	)"
 	log "${namespace}/${name}: completed Velero Backup/${velero_backup}"
 }
 

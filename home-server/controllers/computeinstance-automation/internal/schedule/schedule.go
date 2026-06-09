@@ -56,6 +56,7 @@ type ScheduleSpec struct {
 	Name        string
 	TargetName  string
 	Schedule    string
+	Mode        string
 	PowerPolicy string
 	Retention   string
 	Suspend     bool
@@ -137,8 +138,20 @@ func BuildCronJob(spec ScheduleSpec, controllerNamespace, serviceAccount, image,
 	if spec.TargetName == "" {
 		return nil, fmt.Errorf("target name is required")
 	}
-	if spec.PowerPolicy != "RequireStopped" && spec.PowerPolicy != "AutoStopStart" {
+	if spec.Mode == "" {
+		spec.Mode = "StoppedSnapshot"
+	}
+	if spec.Mode != "StoppedSnapshot" && spec.Mode != "OnlineSnapshot" {
+		return nil, fmt.Errorf("unsupported mode %q", spec.Mode)
+	}
+	if spec.PowerPolicy != "RequireStopped" && spec.PowerPolicy != "AutoStopStart" && spec.PowerPolicy != "SnapshotOnly" {
 		return nil, fmt.Errorf("unsupported power policy %q", spec.PowerPolicy)
+	}
+	if spec.Mode == "OnlineSnapshot" && spec.PowerPolicy != "SnapshotOnly" {
+		return nil, fmt.Errorf("OnlineSnapshot requires SnapshotOnly")
+	}
+	if spec.Mode == "StoppedSnapshot" && spec.PowerPolicy == "SnapshotOnly" {
+		return nil, fmt.Errorf("SnapshotOnly requires OnlineSnapshot")
 	}
 	if spec.Retention == "" {
 		spec.Retention = "168h"
@@ -216,6 +229,7 @@ func BuildCronJob(spec ScheduleSpec, controllerNamespace, serviceAccount, image,
 										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_NAMESPACE", Value: spec.Namespace},
 										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_NAME", Value: spec.Name},
 										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET", Value: spec.TargetName},
+										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE", Value: spec.Mode},
 										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY", Value: spec.PowerPolicy},
 										{Name: "COMPUTEINSTANCE_BACKUP_SCHEDULE_RETENTION", Value: spec.Retention},
 									},
@@ -314,12 +328,14 @@ func ScheduleSpecFromUnstructured(obj *unstructured.Unstructured) ScheduleSpec {
 	suspend, _, _ := unstructured.NestedBool(obj.Object, "spec", "suspend")
 	targetName, _, _ := unstructured.NestedString(obj.Object, "spec", "targetRef", "name")
 	schedule, _, _ := unstructured.NestedString(obj.Object, "spec", "schedule")
+	mode, _, _ := unstructured.NestedString(obj.Object, "spec", "mode")
 	powerPolicy, _, _ := unstructured.NestedString(obj.Object, "spec", "powerPolicy")
 	return ScheduleSpec{
 		Namespace:   obj.GetNamespace(),
 		Name:        obj.GetName(),
 		TargetName:  targetName,
 		Schedule:    schedule,
+		Mode:        mode,
 		PowerPolicy: powerPolicy,
 		Retention:   retention,
 		Suspend:     suspend,

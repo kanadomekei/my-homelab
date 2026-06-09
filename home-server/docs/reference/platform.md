@@ -171,8 +171,10 @@ target and cadence; each run creates a one-shot `ComputeInstanceBackup`.
 
 The API path now has small controller MVPs. `ComputeInstanceBackup` represents
 one stopped-snapshot backup request and can either require the VM to already be
-stopped or stop/restart it during an explicit backup run. `ComputeInstanceRestore`
-represents one safe restore into a separate namespace with a stopped VM. Keep
+stopped, stop/restart it during an explicit backup run, or take a
+crash-consistent online CSI snapshot with `mode: OnlineSnapshot` and
+`powerPolicy: SnapshotOnly`. `ComputeInstanceRestore` represents one safe
+restore into a separate namespace with a stopped VM. Keep
 production restore flows away from in-place root PVC replacement. The
 controllers create short-lived Jobs or CronJobs and own status and safety
 checks. Backup status carries the

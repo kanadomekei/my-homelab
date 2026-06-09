@@ -4,6 +4,7 @@ set -euo pipefail
 NAMESPACE="${COMPUTEINSTANCE_BACKUP_SCHEDULE_NAMESPACE:-vm-workloads}"
 SCHEDULE_NAME="${COMPUTEINSTANCE_BACKUP_SCHEDULE_NAME:-}"
 TARGET_NAME="${COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET:-}"
+MODE="${COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE:-StoppedSnapshot}"
 POWER_POLICY="${COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY:-RequireStopped}"
 RETENTION="${COMPUTEINSTANCE_BACKUP_SCHEDULE_RETENTION:-168h}"
 
@@ -29,8 +30,19 @@ fi
 if [[ -z "$TARGET_NAME" ]]; then
 	fail "COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET is required"
 fi
+if [[ "$MODE" != "StoppedSnapshot" && "$MODE" != "OnlineSnapshot" ]]; then
+	fail "unsupported backup mode: ${MODE}"
+fi
 if [[ "$POWER_POLICY" != "RequireStopped" && "$POWER_POLICY" != "AutoStopStart" ]]; then
-	fail "unsupported power policy: ${POWER_POLICY}"
+	if [[ "$POWER_POLICY" != "SnapshotOnly" ]]; then
+		fail "unsupported power policy: ${POWER_POLICY}"
+	fi
+fi
+if [[ "$MODE" == "OnlineSnapshot" && "$POWER_POLICY" != "SnapshotOnly" ]]; then
+	fail "OnlineSnapshot requires SnapshotOnly"
+fi
+if [[ "$MODE" == "StoppedSnapshot" && "$POWER_POLICY" == "SnapshotOnly" ]]; then
+	fail "SnapshotOnly requires OnlineSnapshot"
 fi
 
 kubectl -n "$NAMESPACE" get "computeinstance/${TARGET_NAME}" >/dev/null
@@ -50,10 +62,10 @@ metadata:
 spec:
   targetRef:
     name: ${TARGET_NAME}
-  mode: StoppedSnapshot
+  mode: ${MODE}
   powerPolicy: ${POWER_POLICY}
   retention: ${RETENTION}
 EOF
 
-printf 'computeinstancebackup=%s\nnamespace=%s\ntarget=%s\npowerPolicy=%s\nretention=%s\n' \
-	"$backup_name" "$NAMESPACE" "$TARGET_NAME" "$POWER_POLICY" "$RETENTION"
+printf 'computeinstancebackup=%s\nnamespace=%s\ntarget=%s\nmode=%s\npowerPolicy=%s\nretention=%s\n' \
+	"$backup_name" "$NAMESPACE" "$TARGET_NAME" "$MODE" "$POWER_POLICY" "$RETENTION"

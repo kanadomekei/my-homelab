@@ -45,8 +45,12 @@ def test_computeinstancebackup_xrd_schema_is_minimal_and_safe():
     assert properties["targetRef"]["required"] == ["name"]
     assert "name" in properties["targetRef"]["properties"]
 
-    assert properties["mode"]["enum"] == ["StoppedSnapshot"]
-    assert properties["powerPolicy"]["enum"] == ["RequireStopped", "AutoStopStart"]
+    assert properties["mode"]["enum"] == ["StoppedSnapshot", "OnlineSnapshot"]
+    assert properties["powerPolicy"]["enum"] == [
+        "RequireStopped",
+        "AutoStopStart",
+        "SnapshotOnly",
+    ]
     assert properties["retention"]["enum"] == [
         "24h",
         "168h",
@@ -122,9 +126,13 @@ def test_computeinstance_backup_helper_supports_require_stopped_guard():
             'REQUIRE_STOPPED="${COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED:-false}"'
             in script
         )
+        assert 'MODE="${COMPUTEINSTANCE_BACKUP_MODE:-StoppedSnapshot}"' in script
+        assert "COMPUTEINSTANCE_BACKUP_MODE must be StoppedSnapshot or OnlineSnapshot" in script
         assert "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED must be true or false" in script
         assert 'if [[ "$REQUIRE_STOPPED" == "true" ]]; then' in script
         assert "refuses to stop it" in script
+        assert "OnlineSnapshot skips snapshot source Pod" in script
+        assert "ComputeInstance/${NAME} remained online" in script
         assert (
             'BACKUP_RETENTION_OVERRIDE="${COMPUTEINSTANCE_BACKUP_RETENTION:-}"'
             in script
@@ -213,6 +221,9 @@ def test_computeinstancebackup_controller_supports_power_policies():
         'restart_after="true"',
         "create_runner_job",
         "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED",
+        "COMPUTEINSTANCE_BACKUP_MODE",
+        "OnlineSnapshot requires powerPolicy SnapshotOnly",
+        "TargetNotRunning",
         "COMPUTEINSTANCE_BACKUP_RETENTION",
         'value: "${require_stopped}"',
         "COMPUTEINSTANCE_BACKUP_RESTART_AFTER",

@@ -63,12 +63,20 @@ spec:
                     - daily
                     - weekly
                     - monthly
+                mode:
+                  type: string
+                  description: Backup mode passed to generated ComputeInstanceBackup requests.
+                  default: StoppedSnapshot
+                  enum:
+                    - StoppedSnapshot
+                    - OnlineSnapshot
                 powerPolicy:
                   type: string
                   description: Power policy passed to generated ComputeInstanceBackup requests.
                   enum:
                     - RequireStopped
                     - AutoStopStart
+                    - SnapshotOnly
                 retention:
                   type: string
                   description: Velero TTL passed to generated ComputeInstanceBackup requests.

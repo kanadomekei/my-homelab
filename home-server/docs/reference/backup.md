@@ -122,8 +122,10 @@ current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;
 - `ComputeInstanceBackup` represents one stopped-snapshot backup request and
-  its resulting Velero artifact status. `powerPolicy` decides whether the VM
-  must already be stopped or may be stopped and restarted by the runner. Its
+  its resulting Velero artifact status. `mode: OnlineSnapshot` is also
+  available for crash-consistent CSI snapshots while the VMI stays running.
+  `powerPolicy` decides whether the VM must already be stopped, may be stopped
+  and restarted by the runner, or must remain online with `SnapshotOnly`. Its
   status stores the source image, size, SSH username, and SSH public key Secret
   name needed by restore;
 - `ComputeInstanceBackupSchedule` represents one recurring backup policy for a

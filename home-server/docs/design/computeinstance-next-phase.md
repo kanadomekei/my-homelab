@@ -164,8 +164,8 @@ Field intent:
 | Field | MVP meaning |
 | --- | --- |
 | `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
-| `mode` | `StoppedSnapshot` only. Running/in-guest backup is out of scope. |
-| `powerPolicy` | `RequireStopped` refuses running VMs. `AutoStopStart` stops a running VM, takes a stopped snapshot, and restores the running desired state afterward. |
+| `mode` | `StoppedSnapshot` for a stopped CSI snapshot, or `OnlineSnapshot` for a crash-consistent CSI snapshot while the VMI remains running. |
+| `powerPolicy` | `RequireStopped` refuses running VMs. `AutoStopStart` stops a running VM, takes a stopped snapshot, and restores the running desired state afterward. `SnapshotOnly` is valid only with `OnlineSnapshot`. |
 | `retention` | Velero TTL: `24h`, `168h`, `672h`, or `2160h`. |
 
 `powerPolicy: RequireStopped` remains the safest manual default because it
@@ -178,12 +178,13 @@ Supported `powerPolicy` values:
 | --- | --- |
 | `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
 | `AutoStopStart` | Stop the VM if a VMI exists, back it up, and restart it when the desired power state was `Running`. |
+| `SnapshotOnly` | Keep the VMI running and take a crash-consistent CSI snapshot. Valid only with `mode: OnlineSnapshot`. |
 
 Future `powerPolicy` values can be added later:
 
 | Value | Meaning |
 | --- | --- |
-| `SnapshotOnly` | Use only when crash-consistent running snapshots are explicitly accepted. Later only. |
+| `GuestFreeze` | Freeze/thaw the guest filesystem through an agent before and after an online snapshot. Later only. |
 
 Proposed status:
 
@@ -284,6 +285,7 @@ Controller responsibilities:
 - for `RequireStopped`, verify no VMI is running;
 - for `AutoStopStart`, allow a running VMI and pass stop/start intent to the
   runner Job;
+- for `OnlineSnapshot`, require a running VMI and `powerPolicy=SnapshotOnly`;
 - derive a deterministic Velero Backup name from the
   `ComputeInstanceBackup` name;
 - create exactly one runner Job for the request;
@@ -312,6 +314,7 @@ Runner Job inputs:
 | `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
 | `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup artifact name |
 | `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED` | `true` for manual API requests, or policy-gated later |
+| `COMPUTEINSTANCE_BACKUP_MODE` | `StoppedSnapshot` or `OnlineSnapshot` |
 | `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped`, `true` for `AutoStopStart` |
 | `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` for `RequireStopped`, `false` for `AutoStopStart` |
 
@@ -357,6 +360,7 @@ metadata:
 spec:
   targetRef:
     name: debian-12-lan
+  mode: StoppedSnapshot
   schedule: weekly
   powerPolicy: AutoStopStart
   retention: 672h
@@ -369,6 +373,7 @@ Field intent:
 | --- | --- |
 | `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
 | `schedule` | Managed cadence: `daily`, `weekly`, or `monthly`. |
+| `mode` | Passed through to generated `ComputeInstanceBackup` requests. Defaults to `StoppedSnapshot`. |
 | `powerPolicy` | Passed through to generated `ComputeInstanceBackup` requests. |
 | `retention` | Passed through to generated `ComputeInstanceBackup` requests. |
 | `suspend` | Suspends the generated CronJob without deleting the schedule object. |

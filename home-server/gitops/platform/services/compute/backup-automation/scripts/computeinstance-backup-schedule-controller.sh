@@ -52,7 +52,8 @@ set_schedule_phase() {
 		status="True"
 	fi
 
-	patch_schedule_status "$namespace" "$name" "$(cat <<EOF
+	patch_schedule_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "${phase}",
@@ -70,7 +71,7 @@ set_schedule_phase() {
   }
 }
 EOF
-)"
+	)"
 }
 
 fail_schedule() {
@@ -166,11 +167,12 @@ apply_schedule_cronjob() {
 	local name="$2"
 	local target="$3"
 	local schedule="$4"
-	local power_policy="$5"
-	local retention="$6"
-	local suspend="$7"
-	local cron="$8"
-	local job="$9"
+	local mode="$5"
+	local power_policy="$6"
+	local retention="$7"
+	local suspend="$8"
+	local cron="$9"
+	local job="${10}"
 
 	kubectl -n "$CONTROLLER_NAMESPACE" apply -f - <<EOF
 apiVersion: batch/v1
@@ -229,6 +231,8 @@ spec:
                   value: ${name}
                 - name: COMPUTEINSTANCE_BACKUP_SCHEDULE_TARGET
                   value: ${target}
+                - name: COMPUTEINSTANCE_BACKUP_SCHEDULE_MODE
+                  value: ${mode}
                 - name: COMPUTEINSTANCE_BACKUP_SCHEDULE_POWER_POLICY
                   value: ${power_policy}
                 - name: COMPUTEINSTANCE_BACKUP_SCHEDULE_RETENTION
@@ -258,7 +262,7 @@ EOF
 reconcile_schedule() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp target schedule power_policy retention suspend cron job
+	local deletion_timestamp target schedule mode power_policy retention suspend cron job
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancebackupschedule/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -271,9 +275,13 @@ reconcile_schedule() {
 
 	target="$(schedule_jsonpath "$namespace" "$name" '{.spec.targetRef.name}')"
 	schedule="$(schedule_jsonpath "$namespace" "$name" '{.spec.schedule}')"
+	mode="$(schedule_jsonpath "$namespace" "$name" '{.spec.mode}')"
 	power_policy="$(schedule_jsonpath "$namespace" "$name" '{.spec.powerPolicy}')"
 	retention="$(schedule_jsonpath "$namespace" "$name" '{.spec.retention}')"
 	suspend="$(schedule_jsonpath "$namespace" "$name" '{.spec.suspend}')"
+	if [[ -z "$mode" ]]; then
+		mode="StoppedSnapshot"
+	fi
 	if [[ -z "$retention" ]]; then
 		retention="168h"
 	fi
@@ -289,8 +297,20 @@ reconcile_schedule() {
 		fail_schedule "$namespace" "$name" InvalidSchedule "Unsupported schedule ${schedule:-missing}"
 		return 0
 	fi
-	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" ]]; then
+	if [[ "$mode" != "StoppedSnapshot" && "$mode" != "OnlineSnapshot" ]]; then
+		fail_schedule "$namespace" "$name" InvalidMode "Unsupported mode ${mode:-missing}"
+		return 0
+	fi
+	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" && "$power_policy" != "SnapshotOnly" ]]; then
 		fail_schedule "$namespace" "$name" InvalidPowerPolicy "Unsupported powerPolicy ${power_policy:-missing}"
+		return 0
+	fi
+	if [[ "$mode" == "OnlineSnapshot" && "$power_policy" != "SnapshotOnly" ]]; then
+		fail_schedule "$namespace" "$name" InvalidPowerPolicy "OnlineSnapshot requires powerPolicy SnapshotOnly"
+		return 0
+	fi
+	if [[ "$mode" == "StoppedSnapshot" && "$power_policy" == "SnapshotOnly" ]]; then
+		fail_schedule "$namespace" "$name" InvalidPowerPolicy "SnapshotOnly is only valid with OnlineSnapshot"
 		return 0
 	fi
 	if ! kubectl -n "$namespace" get "computeinstance/${target}" >/dev/null 2>&1; then
@@ -299,8 +319,9 @@ reconcile_schedule() {
 	fi
 
 	job="$(cronjob_name "$namespace" "$name")"
-	apply_schedule_cronjob "$namespace" "$name" "$target" "$schedule" "$power_policy" "$retention" "$suspend" "$cron" "$job"
-	patch_schedule_status "$namespace" "$name" "$(cat <<EOF
+	apply_schedule_cronjob "$namespace" "$name" "$target" "$schedule" "$mode" "$power_policy" "$retention" "$suspend" "$cron" "$job"
+	patch_schedule_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "Ready",
@@ -321,7 +342,7 @@ reconcile_schedule() {
   }
 }
 EOF
-)"
+	)"
 }
 
 sync_once() {

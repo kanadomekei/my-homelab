@@ -211,6 +211,70 @@ Velero `Schedule` resources are not generated automatically yet. Operators
 should use the policy as an approval and selection input when creating manual
 Velero CSI snapshot backups.
 
+## ComputeInstance Backup Automation MVP
+
+The first scheduled implementation should be a small Kubernetes `CronJob`
+wrapper around `home-server/scripts/computeinstance-backup.sh`. Do not start
+with a custom controller or Crossplane/Kratix workflow. The helper already
+contains the important safety behavior, and a CronJob keeps the first
+automation easy to inspect and disable.
+
+Policy interpretation:
+
+| `spec.backup` | Scheduled Behavior |
+| --- | --- |
+| `enabled: false` | Never selected. |
+| `enabled: true`, `schedule: manual` | Manual helper only; never selected by CronJob. |
+| `enabled: true`, `schedule: daily` | Selected by the daily CronJob. |
+| `enabled: true`, `schedule: weekly` | Selected by the weekly CronJob. |
+| `enabled: true`, `schedule: monthly` | Selected by the monthly CronJob. |
+| `retention` | Used as Velero Backup `ttl`. |
+
+Initial target selection should be namespace allow-list based. Start with
+`vm-workloads` only. The CronJob should list
+`computeinstances.platform.kanadome.com` in that namespace, then filter to:
+
+```text
+status.backupEnabled=true
+status.backupSchedule=<daily|weekly|monthly>
+```
+
+Using status keeps the automation aligned with the effective policy exposed by
+the Composition. If status is missing, skip the VM and emit a clear failure so
+the operator can fix the `ComputeInstance` rather than silently guessing.
+
+Recommended schedules:
+
+| Cadence | Cron |
+| --- | --- |
+| daily | `10 18 * * *` |
+| weekly | `10 19 * * 0` |
+| monthly | `10 20 1 * *` |
+
+The scheduled backup is intentionally a stopped-VM backup. The CronJob may make
+the guest unavailable during the backup window. The SSH LoadBalancer Service
+stays allocated, but SSH will fail while the VMI is stopped. The helper must
+restore the original `spec.power` on failure when it was the component that
+stopped the VM. If the VM was already stopped, it should stay stopped.
+
+MVP guardrails:
+
+- `concurrencyPolicy: Forbid` on each CronJob;
+- process one VM at a time inside a CronJob run;
+- use `startingDeadlineSeconds` so missed jobs do not unexpectedly run far
+  outside the maintenance window;
+- use namespace allow-list RBAC, not cluster-admin;
+- name backups as
+  `auto-computeinstance-<schedule>-<namespace>-<name>-<timestamp>`;
+- verify `csiVolumeSnapshotsCompleted >= 1` for every created Backup;
+- do not run automated restore in the production namespace.
+
+Restore drill automation should be separate. Run it monthly for at least one
+representative `ComputeInstance` using the most recent completed automated
+backup. The drill restores into a disposable namespace, verifies the restored
+root PVC becomes `Bound` for a read-only check Pod, then deletes the restore
+namespace. It must not expose the restored VM through the LAN Service.
+
 ## ComputeInstance Stopped-VM Backup
 
 For a consistent VM root disk backup, stop the VM before taking a CSI snapshot.

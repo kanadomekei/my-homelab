@@ -108,6 +108,63 @@ disposable stopped-VM restore drill before touching production VM disks.
 For VM-specific guidance, see `virtualization.md` and
 `runbooks/velero-restore-drill.md`.
 
+## ComputeInstance Backup Automation
+
+The next automation step for VM backups is a Kubernetes `CronJob`, not a custom
+controller. A CronJob is enough for the MVP because the existing
+`computeinstance-backup.sh` helper already owns the risky part of the workflow:
+stop the VM through `ComputeInstance.spec.power`, create the temporary
+read-only snapshot source Pod, create the Velero CSI Backup, verify that a CSI
+snapshot completed, remove the helper Pod, and restore the original power
+state.
+
+The backup policy fields are interpreted as follows:
+
+| Field | Automation Meaning |
+| --- | --- |
+| `backup.enabled=false` | Never selected by automation. |
+| `backup.enabled=true` with `schedule=manual` | Eligible for manual helper runs only; not selected by scheduled automation. |
+| `schedule=daily` | Selected by the daily CronJob. |
+| `schedule=weekly` | Selected by the weekly CronJob. |
+| `schedule=monthly` | Selected by the monthly CronJob. |
+| `retention` | Passed through to Velero Backup `spec.ttl`. |
+
+The MVP should run one CronJob per cadence. Each CronJob lists
+`ComputeInstance` objects, filters to `backup.enabled=true` and its own
+`backup.schedule`, and then calls the helper once per matching VM.
+
+Initial scope should be namespace allow-list based, not cluster-wide. Start
+with `vm-workloads` only, then add namespaces explicitly after their owners
+accept VM stop windows and restore expectations. Do not use all-namespaces
+selection until RBAC, concurrency, and maintenance windows are designed for
+multiple tenants.
+
+Scheduled backups are stopped-VM backups. The CronJob is allowed to interrupt
+guest workload availability during the configured backup window. SSH
+`Service/type: LoadBalancer` stays present, but the guest is unreachable while
+the VMI is stopped. Failed runs must restore the original `spec.power` when
+the helper stopped the VM. If the VM was already stopped before the backup, it
+must remain stopped.
+
+Recommended windows:
+
+| Cadence | Cron | Use |
+| --- | --- | --- |
+| daily | `10 18 * * *` | Short retention VM backups after cluster resource backups start. |
+| weekly | `10 19 * * 0` | Longer retention VM backups after weekly resource backups start. |
+| monthly | `10 20 1 * *` | Longest retention VM backups after monthly resource backups start. |
+
+The first implementation should limit concurrency to one VM backup per CronJob
+run. That avoids multiple simultaneous VM stops and reduces Ceph snapshot load.
+Increase concurrency only after measuring duration and storage impact.
+
+Restore automation should be separate from backup automation. At least monthly,
+run a ComputeInstance restore drill from the most recent completed automated
+backup into a disposable namespace. The drill must prove that the Velero
+Restore reaches `Completed` and the restored root PVC becomes `Bound` for a
+read-only check Pod. It must not expose the restored VM on LAN or restore
+directly over the production namespace.
+
 Latest ComputeInstance-specific drill:
 
 | Item | Value |

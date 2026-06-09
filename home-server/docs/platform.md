@@ -138,6 +138,14 @@ Generated VM resources carry `platform.kanadome.com/computeinstance`,
 `platform.kanadome.com/backup-schedule`, and
 `platform.kanadome.com/backup-retention` labels.
 
+The planned automation path is a CronJob MVP that lists opted-in
+`ComputeInstance` resources by namespace allow-list and invokes the
+ComputeInstance backup helper per VM. `manual` remains manual-only, while
+`daily`, `weekly`, and `monthly` are selected by matching CronJobs. A custom
+controller or Crossplane/Kratix workflow should wait until backup history,
+status reporting, retry policy, and multi-tenant concurrency requirements are
+clearer.
+
 `ComputeInstance.status` is the UI/API read model for the MVP:
 
 | Field | Meaning |

@@ -108,7 +108,7 @@ Supported catalog images:
 | `nixos-26.05` | `vm-images/nixos-26-05-cloudinit-amd64` |
 
 The NixOS catalog image is generated from
-`home-server/nix/vm-images/nixos-26-05-computeinstance.nix` with
+`home-server/scripts/build/nixos-26-05-computeinstance.nix` with
 `nixos-generators -f kubevirt` and uploaded to CDI. It is not fetched from a
 public HTTP qcow2 URL.
 

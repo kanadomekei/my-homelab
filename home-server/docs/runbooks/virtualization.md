@@ -420,7 +420,7 @@ Ubuntu/Fedora for direct CDI HTTP import.
 The source configuration is:
 
 ```text
-home-server/nix/vm-images/nixos-26-05-computeinstance.nix
+home-server/scripts/build/nixos-26-05-computeinstance.nix
 ```
 
 It enables cloud-init NoCloud, systemd-networkd, OpenSSH, passwordless sudo for

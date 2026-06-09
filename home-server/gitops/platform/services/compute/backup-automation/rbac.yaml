@@ -235,12 +235,20 @@ rules:
   - apiGroups:
       - platform.kanadome.com
     resources:
+      - computeinstancebackups
+      - computeinstancebackupschedules
+      - computeinstancerestores
       - computeinstances
     verbs:
-      - create
       - get
       - list
       - watch
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstances
+    verbs:
+      - create
       - patch
       - update
   - apiGroups:

@@ -149,3 +149,16 @@ first and wait for its Crossplane composed resources to disappear before
 deleting the namespace. Deleting the namespace first can leave
 `objects.kubernetes.m.crossplane.io` finalizers behind until an operator cleans
 them up.
+
+## Go Controller Candidate
+
+`go-controller-candidate.yaml` defines the controller-runtime implementation as
+a disabled candidate Deployment with `replicas: 0`. Keep it disabled until a
+digest-pinned image has been published with
+`home-server/scripts/build/computeinstance-automation-image-publish.sh`.
+
+The shell controllers remain the active execution path. To test the Go
+candidate, first replace the placeholder image with the published digest, then
+scale only the candidate Deployment in a controlled live parity run. Do not run
+the shell schedule/restore controllers and the Go candidate against the same
+requests during normal operation.

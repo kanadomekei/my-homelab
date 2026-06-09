@@ -87,6 +87,7 @@ def test_computeinstancerestore_controller_is_packaged_with_scripts():
     configmap = kustomization["configMapGenerator"][0]
 
     assert "restore-controller.yaml" in kustomization["resources"]
+    assert "go-controller-candidate.yaml" in kustomization["resources"]
     assert (
         "computeinstance-restore.sh=scripts/computeinstance-restore.sh"
         in configmap["files"]
@@ -116,6 +117,25 @@ def test_computeinstancerestore_controller_deployment_uses_script_configmap():
         "vm-workloads"
     )
     assert volume_names["scripts"]["configMap"]["name"] == "computeinstance-backup-scripts"
+
+
+def test_computeinstance_go_controller_candidate_is_disabled():
+    deployment = load_document(BACKUP_AUTOMATION / "go-controller-candidate.yaml")
+    pod_spec = deployment["spec"]["template"]["spec"]
+    container = pod_spec["containers"][0]
+
+    assert deployment["metadata"]["name"] == (
+        "computeinstance-automation-controller-candidate"
+    )
+    assert deployment["spec"]["replicas"] == 0
+    assert pod_spec["serviceAccountName"] == "computeinstance-backup"
+    assert container["name"] == "manager"
+    assert container["image"] == (
+        "ghcr.io/kanadomekei/my-cozystack/computeinstance-automation:unpublished"
+    )
+    assert "--controller-namespace=computeinstance-automation" in container["args"]
+    assert "--leader-elect=false" in container["args"]
+    assert pod_spec["securityContext"]["runAsNonRoot"] is True
 
 
 def test_computeinstancerestore_rbac_allows_restore_workflow():

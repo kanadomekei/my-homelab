@@ -34,3 +34,6 @@ registry.
 
 The GitOps package still deploys the shell controllers from
 `home-server/gitops/platform/services/compute/backup-automation`.
+It also includes a disabled `computeinstance-automation-controller-candidate`
+Deployment for the Go manager. Keep that Deployment at `replicas: 0` until the
+image is digest-pinned and a live parity run is planned.

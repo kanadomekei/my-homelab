@@ -9,6 +9,13 @@ Use it for:
 - option comparison before implementation;
 - staged implementation plans.
 
+Current notes:
+
+- `computeinstance-next-phase.md`: ComputeInstance disk lifecycle, backup,
+  restore, and UI/API design.
+- `vm-future-directions.md`: deferred Kairos, bootable-container, NixOS, and
+  App VM design and validation plan.
+
 Once a design becomes stable, move the durable decision into
 `../decisions/` or fold the current-state details into the relevant reference
 doc.

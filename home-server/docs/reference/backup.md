@@ -110,30 +110,41 @@ For VM-specific guidance, see `virtualization.md` and
 
 ## ComputeInstance Backup Automation
 
-VM backups are automated with Kubernetes `CronJob` resources, not a custom
-controller. A CronJob is enough for the current MVP because the existing
-`computeinstance-backup.sh` helper already owns the risky part of the workflow:
-stop the VM through `ComputeInstance.spec.power`, create the temporary
-read-only snapshot source Pod, create the Velero CSI Backup, verify that a CSI
-snapshot completed, remove the helper Pod, and restore the original power
-state.
+VM backups have a legacy cadence CronJob path and an API-managed schedule path.
+Both ultimately reuse the same stopped-snapshot helper because it owns the
+risky part of the workflow: stop the VM through `ComputeInstance.spec.power`,
+create the temporary read-only snapshot source Pod, create the Velero CSI
+Backup, verify that a CSI snapshot completed, remove the helper Pod, and
+restore the original power state.
 
-Future API direction is tracked in
-`../design/computeinstance-next-phase.md`. The planned split is:
+API direction is tracked in `../design/computeinstance-next-phase.md`. The
+current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;
-- `ComputeInstanceBackup` represents one backup request and its resulting
-  Velero artifact status;
+- `ComputeInstanceBackup` represents one stopped-snapshot backup request and
+  its resulting Velero artifact status. `mode: OnlineSnapshot` is also
+  available for crash-consistent CSI snapshots while the VMI stays running.
+  `powerPolicy` decides whether the VM must already be stopped, may be stopped
+  and restarted by the runner, or must remain online with `SnapshotOnly`. Its
+  status stores the source image, size, SSH username, and SSH public key Secret
+  name needed by restore;
+- `ComputeInstanceBackupSchedule` represents one recurring backup policy for a
+  target ComputeInstance. The controller creates one Kubernetes CronJob, and
+  each CronJob execution creates a one-shot `ComputeInstanceBackup`;
 - `ComputeInstanceRestore` represents one safe restore request into a separate
   namespace and a stopped restored VM.
+  The restore namespace must not already contain the source root PVC name or
+  target-named ComputeInstance, KubeVirt VM/VMI, or SSH Service. Completion
+  requires the generated KubeVirt `VirtualMachine` to exist with
+  `runStrategy: Halted` and no matching `VirtualMachineInstance`.
 
-Do not replace the existing CronJob path until the backup API implementation
-engine and status contract are chosen. The near-term API implementation should
-stay simple: a small controller creates a short-lived Kubernetes Job that
-reuses the current helper script, then the controller writes
-`ComputeInstanceBackup.status`. Before enabling that API path, add a
-`RequireStopped` guard to the helper so user-created backups cannot
-unexpectedly stop a running VM. Temporal is the preferred future workflow
+The API implementation path uses small controllers. Backup Jobs reuse
+`computeinstance-backup.sh`; schedule resources create CronJobs that emit
+one-shot `ComputeInstanceBackup` requests; restore Jobs create a Velero Restore
+for the backed-up root PVC, CSI snapshot metadata, and SSH public key Secret,
+then create a stopped `ComputeInstance` with `storage.existingRootPVC`. The
+legacy cadence CronJobs can remain until the API schedule path has enough
+operational history to replace them. Temporal is the preferred future workflow
 engine once backup, restore, app deployment, and other platform operations need
 durable cross-resource workflow history.
 
@@ -195,11 +206,26 @@ Latest ComputeInstance-specific drill:
 
 | Item | Value |
 | --- | --- |
-| Backup | `manual-computeinstance-debian-12-lan-preenable-20260609021349` |
-| Restore | `manual-computeinstance-debian-12-lan-preenable-20260609021349-restore` |
+| Backup API request | `restore-online-smoke-20260609192045-backup` |
+| Velero Backup | `computeinstancebackup-vm-workloads-restore-online-smoke-2026060` |
+| Restore API request | `restore-online-smoke-20260609192045` |
+| Velero Restore | `computeinstancerestore-vm-workloads-restore-online-smoke-202606` |
 | Velero CSI snapshots | `1/1` completed |
-| Restore result | `Completed`; restored VM object was stopped |
-| Restored PVC check | `debian-12-lan-root` bound for a read-only check Pod in `vm-workloads-restore` |
+| Backup mode | `OnlineSnapshot`; source `debian-12-lan` stayed `Running` and `Ready=True` |
+| Restore result | `Completed`; restored KubeVirt VM object was `Stopped` |
+| Restored PVC check | `debian-12-lan-root` was `Bound` in `vm-workloads-restore-restore-online-smoke-20260609192045` |
+| Cleanup | Temporary API requests, runner Jobs, and restore namespace were deleted after evidence capture. Delete restored `ComputeInstance` resources before deleting restore namespaces to avoid Crossplane Object finalizer cleanup. |
+
+Latest ComputeInstance backup API smoke checks:
+
+| Item | Value |
+| --- | --- |
+| Auto stop/start request | `autostop-smoke-20260609193538` |
+| Auto stop/start result | `Completed`; `StoppedSnapshot` with `powerPolicy: AutoStopStart` produced `1` CSI snapshot and returned `debian-12-lan` to `Running` / `Ready=True`. |
+| Auto stop/start Velero Backup | `computeinstancebackup-vm-workloads-autostop-smoke-2026060919353` |
+| Schedule request | `schedule-smoke-20260609193812` |
+| Schedule result | `Ready`; created suspended CronJob `cibs-vm-workloads-schedule-smoke-20260609193812` with `10 19 * * 0` in `Asia/Tokyo`. |
+| Cleanup | Temporary backup and schedule API requests, generated CronJob, and runner Job were deleted after evidence capture. |
 
 ## Rebuild Recovery Order
 

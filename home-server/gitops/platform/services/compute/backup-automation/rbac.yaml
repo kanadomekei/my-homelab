@@ -11,6 +11,8 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups
+      - computeinstancebackupschedules
+      - computeinstancerestores
       - computeinstances
     verbs:
       - get
@@ -21,7 +23,21 @@ rules:
   - apiGroups:
       - platform.kanadome.com
     resources:
+      - computeinstancebackups
+    verbs:
+      - create
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - delete
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
       - computeinstancebackups/status
+      - computeinstancebackupschedules/status
+      - computeinstancerestores/status
     verbs:
       - get
       - patch
@@ -30,6 +46,8 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups/finalizers
+      - computeinstancebackupschedules/finalizers
+      - computeinstancerestores/finalizers
     verbs:
       - patch
       - update
@@ -93,6 +111,7 @@ rules:
   - apiGroups:
       - batch
     resources:
+      - cronjobs
       - jobs
     verbs:
       - create
@@ -142,6 +161,7 @@ rules:
       - velero.io
     resources:
       - backups
+      - restores
     verbs:
       - get
       - list
@@ -187,6 +207,55 @@ rules:
       - ""
     resources:
       - namespaces
+    verbs:
+      - create
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+      - pods
+      - services
+      - secrets
+    verbs:
+      - create
+      - get
+      - list
+      - watch
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - delete
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstancebackups
+      - computeinstancebackupschedules
+      - computeinstancerestores
+      - computeinstances
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstances
+    verbs:
+      - create
+      - patch
+      - update
+  - apiGroups:
+      - kubevirt.io
+    resources:
+      - virtualmachines
+      - virtualmachineinstances
     verbs:
       - get
       - list

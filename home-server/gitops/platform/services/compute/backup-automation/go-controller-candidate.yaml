@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: computeinstance-automation-controller-candidate
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-automation-controller-candidate
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+    platform.kanadome.com/controller-runtime-candidate: "true"
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: computeinstance-automation-controller-candidate
+      app.kubernetes.io/part-of: computeinstance-backup-automation
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: computeinstance-automation-controller-candidate
+        app.kubernetes.io/part-of: computeinstance-backup-automation
+        platform.kanadome.com/controller-runtime-candidate: "true"
+    spec:
+      serviceAccountName: computeinstance-backup
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: manager
+          image: harbor.kanadome.com/platform/computeinstance-automation:unpublished
+          imagePullPolicy: IfNotPresent
+          args:
+            - --metrics-bind-address=:8080
+            - --leader-elect=false
+            - --controller-namespace=computeinstance-automation
+          env:
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: metrics
+              containerPort: 8080
+              protocol: TCP
+            - name: health
+              containerPort: 8081
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

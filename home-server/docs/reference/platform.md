@@ -33,7 +33,7 @@ The platform layer is split by responsibility:
 | `crossplane-packages` | `gitops/platform/control-plane/crossplane/packages` | Crossplane provider and function packages |
 | `compute-vm-catalog` | `gitops/platform/services/compute/vm-catalog/standard` | Standard VM images and instance types |
 | `computeinstance-service` | `gitops/platform/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
-| `computeinstance-backup` | `gitops/platform/services/compute/backup-automation` | Scheduled ComputeInstance backup CronJobs |
+| `computeinstance-backup` | `gitops/platform/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
 
 Keep `platform/control-plane` for engines and package runtime, and
 `platform/services` for capabilities exposed to workloads. Concrete requests
@@ -162,21 +162,25 @@ Generated VM resources carry `platform.kanadome.com/computeinstance`,
 `platform.kanadome.com/backup-schedule`, and
 `platform.kanadome.com/backup-retention` labels.
 
-The planned automation path is a CronJob MVP that lists opted-in
+The legacy scheduled automation path is a CronJob MVP that lists opted-in
 `ComputeInstance` resources by namespace allow-list and invokes the
 ComputeInstance backup helper per VM. `manual` remains manual-only, while
-`daily`, `weekly`, and `monthly` are selected by matching CronJobs. A custom
-controller or Crossplane/Kratix workflow should wait until backup history,
-status reporting, retry policy, and multi-tenant concurrency requirements are
-clearer.
+`daily`, `weekly`, and `monthly` are selected by matching CronJobs. The
+API-managed path uses `ComputeInstanceBackupSchedule` to create one CronJob per
+target and cadence; each run creates a one-shot `ComputeInstanceBackup`.
 
-Next-phase backup and restore APIs are design-only for now. The intended split
-is `ComputeInstanceBackup` for one backup request and
-`ComputeInstanceRestore` for one safe restore into a separate namespace with a
-stopped VM. Keep production restore flows away from in-place root PVC
-replacement. The first implementation should stay simple and reuse the current
-backup helper through a small controller-created Job; the controller owns
-status and safety checks. Temporal is the preferred future workflow engine
+The API path now has small controller MVPs. `ComputeInstanceBackup` represents
+one stopped-snapshot backup request and can either require the VM to already be
+stopped, stop/restart it during an explicit backup run, or take a
+crash-consistent online CSI snapshot with `mode: OnlineSnapshot` and
+`powerPolicy: SnapshotOnly`. `ComputeInstanceRestore` represents one safe
+restore into a separate namespace with a stopped VM. Keep
+production restore flows away from in-place root PVC replacement. The
+controllers create short-lived Jobs or CronJobs and own status and safety
+checks. Backup status carries the
+minimal source VM read model needed by restore, and restore brings back only
+the root PVC, CSI snapshot metadata, and SSH public key Secret before creating
+a stopped `ComputeInstance`. Temporal is the preferred future workflow engine
 after the simple path proves the API model.
 
 `ComputeInstance.status` is the UI/API read model for the MVP:

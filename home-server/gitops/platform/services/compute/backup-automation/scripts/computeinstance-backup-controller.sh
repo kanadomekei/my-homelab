@@ -51,7 +51,8 @@ set_phase() {
 		status="True"
 	fi
 
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "${phase}",
@@ -69,7 +70,7 @@ set_phase() {
   }
 }
 EOF
-)"
+	)"
 }
 
 fail_backup() {
@@ -158,6 +159,9 @@ create_runner_job() {
 	local velero_backup="$4"
 	local job="$5"
 	local retention="$6"
+	local require_stopped="$7"
+	local restart_after="$8"
+	local backup_mode="$9"
 
 	kubectl -n "$CONTROLLER_NAMESPACE" apply -f - <<EOF
 apiVersion: batch/v1
@@ -207,12 +211,14 @@ spec:
               value: ${velero_backup}
             - name: COMPUTEINSTANCE_BACKUP_RETENTION
               value: ${retention}
+            - name: COMPUTEINSTANCE_BACKUP_MODE
+              value: ${backup_mode}
             - name: COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED
               value: "true"
             - name: COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED
-              value: "true"
+              value: "${require_stopped}"
             - name: COMPUTEINSTANCE_BACKUP_RESTART_AFTER
-              value: "false"
+              value: "${restart_after}"
             - name: COMPUTEINSTANCE_BACKUP_SNAPSHOT_HELPER_POD
               value: ${job}
           securityContext:
@@ -240,7 +246,7 @@ EOF
 reconcile_backup() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase mode power_policy target retention root_pvc target_uid job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
+	local deletion_timestamp phase mode power_policy target retention require_stopped restart_after root_pvc target_uid source_image source_size source_username source_ssh_secret job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancebackup/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -264,13 +270,30 @@ reconcile_backup() {
 		retention="168h"
 	fi
 
-	if [[ "$mode" != "StoppedSnapshot" ]]; then
+	if [[ "$mode" != "StoppedSnapshot" && "$mode" != "OnlineSnapshot" ]]; then
 		fail_backup "$namespace" "$name" InvalidMode "Unsupported mode ${mode:-missing}"
 		return 0
 	fi
-	if [[ "$power_policy" != "RequireStopped" ]]; then
+	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" && "$power_policy" != "SnapshotOnly" ]]; then
 		fail_backup "$namespace" "$name" InvalidPowerPolicy "Unsupported powerPolicy ${power_policy:-missing}"
 		return 0
+	fi
+	if [[ "$mode" == "OnlineSnapshot" && "$power_policy" != "SnapshotOnly" ]]; then
+		fail_backup "$namespace" "$name" InvalidPowerPolicy "OnlineSnapshot requires powerPolicy SnapshotOnly"
+		return 0
+	fi
+	if [[ "$mode" == "StoppedSnapshot" && "$power_policy" == "SnapshotOnly" ]]; then
+		fail_backup "$namespace" "$name" InvalidPowerPolicy "SnapshotOnly is only valid with OnlineSnapshot"
+		return 0
+	fi
+	require_stopped="true"
+	restart_after="false"
+	if [[ "$power_policy" == "AutoStopStart" ]]; then
+		require_stopped="false"
+		restart_after="true"
+	elif [[ "$power_policy" == "SnapshotOnly" ]]; then
+		require_stopped="false"
+		restart_after="false"
 	fi
 	if [[ -z "$target" ]]; then
 		fail_backup "$namespace" "$name" MissingTarget "spec.targetRef.name is required"
@@ -286,9 +309,23 @@ reconcile_backup() {
 
 	root_pvc="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.status.rootPVC}' 2>/dev/null || true)"
 	target_uid="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.metadata.uid}' 2>/dev/null || true)"
+	source_image="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.image}' 2>/dev/null || true)"
+	source_size="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.size}' 2>/dev/null || true)"
+	source_username="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.access.ssh.username}' 2>/dev/null || true)"
+	source_ssh_secret="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.access.ssh.publicKeySecretRef.name}' 2>/dev/null || true)"
 	if [[ -z "$root_pvc" ]]; then
 		fail_backup "$namespace" "$name" MissingRootPVC "ComputeInstance/${target} does not report status.rootPVC"
 		return 0
+	fi
+	if [[ -z "$source_ssh_secret" || -z "$source_username" ]]; then
+		fail_backup "$namespace" "$name" MissingSSHAccess "ComputeInstance/${target} must define SSH username and publicKeySecretRef"
+		return 0
+	fi
+	if [[ -z "$source_image" ]]; then
+		source_image="debian-12"
+	fi
+	if [[ -z "$source_size" ]]; then
+		source_size="small"
 	fi
 	pvc_phase="$(kubectl -n "$namespace" get "pvc/${root_pvc}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$pvc_phase" != "Bound" ]]; then
@@ -296,8 +333,12 @@ reconcile_backup() {
 		return 0
 	fi
 	vmi_phase="$(kubectl -n "$namespace" get "vmi/${target}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-	if [[ -n "$vmi_phase" ]]; then
+	if [[ -n "$vmi_phase" && "$power_policy" == "RequireStopped" ]]; then
 		fail_backup "$namespace" "$name" TargetRunning "VirtualMachineInstance/${target} exists with phase ${vmi_phase}"
+		return 0
+	fi
+	if [[ "$mode" == "OnlineSnapshot" && -z "$vmi_phase" ]]; then
+		fail_backup "$namespace" "$name" TargetNotRunning "OnlineSnapshot requires a running VirtualMachineInstance/${target}"
 		return 0
 	fi
 
@@ -307,7 +348,8 @@ reconcile_backup() {
 	if [[ -z "$started_at" ]]; then
 		started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	fi
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "target": {
@@ -315,16 +357,22 @@ reconcile_backup() {
       "uid": "${target_uid}"
     },
     "rootPVC": "${root_pvc}",
+    "sourceSpec": {
+      "image": "${source_image}",
+      "size": "${source_size}",
+      "sshUsername": "${source_username}",
+      "sshPublicKeySecretName": "${source_ssh_secret}"
+    },
     "runnerJobName": "${job}",
     "veleroBackupName": "${velero_backup}",
     "startedAt": "${started_at}"
   }
 }
 EOF
-)"
+	)"
 
 	if ! kubectl -n "$CONTROLLER_NAMESPACE" get "job/${job}" >/dev/null 2>&1; then
-		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention"
+		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention" "$require_stopped" "$restart_after" "$mode"
 	fi
 
 	set_phase "$namespace" "$name" Running Running "Runner Job/${job} is running"
@@ -352,7 +400,8 @@ EOF
 		return 0
 	fi
 
-	patch_status "$namespace" "$name" "$(cat <<EOF
+	patch_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "Completed",
@@ -372,7 +421,7 @@ EOF
   }
 }
 EOF
-)"
+	)"
 	log "${namespace}/${name}: completed Velero Backup/${velero_backup}"
 }
 

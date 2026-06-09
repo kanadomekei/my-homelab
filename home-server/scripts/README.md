@@ -32,3 +32,5 @@ Current examples:
 - `smoke/*-smoke-test.sh` and `smoke/*-canary.sh`: disposable validation
   workflows.
 - `build/nixos-computeinstance-image-upload.sh`: VM image artifact upload.
+- `build/computeinstance-automation-image-publish.sh`: publish the Go
+  controller-runtime image for ComputeInstance automation.

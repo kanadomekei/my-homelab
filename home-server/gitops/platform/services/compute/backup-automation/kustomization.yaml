@@ -5,6 +5,9 @@ resources:
   - serviceaccount.yaml
   - rbac.yaml
   - controller.yaml
+  - restore-controller.yaml
+  - schedule-controller.yaml
+  - go-controller-candidate.yaml
   - cronjobs.yaml
 configMapGenerator:
   - name: computeinstance-backup-scripts
@@ -13,6 +16,10 @@ configMapGenerator:
       - computeinstance-backup.sh=scripts/computeinstance-backup.sh
       - computeinstance-backup-controller.sh=scripts/computeinstance-backup-controller.sh
       - computeinstance-backup-runner.sh=scripts/computeinstance-backup-runner.sh
+      - computeinstance-backup-schedule-controller.sh=scripts/computeinstance-backup-schedule-controller.sh
+      - computeinstance-backup-schedule-runner.sh=scripts/computeinstance-backup-schedule-runner.sh
+      - computeinstance-restore.sh=scripts/computeinstance-restore.sh
+      - computeinstance-restore-controller.sh=scripts/computeinstance-restore-controller.sh
 generatorOptions:
   disableNameSuffixHash: true
   labels:

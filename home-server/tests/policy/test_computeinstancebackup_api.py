@@ -45,8 +45,12 @@ def test_computeinstancebackup_xrd_schema_is_minimal_and_safe():
     assert properties["targetRef"]["required"] == ["name"]
     assert "name" in properties["targetRef"]["properties"]
 
-    assert properties["mode"]["enum"] == ["StoppedSnapshot"]
-    assert properties["powerPolicy"]["enum"] == ["RequireStopped"]
+    assert properties["mode"]["enum"] == ["StoppedSnapshot", "OnlineSnapshot"]
+    assert properties["powerPolicy"]["enum"] == [
+        "RequireStopped",
+        "AutoStopStart",
+        "SnapshotOnly",
+    ]
     assert properties["retention"]["enum"] == [
         "24h",
         "168h",
@@ -80,6 +84,13 @@ def test_computeinstancebackup_xrd_exposes_status_read_model():
     assert status["message"]["type"] == "string"
     assert status["runnerJobName"]["type"] == "string"
     assert status["rootPVC"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["image"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["size"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["sshUsername"]["type"] == "string"
+    assert (
+        status["sourceSpec"]["properties"]["sshPublicKeySecretName"]["type"]
+        == "string"
+    )
 
     assert printer_columns["Phase"] == ".status.phase"
     assert printer_columns["Backup"] == ".status.veleroBackupName"
@@ -115,14 +126,20 @@ def test_computeinstance_backup_helper_supports_require_stopped_guard():
             'REQUIRE_STOPPED="${COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED:-false}"'
             in script
         )
+        assert 'MODE="${COMPUTEINSTANCE_BACKUP_MODE:-StoppedSnapshot}"' in script
+        assert "COMPUTEINSTANCE_BACKUP_MODE must be StoppedSnapshot or OnlineSnapshot" in script
         assert "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED must be true or false" in script
         assert 'if [[ "$REQUIRE_STOPPED" == "true" ]]; then' in script
         assert "refuses to stop it" in script
+        assert "OnlineSnapshot skips snapshot source Pod" in script
+        assert "ComputeInstance/${NAME} remained online" in script
         assert (
             'BACKUP_RETENTION_OVERRIDE="${COMPUTEINSTANCE_BACKUP_RETENTION:-}"'
             in script
         )
         assert 'backup_retention="$BACKUP_RETENTION_OVERRIDE"' in script
+        assert "Label SSH public key Secret" in script
+        assert 'label "secret/${ssh_secret}"' in script
 
 
 def test_computeinstancebackup_controller_is_packaged_with_scripts():
@@ -189,7 +206,7 @@ def test_computeinstancebackup_controller_rbac_allows_status_and_jobs():
     assert "jobs" in controller_resources
 
 
-def test_computeinstancebackup_controller_creates_require_stopped_runner_job():
+def test_computeinstancebackup_controller_supports_power_policies():
     script = (
         BACKUP_AUTOMATION / "scripts/computeinstance-backup-controller.sh"
     ).read_text()
@@ -198,17 +215,26 @@ def test_computeinstancebackup_controller_creates_require_stopped_runner_job():
         "ensure_finalizer",
         "set_phase \"$namespace\" \"$name\" Validating",
         "fail_backup \"$namespace\" \"$name\" TargetRunning",
+        '[[ -n "$vmi_phase" && "$power_policy" == "RequireStopped" ]]',
+        'if [[ "$power_policy" == "AutoStopStart" ]]; then',
+        'require_stopped="false"',
+        'restart_after="true"',
         "create_runner_job",
         "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED",
+        "COMPUTEINSTANCE_BACKUP_MODE",
+        "OnlineSnapshot requires powerPolicy SnapshotOnly",
+        "TargetNotRunning",
         "COMPUTEINSTANCE_BACKUP_RETENTION",
-        "value: \"true\"",
+        'value: "${require_stopped}"',
         "COMPUTEINSTANCE_BACKUP_RESTART_AFTER",
-        "value: \"false\"",
+        'value: "${restart_after}"',
         "computeinstance-backup-scripts",
         'delete "job/${job}"',
         "backups.velero.io/${velero_backup}",
         "Velero Backup/${velero_backup}",
         "csiSnapshotCount",
+        '"sourceSpec": {',
+        '"sshPublicKeySecretName": "${source_ssh_secret}"',
         '"reason": "${reason:-${phase}}"',
         '"message": "${message:-${phase}}"',
     ]

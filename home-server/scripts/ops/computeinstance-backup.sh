@@ -6,12 +6,14 @@ NAME="${COMPUTEINSTANCE_BACKUP_NAME:-debian-12-lan}"
 BACKUP_NAME="${COMPUTEINSTANCE_BACKUP_BACKUP_NAME:-manual-computeinstance-${NAME}-$(date +%Y%m%d%H%M%S)}"
 WAIT_TIMEOUT="${COMPUTEINSTANCE_BACKUP_WAIT_TIMEOUT:-30m}"
 ALLOW_DISABLED="${COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED:-false}"
+MODE="${COMPUTEINSTANCE_BACKUP_MODE:-StoppedSnapshot}"
 RESTART_AFTER="${COMPUTEINSTANCE_BACKUP_RESTART_AFTER:-true}"
 REQUIRE_STOPPED="${COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED:-false}"
 BACKUP_RETENTION_OVERRIDE="${COMPUTEINSTANCE_BACKUP_RETENTION:-}"
 SNAPSHOT_HELPER_POD="${COMPUTEINSTANCE_BACKUP_SNAPSHOT_HELPER_POD:-${NAME}-backup-snapshot-source}"
 stopped_by_script="false"
 restored_power="false"
+helper_pod_created="false"
 
 section() {
 	printf '\n== %s ==\n' "$1"
@@ -51,7 +53,9 @@ require_command() {
 }
 
 restore_power_on_failure() {
-	kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+	if [[ "$helper_pod_created" == "true" ]]; then
+		kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+	fi
 
 	if [[ "$stopped_by_script" != "true" || "$restored_power" == "true" || "$RESTART_AFTER" != "true" ]]; then
 		return
@@ -65,6 +69,9 @@ restore_power_on_failure() {
 trap restore_power_on_failure EXIT
 
 require_command kubectl
+if [[ "$MODE" != "StoppedSnapshot" && "$MODE" != "OnlineSnapshot" ]]; then
+	fail "COMPUTEINSTANCE_BACKUP_MODE must be StoppedSnapshot or OnlineSnapshot"
+fi
 if [[ "$REQUIRE_STOPPED" != "true" && "$REQUIRE_STOPPED" != "false" ]]; then
 	fail "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED must be true or false"
 fi
@@ -80,9 +87,13 @@ backup_retention="$(jsonpath '{.status.backupRetention}')"
 root_pvc="$(jsonpath '{.status.rootPVC}')"
 power="$(jsonpath '{.spec.power}')"
 phase="$(jsonpath '{.status.phase}')"
+ssh_secret="$(jsonpath '{.spec.access.ssh.publicKeySecretRef.name}')"
 
 if [[ -z "$root_pvc" ]]; then
 	fail "ComputeInstance/${NAME} does not report status.rootPVC"
+fi
+if [[ -z "$ssh_secret" ]]; then
+	fail "ComputeInstance/${NAME} does not define spec.access.ssh.publicKeySecretRef.name"
 fi
 if [[ "$backup_enabled" != "true" && "$ALLOW_DISABLED" != "true" ]]; then
 	fail "ComputeInstance/${NAME} backup is disabled; set COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true to override"
@@ -98,7 +109,7 @@ fi
 if [[ -z "$power" ]]; then
 	power="Running"
 fi
-pass "ComputeInstance/${NAME} phase=${phase:-missing} rootPVC=${root_pvc} schedule=${backup_schedule} ttl=${backup_retention}"
+pass "ComputeInstance/${NAME} phase=${phase:-missing} rootPVC=${root_pvc} mode=${MODE} schedule=${backup_schedule} ttl=${backup_retention}"
 
 section "Label root PVC"
 kubectl -n "$NAMESPACE" label "pvc/${root_pvc}" \
@@ -109,8 +120,21 @@ kubectl -n "$NAMESPACE" label "pvc/${root_pvc}" \
 	--overwrite
 pass "PVC/${root_pvc} has ComputeInstance backup labels"
 
+section "Label SSH public key Secret"
+kubectl -n "$NAMESPACE" get "secret/${ssh_secret}" >/dev/null
+kubectl -n "$NAMESPACE" label "secret/${ssh_secret}" \
+	"platform.kanadome.com/computeinstance=${NAME}" \
+	"platform.kanadome.com/backup-enabled=true" \
+	"platform.kanadome.com/backup-schedule=${backup_schedule}" \
+	"platform.kanadome.com/backup-retention=${backup_retention}" \
+	--overwrite
+pass "Secret/${ssh_secret} has ComputeInstance backup labels"
+
 section "Stop ComputeInstance"
-if kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null 2>&1; then
+if [[ "$MODE" == "OnlineSnapshot" ]]; then
+	kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null
+	pass "VirtualMachineInstance/${NAME} is running; online snapshot will not stop it"
+elif kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null 2>&1; then
 	if [[ "$REQUIRE_STOPPED" == "true" ]]; then
 		fail "VirtualMachineInstance/${NAME} is running; COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED=true refuses to stop it"
 	fi
@@ -124,9 +148,10 @@ else
 	pass "VirtualMachineInstance/${NAME} is already absent"
 fi
 
-section "Create snapshot source Pod"
-kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --ignore-not-found --wait=true
-kubectl -n "$NAMESPACE" apply -f - <<EOF
+if [[ "$MODE" == "StoppedSnapshot" ]]; then
+	section "Create snapshot source Pod"
+	kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --ignore-not-found --wait=true
+	kubectl -n "$NAMESPACE" apply -f - <<EOF
 apiVersion: v1
 kind: Pod
 metadata:
@@ -164,10 +189,14 @@ spec:
         claimName: ${root_pvc}
         readOnly: true
 EOF
-kubectl -n "$NAMESPACE" wait "pod/${SNAPSHOT_HELPER_POD}" \
-	--for=condition=Ready \
-	--timeout=5m
-pass "Pod/${SNAPSHOT_HELPER_POD} is mounting PVC/${root_pvc} read-only for Velero CSI discovery"
+	helper_pod_created="true"
+	kubectl -n "$NAMESPACE" wait "pod/${SNAPSHOT_HELPER_POD}" \
+		--for=condition=Ready \
+		--timeout=5m
+	pass "Pod/${SNAPSHOT_HELPER_POD} is mounting PVC/${root_pvc} read-only for Velero CSI discovery"
+else
+	pass "OnlineSnapshot skips snapshot source Pod; Velero snapshots the labeled running root PVC"
+fi
 
 section "Create Velero Backup"
 kubectl apply -f - <<EOF
@@ -206,12 +235,17 @@ if [[ -z "$csi_completed" || "$csi_completed" == "0" ]]; then
 fi
 pass "Velero Backup/${BACKUP_NAME} completed"
 
-section "Delete snapshot source Pod"
-kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --wait=true
-pass "Pod/${SNAPSHOT_HELPER_POD} deleted"
+if [[ "$helper_pod_created" == "true" ]]; then
+	section "Delete snapshot source Pod"
+	kubectl -n "$NAMESPACE" delete "pod/${SNAPSHOT_HELPER_POD}" --wait=true
+	helper_pod_created="false"
+	pass "Pod/${SNAPSHOT_HELPER_POD} deleted"
+fi
 
 section "Restore power state"
-if [[ "$power" == "Running" && "$RESTART_AFTER" == "true" ]]; then
+if [[ "$MODE" == "OnlineSnapshot" ]]; then
+	pass "ComputeInstance/${NAME} remained online"
+elif [[ "$power" == "Running" && "$RESTART_AFTER" == "true" ]]; then
 	kubectl -n "$NAMESPACE" patch "computeinstance/${NAME}" \
 		--type=merge \
 		-p '{"spec":{"power":"Running"}}'

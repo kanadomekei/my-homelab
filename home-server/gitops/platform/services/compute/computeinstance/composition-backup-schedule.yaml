@@ -1,0 +1,16 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: standard-computeinstancebackupschedule
+  labels:
+    app.kubernetes.io/name: standard-computeinstancebackupschedule
+    app.kubernetes.io/part-of: computeinstance-backup-schedule-api
+spec:
+  compositeTypeRef:
+    apiVersion: platform.kanadome.com/v1alpha1
+    kind: ComputeInstanceBackupSchedule
+  mode: Pipeline
+  pipeline:
+    - step: noop-ready
+      functionRef:
+        name: function-auto-ready

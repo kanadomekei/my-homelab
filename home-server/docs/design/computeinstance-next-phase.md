@@ -127,19 +127,21 @@ Actual backup and restore executions should use separate resources:
 
 - `ComputeInstanceBackup`: one backup request and its resulting artifact
   status.
+- `ComputeInstanceBackupSchedule`: one recurring policy that creates
+  controller-owned CronJobs. Each CronJob run creates a one-shot
+  `ComputeInstanceBackup`.
 - `ComputeInstanceRestore`: one restore request and its resulting restored PVC
   or stopped VM status.
 
-The existing backup CronJob can remain the operational implementation while the
-API shape is designed. A custom controller can come later if status, retries,
-and workflow ownership justify it.
+The existing cadence CronJobs can remain for compatibility while the
+API-managed schedule path gains operational history.
 
 ### ComputeInstanceBackup API
 
-MVP decision: model `ComputeInstanceBackup` as a one-shot resource, not as a
-schedule resource. Recurring policy remains on `ComputeInstance.spec.backup`
-and in the existing CronJob layer until the platform needs per-run history in
-Kubernetes.
+MVP decision: model `ComputeInstanceBackup` as a one-shot resource. Recurring
+policy is represented by `ComputeInstanceBackupSchedule`, which creates one
+Kubernetes CronJob. Each CronJob execution creates a normal
+`ComputeInstanceBackup`, so per-run history stays in the one-shot API.
 
 Proposed MVP shape:
 
@@ -162,22 +164,27 @@ Field intent:
 | Field | MVP meaning |
 | --- | --- |
 | `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
-| `mode` | `StoppedSnapshot` only. Running/in-guest backup is out of scope. |
-| `powerPolicy` | `RequireStopped` for the API MVP. The target VM must already be stopped. |
+| `mode` | `StoppedSnapshot` for a stopped CSI snapshot, or `OnlineSnapshot` for a crash-consistent CSI snapshot while the VMI remains running. |
+| `powerPolicy` | `RequireStopped` refuses running VMs. `AutoStopStart` stops a running VM, takes a stopped snapshot, and restores the running desired state afterward. `SnapshotOnly` is valid only with `OnlineSnapshot`. |
 | `retention` | Velero TTL: `24h`, `168h`, `672h`, or `2160h`. |
 
-`powerPolicy: RequireStopped` is intentionally stricter than the existing
-CronJob helper. The CronJob may stop and restart opted-in VMs during known
-maintenance windows, but a user-created API object should not unexpectedly
-interrupt a running VM until approval and maintenance-window semantics exist.
+`powerPolicy: RequireStopped` remains the safest manual default because it
+requires an operator to stop the VM first. `powerPolicy: AutoStopStart` is for
+explicit maintenance-window requests where short VM downtime is acceptable.
+
+Supported `powerPolicy` values:
+
+| Value | Meaning |
+| --- | --- |
+| `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
+| `AutoStopStart` | Stop the VM if a VMI exists, back it up, and restart it when the desired power state was `Running`. |
+| `SnapshotOnly` | Keep the VMI running and take a crash-consistent CSI snapshot. Valid only with `mode: OnlineSnapshot`. |
 
 Future `powerPolicy` values can be added later:
 
 | Value | Meaning |
 | --- | --- |
-| `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
-| `StopAndRestart` | Stop the VM, back it up, and restore the original power state. Later only. |
-| `SnapshotOnly` | Use only when crash-consistent running snapshots are explicitly accepted. Later only. |
+| `GuestFreeze` | Freeze/thaw the guest filesystem through an agent before and after an online snapshot. Later only. |
 
 Proposed status:
 
@@ -223,11 +230,23 @@ Controller behavior for the API MVP:
 
 Implementation direction:
 
-- near term: keep the existing CronJob/script implementation for scheduled
+- near term: keep the existing CronJob/script implementation for compatibility
+  while adding `ComputeInstanceBackupSchedule` for API-managed recurring
   backups;
 - first API implementation: use a small purpose-built controller that creates a
   short-lived Kubernetes `Job`, reuses the existing helper script, and writes
   `ComputeInstanceBackup.status`;
+- schedule API implementation: use a small purpose-built controller that
+  creates one Kubernetes `CronJob` per `ComputeInstanceBackupSchedule`; each
+  CronJob run creates one `ComputeInstanceBackup`;
+- controller-runtime migration: keep shell controllers deployed while a Go
+  controller-runtime module reaches parity. `ComputeInstanceBackupSchedule`
+  now models the CronJob reconciliation path, and `ComputeInstanceRestore`
+  models the safe stopped-restore runner Job path. Keep the shell controllers
+  deployed until the Go controller image has been published, wired into GitOps,
+  and live parity evidence exists. Use
+  `home-server/scripts/build/computeinstance-automation-image-publish.sh` to
+  publish the candidate image to Harbor.
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
   cross-resource workflows.
@@ -267,7 +286,10 @@ Controller responsibilities:
 - set `status.phase=Validating`;
 - verify the same-namespace `ComputeInstance` exists;
 - verify `status.rootPVC` is set and the PVC is `Bound`;
-- verify `spec.powerPolicy=RequireStopped` and no VMI is running;
+- for `RequireStopped`, verify no VMI is running;
+- for `AutoStopStart`, allow a running VMI and pass stop/start intent to the
+  runner Job;
+- for `OnlineSnapshot`, require a running VMI and `powerPolicy=SnapshotOnly`;
 - derive a deterministic Velero Backup name from the
   `ComputeInstanceBackup` name;
 - create exactly one runner Job for the request;
@@ -296,13 +318,12 @@ Runner Job inputs:
 | `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
 | `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup artifact name |
 | `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED` | `true` for manual API requests, or policy-gated later |
-| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped` |
-| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true`; helper must fail if a VMI exists |
+| `COMPUTEINSTANCE_BACKUP_MODE` | `StoppedSnapshot` or `OnlineSnapshot` |
+| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped`, `true` for `AutoStopStart` |
+| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` for `RequireStopped`, `false` for `AutoStopStart` |
 
-The current helper script does not yet expose
-`COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED`. Add that guard before creating the
-first API-backed runner Job so the controller and runner enforce the same
-safety rule.
+The helper and controller both enforce the selected power policy. This keeps
+the API-level safety check and the operational script behavior aligned.
 
 Required Kubernetes resources for the first implementation:
 
@@ -326,6 +347,50 @@ First smoke test for the API path:
 6. Verify the Velero Backup exists and is `Completed`.
 7. Delete the `ComputeInstanceBackup` and confirm the Velero Backup artifact is
    retained.
+
+### ComputeInstanceBackupSchedule API
+
+`ComputeInstanceBackupSchedule` is the API-managed recurring backup path. It
+does not execute backups directly. The schedule controller reconciles one
+Kubernetes `CronJob` in `computeinstance-automation`, and each CronJob run
+creates a one-shot `ComputeInstanceBackup`.
+
+```yaml
+apiVersion: platform.kanadome.com/v1alpha1
+kind: ComputeInstanceBackupSchedule
+metadata:
+  name: debian-12-lan-weekly
+  namespace: vm-workloads
+spec:
+  targetRef:
+    name: debian-12-lan
+  mode: StoppedSnapshot
+  schedule: weekly
+  powerPolicy: AutoStopStart
+  retention: 672h
+  suspend: false
+```
+
+Field intent:
+
+| Field | Meaning |
+| --- | --- |
+| `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
+| `schedule` | Managed cadence: `daily`, `weekly`, or `monthly`. |
+| `mode` | Passed through to generated `ComputeInstanceBackup` requests. Defaults to `StoppedSnapshot`. |
+| `powerPolicy` | Passed through to generated `ComputeInstanceBackup` requests. |
+| `retention` | Passed through to generated `ComputeInstanceBackup` requests. |
+| `suspend` | Suspends the generated CronJob without deleting the schedule object. |
+
+Controller behavior:
+
+- validate the target `ComputeInstance` exists;
+- map `daily`, `weekly`, and `monthly` to fixed Cron expressions in
+  `Asia/Tokyo`;
+- create or update one CronJob named from the schedule namespace and name;
+- have the CronJob runner create one `ComputeInstanceBackup` per execution;
+- keep per-run backup status on the generated `ComputeInstanceBackup`;
+- delete the generated CronJob when the schedule object is deleted.
 
 ### ComputeInstanceRestore API
 
@@ -371,6 +436,10 @@ status:
   source:
     backupName: debian-12-lan-20260609
     veleroBackupName: computeinstance-debian-12-lan-20260609
+    image: debian-12
+    size: small
+    sshUsername: debian
+    sshPublicKeySecretName: debian-12-ssh-public-key
   target:
     namespace: vm-workloads-restore
     computeInstanceName: debian-12-lan-restore-test
@@ -398,15 +467,19 @@ Phase values:
 Controller behavior for the restore MVP:
 
 - verify `source.backupRef` points to a completed `ComputeInstanceBackup`;
+- read image, size, SSH username, and SSH public key Secret name from
+  `ComputeInstanceBackup.status.sourceSpec`;
 - reject target namespace equal to the source namespace;
 - reject target names that already exist for `ComputeInstance`, `PVC`, `VM`,
   `VMI`, or SSH `Service`;
 - create or require the target namespace;
-- create a Velero `Restore` that restores only the backed-up root PVC into the
-  target namespace;
+- create a Velero `Restore` that restores only the backed-up root PVC, CSI
+  snapshot metadata, and SSH public key Secret into the target namespace;
 - verify the restored PVC is `Bound`;
 - create a stopped `ComputeInstance` in the target namespace with
   `storage.existingRootPVC`;
+- verify the generated KubeVirt `VirtualMachine` is present with
+  `runStrategy: Halted` and that no matching `VirtualMachineInstance` exists;
 - keep LAN exposure disabled by default;
 - record the restored PVC, ComputeInstance, and Velero Restore names in status.
 
@@ -640,24 +713,35 @@ Recommended order:
    - generated disk + `Delete`;
    - generated disk + `Retain`;
    - `existingRootPVC`.
-5. Keep backup automation as CronJob/runbook implementation.
+5. Keep the legacy cadence backup automation as CronJob/runbook implementation.
 6. Design `ComputeInstanceBackup` API shape, status fields, phase model, and
    controller contract. Done in this design note.
 7. Keep the first `ComputeInstanceBackup` implementation simple: a small
    controller or Job launcher that reuses the existing helper script and writes
    status.
-8. Add `ComputeInstanceBackup` XRD only after the implementation engine is
-   chosen.
+8. Add `ComputeInstanceBackup` XRD and controller MVP. Done.
 9. Add a disposable backup API smoke test before replacing existing scripts.
-10. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
+   Done for the stopped-VM API path.
+10. Add `powerPolicy: AutoStopStart` for explicit API-managed stop/start
+    backups. Done.
+11. Add `ComputeInstanceBackupSchedule` XRD and controller MVP. Done.
+12. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
     restore semantics. Done in this design note.
-11. Add `ComputeInstanceRestore` XRD only after backup status and artifact
-    references are useful.
-12. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
+13. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
+14. Add controller-runtime scaffold for `ComputeInstanceBackupSchedule`. Done.
+15. Add controller-runtime scaffold for `ComputeInstanceRestore`. Done for the
+    restore runner Job contract and stopped-restore safety checks.
+16. Add the Go controller image publish path. Done with the `ko`-based build
+    helper.
+17. Wire the Go controller into GitOps as a disabled candidate Deployment.
+    Done with `replicas: 0` and a placeholder image.
+18. Replace the placeholder with a digest-pinned image, then run live parity
+    against the shell controller before switching traffic.
+19. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
-13. Start portal design with a YAML generator, then GitOps PR creation as the
+20. Start portal design with a YAML generator, then GitOps PR creation as the
     production flow and direct API creation as the dev flow.
-14. Revisit Temporal after the simple API path proves the data model and the
+21. Revisit Temporal after the simple API path proves the data model and the
     platform has more than one long-running operation type.
 
 ## Open Questions

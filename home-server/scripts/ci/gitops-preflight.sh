@@ -43,6 +43,7 @@ esac
 cd "$ROOT_DIR"
 
 require_command git
+require_command go
 require_command kubectl
 require_command kubeconform
 require_command pytest
@@ -68,6 +69,10 @@ rm -rf "$pycache_dir"
 python home-server/scripts/ci/restore-drill-status.py --offline
 python home-server/scripts/ci/vault-material-status.py --ci
 pytest home-server/tests
+(
+	cd home-server/controllers/computeinstance-automation
+	go test ./...
+)
 shfmt -d home-server/scripts
 find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
 printf '[PASS] repository checks passed\n'

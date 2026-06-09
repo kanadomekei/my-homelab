@@ -8,6 +8,9 @@ spec:
     kind: ComputeInstanceBackup
     plural: computeinstancebackups
   scope: Namespaced
+  defaultCompositionRef:
+    name: standard-computeinstancebackup
+  defaultCompositionUpdatePolicy: Automatic
   versions:
     - name: v1alpha1
       served: true
@@ -84,6 +87,12 @@ spec:
                     - Running
                     - Completed
                     - Failed
+                reason:
+                  type: string
+                  description: Machine-readable reason for the current phase.
+                message:
+                  type: string
+                  description: Human-readable detail for the current phase.
                 target:
                   type: object
                   properties:

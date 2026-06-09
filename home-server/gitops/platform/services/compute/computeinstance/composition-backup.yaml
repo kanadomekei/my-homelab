@@ -1,0 +1,16 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: standard-computeinstancebackup
+  labels:
+    app.kubernetes.io/name: standard-computeinstancebackup
+    app.kubernetes.io/part-of: computeinstance-backup-api
+spec:
+  compositeTypeRef:
+    apiVersion: platform.kanadome.com/v1alpha1
+    kind: ComputeInstanceBackup
+  mode: Pipeline
+  pipeline:
+    - step: automatically-detect-ready-composed-resources
+      functionRef:
+        name: function-auto-ready

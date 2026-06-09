@@ -29,3 +29,35 @@ with the next run of the same cadence.
 The CronJob mounts script copies from `scripts/` because Flux/Kustomize does not
 allow `ConfigMapGenerator` file references outside this package path. Keep those
 copies in sync with the operator helpers in `home-server/scripts/ops/`.
+
+## ComputeInstanceBackup API Controller
+
+The controller is the first implementation path for the
+`ComputeInstanceBackup` API. It is intentionally small and still uses the same
+script ConfigMap as the CronJobs.
+
+Flow:
+
+```text
+ComputeInstanceBackup/vm-workloads/<name>
+  -> Deployment/computeinstance-backup-controller watches the request
+  -> validates ComputeInstance, root PVC, and VMI absence
+  -> creates a short-lived Job in computeinstance-automation
+  -> Job runs computeinstance-backup.sh with RequireStopped=true
+  -> controller reads Job and Velero Backup status
+  -> controller writes ComputeInstanceBackup.status
+```
+
+Runner Job environment:
+
+| Variable | Value |
+| --- | --- |
+| `COMPUTEINSTANCE_BACKUP_NAMESPACE` | Backup request namespace |
+| `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
+| `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup name |
+| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` |
+| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` |
+
+The controller keeps Velero Backup artifacts after the request completes. The
+runner Job is a temporary execution detail; the user-facing result is
+`ComputeInstanceBackup.status`.

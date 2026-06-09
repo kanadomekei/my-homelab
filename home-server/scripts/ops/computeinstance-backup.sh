@@ -8,6 +8,7 @@ WAIT_TIMEOUT="${COMPUTEINSTANCE_BACKUP_WAIT_TIMEOUT:-30m}"
 ALLOW_DISABLED="${COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED:-false}"
 RESTART_AFTER="${COMPUTEINSTANCE_BACKUP_RESTART_AFTER:-true}"
 REQUIRE_STOPPED="${COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED:-false}"
+BACKUP_RETENTION_OVERRIDE="${COMPUTEINSTANCE_BACKUP_RETENTION:-}"
 SNAPSHOT_HELPER_POD="${COMPUTEINSTANCE_BACKUP_SNAPSHOT_HELPER_POD:-${NAME}-backup-snapshot-source}"
 stopped_by_script="false"
 restored_power="false"
@@ -86,7 +87,9 @@ fi
 if [[ "$backup_enabled" != "true" && "$ALLOW_DISABLED" != "true" ]]; then
 	fail "ComputeInstance/${NAME} backup is disabled; set COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true to override"
 fi
-if [[ -z "$backup_retention" ]]; then
+if [[ -n "$BACKUP_RETENTION_OVERRIDE" ]]; then
+	backup_retention="$BACKUP_RETENTION_OVERRIDE"
+elif [[ -z "$backup_retention" ]]; then
 	backup_retention="168h"
 fi
 if [[ -z "$backup_schedule" ]]; then

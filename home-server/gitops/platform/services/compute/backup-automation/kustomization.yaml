@@ -4,12 +4,14 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
+  - controller.yaml
   - cronjobs.yaml
 configMapGenerator:
   - name: computeinstance-backup-scripts
     namespace: computeinstance-automation
     files:
       - computeinstance-backup.sh=scripts/computeinstance-backup.sh
+      - computeinstance-backup-controller.sh=scripts/computeinstance-backup-controller.sh
       - computeinstance-backup-runner.sh=scripts/computeinstance-backup-runner.sh
 generatorOptions:
   disableNameSuffixHash: true

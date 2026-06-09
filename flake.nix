@@ -28,6 +28,7 @@
             lib.optional (builtins.hasAttr name pkgs) (builtins.getAttr name pkgs);
 
           python = pkgs.python3.withPackages (ps: [
+            ps.pytest
             ps.pyyaml
           ]);
 

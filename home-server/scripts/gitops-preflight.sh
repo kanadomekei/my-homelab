@@ -45,6 +45,7 @@ cd "$ROOT_DIR"
 require_command git
 require_command kubectl
 require_command kubeconform
+require_command pytest
 require_command python
 require_command shfmt
 require_command shellcheck
@@ -65,6 +66,7 @@ PYTHONPYCACHEPREFIX="$pycache_dir" python -m py_compile home-server/scripts/*.py
 rm -rf "$pycache_dir"
 python home-server/scripts/restore-drill-status.py --offline
 python home-server/scripts/vault-material-status.py --ci
+pytest home-server/tests
 shfmt -d home-server/scripts
 find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
 printf '[PASS] repository checks passed\n'

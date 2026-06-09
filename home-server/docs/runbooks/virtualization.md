@@ -29,7 +29,7 @@ The standard VM catalog stores reusable OS images and instance sizes. Flux
 applies it after CDI and KubeVirt are ready.
 
 ```bash
-flux -n flux-system get kustomization standard-vm-catalog
+flux -n flux-system get kustomization compute-vm-catalog
 kubectl -n vm-images get datavolume,datasource,volumeclonesource,pvc
 kubectl get virtualmachineclusterinstancetype
 ```

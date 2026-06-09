@@ -27,7 +27,7 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: standard-vm-catalog
+  name: compute-vm-catalog
   namespace: flux-system
 spec:
   dependsOn:
@@ -35,6 +35,7 @@ spec:
     - name: kubevirt-instance
   interval: 30m
   path: ./home-server/gitops/platform/services/compute/vm-catalog/standard
+  deletionPolicy: Orphan
   prune: true
   sourceRef:
     kind: GitRepository
@@ -46,14 +47,15 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: computeinstance-api
+  name: computeinstance-service
   namespace: flux-system
 spec:
   dependsOn:
     - name: crossplane-packages
-    - name: standard-vm-catalog
+    - name: compute-vm-catalog
   interval: 30m
   path: ./home-server/gitops/platform/services/compute/computeinstance
+  deletionPolicy: Orphan
   prune: true
   sourceRef:
     kind: GitRepository
@@ -65,14 +67,15 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: computeinstance-backup-automation
+  name: computeinstance-backup
   namespace: flux-system
 spec:
   dependsOn:
-    - name: computeinstance-api
+    - name: computeinstance-service
     - name: vm-workloads
   interval: 30m
   path: ./home-server/gitops/platform/services/compute/backup-automation
+  deletionPolicy: Orphan
   prune: true
   sourceRef:
     kind: GitRepository

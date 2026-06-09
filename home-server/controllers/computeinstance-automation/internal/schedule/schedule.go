@@ -287,7 +287,11 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		}
 		if controllerutil.ContainsFinalizer(schedule, Finalizer) {
 			controllerutil.RemoveFinalizer(schedule, Finalizer)
-			return ctrl.Result{}, r.Update(ctx, schedule)
+			err := r.Update(ctx, schedule)
+			if apierrors.IsConflict(err) {
+				return ctrl.Result{}, nil
+			}
+			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, nil
 	}
@@ -295,6 +299,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if !controllerutil.ContainsFinalizer(schedule, Finalizer) {
 		controllerutil.AddFinalizer(schedule, Finalizer)
 		if err := r.Update(ctx, schedule); err != nil {
+			if apierrors.IsConflict(err) {
+				return ctrl.Result{}, nil
+			}
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{Requeue: true}, nil

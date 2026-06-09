@@ -370,7 +370,11 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		}
 		if controllerutil.ContainsFinalizer(restore, Finalizer) {
 			controllerutil.RemoveFinalizer(restore, Finalizer)
-			return ctrl.Result{}, r.Update(ctx, restore)
+			err := r.Update(ctx, restore)
+			if apierrors.IsConflict(err) {
+				return ctrl.Result{}, nil
+			}
+			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, nil
 	}
@@ -378,6 +382,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if !controllerutil.ContainsFinalizer(restore, Finalizer) {
 		controllerutil.AddFinalizer(restore, Finalizer)
 		if err := r.Update(ctx, restore); err != nil {
+			if apierrors.IsConflict(err) {
+				return ctrl.Result{}, nil
+			}
 			return ctrl.Result{}, err
 		}
 	}

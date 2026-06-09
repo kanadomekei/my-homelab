@@ -136,7 +136,7 @@ def test_computeinstance_go_controller_candidate_is_enabled_for_production():
     assert container["name"] == "manager"
     assert container["image"] == (
         "harbor.lan.kanadome.com/platform/computeinstance-automation"
-        "@sha256:1ecc3a30b3d3d7b73a048c08c7d359592d73aec288e85e511cac7cef2a414a14"
+        "@sha256:1724f39a26f2c7bb5c1ee3799ed21068f2048b7b87fdddf237aa1c4d078eff55"
     )
     assert "--controller-namespace=computeinstance-automation" in container["args"]
     assert "--leader-elect=false" in container["args"]

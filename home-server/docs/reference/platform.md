@@ -321,6 +321,24 @@ including future controller and build output images.
 Harbor credentials and internal shared secrets are stored in Vault at
 `secret/data/harbor/config` and materialized by External Secrets Operator as
 `harbor/harbor-secrets`.
+Harbor automation credentials are separate from the admin account. The
+`robot$platform-publisher` robot account is stored at
+`secret/data/harbor/robot/platform-publisher` and materialized as
+`harbor/harbor-robot-platform-publisher`.
+
+Harbor project naming:
+
+| Project | Purpose |
+| --- | --- |
+| `platform` | Platform-owned controller and helper images. |
+| `apps` | Future app build output images. |
+| `vm-images` | VM boot artifacts and bootable-container experiments. |
+
+Image references in GitOps should be digest-pinned. Build helpers may publish
+Git SHA tags, but deployment manifests should not consume `latest`. Retention
+should keep digest-pinned rollback targets, delete old smoke/CI tags once they
+are no longer referenced, and preserve `vm-images` artifacts until restore
+testing exists for the related VM path.
 
 Harbor is intentionally not public. `harbor.lan.kanadome.com` resolves to a
 private LAN IP and should be reachable only from the local network. DNS-01 is

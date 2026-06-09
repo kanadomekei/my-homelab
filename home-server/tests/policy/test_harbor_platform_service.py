@@ -72,6 +72,7 @@ def test_harbor_uses_ceph_storage_and_retains_registry_data():
 def test_harbor_secrets_are_vault_backed_and_not_plain_values():
     release = load_yaml("helmrelease.yaml")
     external_secret = load_yaml("externalsecret.yaml")
+    robot_external_secret = load_yaml("robot-externalsecret.yaml")
     values = release["spec"]["values"]
 
     assert values["existingSecretAdminPassword"] == "harbor-secrets"
@@ -90,6 +91,28 @@ def test_harbor_secrets_are_vault_backed_and_not_plain_values():
     assert {
         item["remoteRef"]["key"] for item in external_secret["spec"]["data"]
     } == {"harbor/config"}
+    assert robot_external_secret["spec"]["secretStoreRef"] == {
+        "kind": "ClusterSecretStore",
+        "name": "vault",
+    }
+    assert {
+        item["remoteRef"]["key"] for item in robot_external_secret["spec"]["data"]
+    } == {"harbor/robot/platform-publisher"}
+    assert {
+        item["secretKey"] for item in robot_external_secret["spec"]["data"]
+    } == {"username", "password", "registry", "project", "expiresAt"}
     assert values["trivy"]["enabled"] is False
     assert values["metrics"]["enabled"] is True
     assert values["metrics"]["serviceMonitor"]["enabled"] is True
+
+
+def test_harbor_operational_policy_is_documented():
+    readme = (HARBOR / "README.md").read_text()
+
+    assert "`platform`" in readme
+    assert "`apps`" in readme
+    assert "`vm-images`" in readme
+    assert "digest-pinned image references" in readme
+    assert "`latest` is not used" in readme
+    assert "Do not use the Harbor admin account" in readme
+    assert "robot$platform-publisher" in readme

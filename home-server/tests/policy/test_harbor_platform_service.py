@@ -12,9 +12,10 @@ def load_yaml(name: str):
         return yaml.safe_load(stream)
 
 
-def test_harbor_is_cluster_internal_and_uses_official_chart():
+def test_harbor_is_lan_https_and_uses_official_chart():
     repository = load_yaml("helmrepository.yaml")
     release = load_yaml("helmrelease.yaml")
+    certificate = load_yaml("certificate.yaml")
 
     assert repository["spec"]["url"] == "https://helm.goharbor.io"
 
@@ -28,9 +29,28 @@ def test_harbor_is_cluster_internal_and_uses_official_chart():
     }
 
     values = release["spec"]["values"]
-    assert values["expose"]["type"] == "clusterIP"
-    assert values["expose"]["tls"]["enabled"] is False
-    assert values["externalURL"] == "http://harbor.harbor.svc.cluster.local"
+    assert values["expose"]["type"] == "loadBalancer"
+    assert values["expose"]["tls"] == {
+        "enabled": True,
+        "certSource": "secret",
+        "secret": {"secretName": "harbor-tls"},
+    }
+    assert values["expose"]["loadBalancer"]["IP"] == "192.168.11.230"
+    assert values["expose"]["loadBalancer"]["annotations"] == {
+        "io.cilium/lb-ipam-ips": "192.168.11.230",
+    }
+    assert values["expose"]["loadBalancer"]["labels"] == {
+        "exposure.kanadome.com/l2": "true",
+        "exposure.kanadome.com/lb-pool": "platform-lan",
+    }
+    assert values["externalURL"] == "https://harbor.lan.kanadome.com"
+
+    assert certificate["spec"]["secretName"] == "harbor-tls"
+    assert certificate["spec"]["dnsNames"] == ["harbor.lan.kanadome.com"]
+    assert certificate["spec"]["issuerRef"] == {
+        "name": "letsencrypt-cloudflare-dns01",
+        "kind": "ClusterIssuer",
+    }
 
 
 def test_harbor_uses_ceph_storage_and_retains_registry_data():

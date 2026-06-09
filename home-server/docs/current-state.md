@@ -23,6 +23,7 @@ Checked on 2026-06-09.
 - Cilium kube-proxy replacement: enabled
 - Cilium L2 announcements: enabled
 - VM LAN LoadBalancer range: `192.168.11.240-192.168.11.249`
+- Platform LAN LoadBalancer range: `192.168.11.230-192.168.11.239`
 - Hubble: enabled
 - Cilium HelmRelease: managed by Flux
 
@@ -74,8 +75,10 @@ Checked on 2026-06-09.
 - Harbor chart: `1.19.0`
 - Harbor app: `v2.15.0`
 - Harbor namespace: `harbor`
-- Harbor exposure: cluster-internal `ClusterIP`
-- Harbor internal URL: `http://harbor.harbor.svc.cluster.local`
+- Harbor exposure: LAN-only Cilium `LoadBalancer`
+- Harbor URL: `https://harbor.lan.kanadome.com`
+- Harbor LAN IP: `192.168.11.230`
+- Harbor TLS: cert-manager + Let's Encrypt DNS-01
 - Harbor storage: `ceph-block`, registry PVC `20Gi`
 - Development vCluster: `v0.34.1`
 - Development vCluster namespace: `vcluster-dev`

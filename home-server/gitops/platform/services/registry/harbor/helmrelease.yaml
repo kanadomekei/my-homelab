@@ -24,15 +24,24 @@ spec:
       retries: 3
   values:
     expose:
-      type: clusterIP
+      type: loadBalancer
       tls:
-        enabled: false
-      clusterIP:
+        enabled: true
+        certSource: secret
+        secret:
+          secretName: harbor-tls
+      loadBalancer:
         name: harbor
+        IP: 192.168.11.230
         ports:
           httpPort: 80
           httpsPort: 443
-    externalURL: http://harbor.harbor.svc.cluster.local
+        annotations:
+          io.cilium/lb-ipam-ips: 192.168.11.230
+        labels:
+          exposure.kanadome.com/l2: "true"
+          exposure.kanadome.com/lb-pool: platform-lan
+    externalURL: https://harbor.lan.kanadome.com
     existingSecretAdminPassword: harbor-secrets
     existingSecretAdminPasswordKey: HARBOR_ADMIN_PASSWORD
     existingSecretSecretKey: harbor-secrets

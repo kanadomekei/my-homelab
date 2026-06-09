@@ -4,3 +4,5 @@ kind: Kustomization
 resources:
   - vm-lan-ip-pool.yaml
   - vm-lan-l2-policy.yaml
+  - platform-lan-ip-pool.yaml
+  - platform-lan-l2-policy.yaml

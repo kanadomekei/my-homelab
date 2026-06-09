@@ -93,6 +93,73 @@ flux -n <namespace> get helmrelease <name>
 kubectl -n <namespace> get pods
 ```
 
+For platform service changes, reconcile in dependency order:
+
+```bash
+flux -n flux-system reconcile kustomization crossplane-packages --with-source
+flux -n flux-system reconcile kustomization compute-vm-catalog --with-source
+flux -n flux-system reconcile kustomization computeinstance-service --with-source
+flux -n flux-system reconcile kustomization vm-workloads --with-source
+flux -n flux-system reconcile kustomization computeinstance-backup --with-source
+flux get kustomizations -A | rg \
+  'crossplane-packages|compute-vm-catalog|computeinstance-service|vm-workloads|computeinstance-backup'
+```
+
+Expected after a platform service change:
+
+- all listed Kustomizations are `Ready=True`;
+- `kubectl get xrd computeinstances.platform.kanadome.com` is established;
+- `kubectl get composition standard-computeinstance` exists;
+- `kubectl -n vm-images get datasource` still lists the VM catalog images;
+- `kubectl -n computeinstance-automation get cronjob` still lists the backup
+  CronJobs;
+- `kubectl -n vm-workloads get computeinstance debian-12-lan` is Ready and
+  Running.
+
+## Flux Kustomization Rename
+
+Renaming a Flux `Kustomization` is not just a label change. The old object is
+deleted, and with the default `deletionPolicy: MirrorPrune` it can prune the
+resources in its inventory. Before merging a rename, patch the live old
+Kustomizations to orphan their inventory:
+
+```bash
+kubectl -n flux-system patch kustomization standard-vm-catalog \
+  --type=merge \
+  -p '{"spec":{"deletionPolicy":"Orphan"}}'
+kubectl -n flux-system patch kustomization computeinstance-api \
+  --type=merge \
+  -p '{"spec":{"deletionPolicy":"Orphan"}}'
+kubectl -n flux-system patch kustomization computeinstance-backup-automation \
+  --type=merge \
+  -p '{"spec":{"deletionPolicy":"Orphan"}}'
+```
+
+Then merge the Git change, reconcile `flux-system`, and reconcile the new
+names in dependency order:
+
+```bash
+flux -n flux-system reconcile source git flux-system
+flux -n flux-system reconcile kustomization flux-system --with-source
+flux -n flux-system reconcile kustomization compute-vm-catalog --with-source
+flux -n flux-system reconcile kustomization computeinstance-service --with-source
+flux -n flux-system reconcile kustomization vm-workloads --with-source
+flux -n flux-system reconcile kustomization computeinstance-backup --with-source
+```
+
+After the rename, confirm the old objects are gone and the new objects are
+Ready:
+
+```bash
+kubectl -n flux-system get kustomization \
+  standard-vm-catalog \
+  computeinstance-api \
+  computeinstance-backup-automation \
+  --ignore-not-found
+flux get kustomizations -A | rg \
+  'compute-vm-catalog|computeinstance-service|computeinstance-backup'
+```
+
 ## Suspend And Resume
 
 Use suspend for maintenance windows or when a controller would fight a manual

@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: computeinstance-api
+    - name: computeinstance-service
   interval: 30m
   path: ./home-server/gitops/workloads/vm
   prune: true

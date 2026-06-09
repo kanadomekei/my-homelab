@@ -24,6 +24,21 @@ Crossplane packages are managed separately from the Helm release:
 
 Package manifests are tracked in `gitops/platform/control-plane/crossplane/packages`.
 
+## Platform GitOps Kustomizations
+
+The platform layer is split by responsibility:
+
+| Flux Kustomization | GitOps path | Purpose |
+| --- | --- | --- |
+| `crossplane-packages` | `gitops/platform/control-plane/crossplane/packages` | Crossplane provider and function packages |
+| `compute-vm-catalog` | `gitops/platform/services/compute/vm-catalog/standard` | Standard VM images and instance types |
+| `computeinstance-service` | `gitops/platform/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
+| `computeinstance-backup` | `gitops/platform/services/compute/backup-automation` | Scheduled ComputeInstance backup CronJobs |
+
+Keep `platform/control-plane` for engines and package runtime, and
+`platform/services` for capabilities exposed to workloads. Concrete requests
+such as `ComputeInstance/debian-12-lan` stay under `gitops/workloads`.
+
 ## ComputeInstance
 
 `ComputeInstance` is the Crossplane-backed self-service VM API. It is a
@@ -36,7 +51,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 | XRD | `computeinstances.platform.kanadome.com` |
 | Composition | `standard-computeinstance` |
 | GitOps path | `gitops/platform/services/compute/computeinstance` |
-| Flux Kustomization | `computeinstance-api` |
+| Flux Kustomization | `computeinstance-service` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
 The MVP supports standard KubeVirt VMs from the VM catalog:

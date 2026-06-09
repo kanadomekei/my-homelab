@@ -127,19 +127,21 @@ Actual backup and restore executions should use separate resources:
 
 - `ComputeInstanceBackup`: one backup request and its resulting artifact
   status.
+- `ComputeInstanceBackupSchedule`: one recurring policy that creates
+  controller-owned CronJobs. Each CronJob run creates a one-shot
+  `ComputeInstanceBackup`.
 - `ComputeInstanceRestore`: one restore request and its resulting restored PVC
   or stopped VM status.
 
-The existing backup CronJob can remain the operational implementation while the
-API shape is designed. A custom controller can come later if status, retries,
-and workflow ownership justify it.
+The existing cadence CronJobs can remain for compatibility while the
+API-managed schedule path gains operational history.
 
 ### ComputeInstanceBackup API
 
-MVP decision: model `ComputeInstanceBackup` as a one-shot resource, not as a
-schedule resource. Recurring policy remains on `ComputeInstance.spec.backup`
-and in the existing CronJob layer until the platform needs per-run history in
-Kubernetes.
+MVP decision: model `ComputeInstanceBackup` as a one-shot resource. Recurring
+policy is represented by `ComputeInstanceBackupSchedule`, which creates one
+Kubernetes CronJob. Each CronJob execution creates a normal
+`ComputeInstanceBackup`, so per-run history stays in the one-shot API.
 
 Proposed MVP shape:
 
@@ -227,11 +229,15 @@ Controller behavior for the API MVP:
 
 Implementation direction:
 
-- near term: keep the existing CronJob/script implementation for scheduled
+- near term: keep the existing CronJob/script implementation for compatibility
+  while adding `ComputeInstanceBackupSchedule` for API-managed recurring
   backups;
 - first API implementation: use a small purpose-built controller that creates a
   short-lived Kubernetes `Job`, reuses the existing helper script, and writes
   `ComputeInstanceBackup.status`;
+- schedule API implementation: use a small purpose-built controller that
+  creates one Kubernetes `CronJob` per `ComputeInstanceBackupSchedule`; each
+  CronJob run creates one `ComputeInstanceBackup`;
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
   cross-resource workflows.
@@ -330,6 +336,48 @@ First smoke test for the API path:
 6. Verify the Velero Backup exists and is `Completed`.
 7. Delete the `ComputeInstanceBackup` and confirm the Velero Backup artifact is
    retained.
+
+### ComputeInstanceBackupSchedule API
+
+`ComputeInstanceBackupSchedule` is the API-managed recurring backup path. It
+does not execute backups directly. The schedule controller reconciles one
+Kubernetes `CronJob` in `computeinstance-automation`, and each CronJob run
+creates a one-shot `ComputeInstanceBackup`.
+
+```yaml
+apiVersion: platform.kanadome.com/v1alpha1
+kind: ComputeInstanceBackupSchedule
+metadata:
+  name: debian-12-lan-weekly
+  namespace: vm-workloads
+spec:
+  targetRef:
+    name: debian-12-lan
+  schedule: weekly
+  powerPolicy: AutoStopStart
+  retention: 672h
+  suspend: false
+```
+
+Field intent:
+
+| Field | Meaning |
+| --- | --- |
+| `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
+| `schedule` | Managed cadence: `daily`, `weekly`, or `monthly`. |
+| `powerPolicy` | Passed through to generated `ComputeInstanceBackup` requests. |
+| `retention` | Passed through to generated `ComputeInstanceBackup` requests. |
+| `suspend` | Suspends the generated CronJob without deleting the schedule object. |
+
+Controller behavior:
+
+- validate the target `ComputeInstance` exists;
+- map `daily`, `weekly`, and `monthly` to fixed Cron expressions in
+  `Asia/Tokyo`;
+- create or update one CronJob named from the schedule namespace and name;
+- have the CronJob runner create one `ComputeInstanceBackup` per execution;
+- keep per-run backup status on the generated `ComputeInstanceBackup`;
+- delete the generated CronJob when the schedule object is deleted.
 
 ### ComputeInstanceRestore API
 
@@ -650,7 +698,7 @@ Recommended order:
    - generated disk + `Delete`;
    - generated disk + `Retain`;
    - `existingRootPVC`.
-5. Keep backup automation as CronJob/runbook implementation.
+5. Keep the legacy cadence backup automation as CronJob/runbook implementation.
 6. Design `ComputeInstanceBackup` API shape, status fields, phase model, and
    controller contract. Done in this design note.
 7. Keep the first `ComputeInstanceBackup` implementation simple: a small
@@ -659,12 +707,15 @@ Recommended order:
 8. Add `ComputeInstanceBackup` XRD and controller MVP. Done.
 9. Add a disposable backup API smoke test before replacing existing scripts.
    Done for the stopped-VM API path.
-10. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
+10. Add `powerPolicy: AutoStopStart` for explicit API-managed stop/start
+    backups. Done.
+11. Add `ComputeInstanceBackupSchedule` XRD and controller MVP. Done.
+12. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
     restore semantics. Done in this design note.
-11. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
-12. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
+13. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
+14. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
-13. Start portal design with a YAML generator, then GitOps PR creation as the
+15. Start portal design with a YAML generator, then GitOps PR creation as the
     production flow and direct API creation as the dev flow.
 14. Revisit Temporal after the simple API path proves the data model and the
     platform has more than one long-running operation type.

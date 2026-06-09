@@ -1,0 +1,126 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: computeinstancebackupschedules.platform.kanadome.com
+spec:
+  group: platform.kanadome.com
+  names:
+    kind: ComputeInstanceBackupSchedule
+    plural: computeinstancebackupschedules
+  scope: Namespaced
+  defaultCompositionRef:
+    name: standard-computeinstancebackupschedule
+  defaultCompositionUpdatePolicy: Automatic
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - name: Target
+          type: string
+          jsonPath: .spec.targetRef.name
+        - name: Schedule
+          type: string
+          jsonPath: .spec.schedule
+        - name: PowerPolicy
+          type: string
+          jsonPath: .spec.powerPolicy
+        - name: Suspended
+          type: boolean
+          jsonPath: .spec.suspend
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: CronJob
+          type: string
+          jsonPath: .status.cronJobName
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: ComputeInstanceBackupSchedule requests recurring ComputeInstanceBackup creation for one ComputeInstance.
+          properties:
+            spec:
+              type: object
+              required:
+                - powerPolicy
+                - schedule
+                - targetRef
+              properties:
+                targetRef:
+                  type: object
+                  description: Same-namespace ComputeInstance target.
+                  required:
+                    - name
+                  properties:
+                    name:
+                      type: string
+                      description: ComputeInstance name in the same namespace as this schedule.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                schedule:
+                  type: string
+                  description: Managed cadence. The controller maps this to a fixed CronJob schedule and timezone.
+                  enum:
+                    - daily
+                    - weekly
+                    - monthly
+                powerPolicy:
+                  type: string
+                  description: Power policy passed to generated ComputeInstanceBackup requests.
+                  enum:
+                    - RequireStopped
+                    - AutoStopStart
+                retention:
+                  type: string
+                  description: Velero TTL passed to generated ComputeInstanceBackup requests.
+                  default: 168h
+                  enum:
+                    - 24h
+                    - 168h
+                    - 672h
+                    - 2160h
+                suspend:
+                  type: boolean
+                  description: Suspend the generated CronJob without deleting this schedule.
+                  default: false
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  description: Schedule controller phase.
+                  enum:
+                    - Pending
+                    - Ready
+                    - Failed
+                reason:
+                  type: string
+                message:
+                  type: string
+                cronJobName:
+                  type: string
+                  description: Controller-owned CronJob in computeinstance-automation.
+                cron:
+                  type: string
+                  description: Concrete CronJob schedule selected for this cadence.
+                timeZone:
+                  type: string
+                  description: Timezone used by the generated CronJob.
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - status
+                      - type
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time

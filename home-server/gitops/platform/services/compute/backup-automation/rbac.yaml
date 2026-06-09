@@ -11,6 +11,7 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups
+      - computeinstancebackupschedules
       - computeinstancerestores
       - computeinstances
     verbs:
@@ -19,6 +20,12 @@ rules:
       - watch
       - patch
       - update
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstancebackups
+    verbs:
+      - create
   - apiGroups:
       - ""
     resources:
@@ -29,6 +36,7 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups/status
+      - computeinstancebackupschedules/status
       - computeinstancerestores/status
     verbs:
       - get
@@ -38,6 +46,7 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups/finalizers
+      - computeinstancebackupschedules/finalizers
       - computeinstancerestores/finalizers
     verbs:
       - patch
@@ -102,6 +111,7 @@ rules:
   - apiGroups:
       - batch
     resources:
+      - cronjobs
       - jobs
     verbs:
       - create

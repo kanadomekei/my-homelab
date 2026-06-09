@@ -110,13 +110,12 @@ For VM-specific guidance, see `virtualization.md` and
 
 ## ComputeInstance Backup Automation
 
-VM backups are automated with Kubernetes `CronJob` resources, not a custom
-controller. A CronJob is enough for the current MVP because the existing
-`computeinstance-backup.sh` helper already owns the risky part of the workflow:
-stop the VM through `ComputeInstance.spec.power`, create the temporary
-read-only snapshot source Pod, create the Velero CSI Backup, verify that a CSI
-snapshot completed, remove the helper Pod, and restore the original power
-state.
+VM backups have a legacy cadence CronJob path and an API-managed schedule path.
+Both ultimately reuse the same stopped-snapshot helper because it owns the
+risky part of the workflow: stop the VM through `ComputeInstance.spec.power`,
+create the temporary read-only snapshot source Pod, create the Velero CSI
+Backup, verify that a CSI snapshot completed, remove the helper Pod, and
+restore the original power state.
 
 API direction is tracked in `../design/computeinstance-next-phase.md`. The
 current split is:
@@ -127,18 +126,21 @@ current split is:
   must already be stopped or may be stopped and restarted by the runner. Its
   status stores the source image, size, SSH username, and SSH public key Secret
   name needed by restore;
+- `ComputeInstanceBackupSchedule` represents one recurring backup policy for a
+  target ComputeInstance. The controller creates one Kubernetes CronJob, and
+  each CronJob execution creates a one-shot `ComputeInstanceBackup`;
 - `ComputeInstanceRestore` represents one safe restore request into a separate
   namespace and a stopped restored VM.
 
-The API implementation path uses small controllers that create short-lived
-Kubernetes Jobs. Backup Jobs reuse `computeinstance-backup.sh`; restore Jobs
-create a Velero Restore for the backed-up root PVC, CSI snapshot metadata, and
-SSH public key Secret, then create a stopped `ComputeInstance` with
-`storage.existingRootPVC`. The existing CronJob path remains the scheduled
-backup implementation until the API path has enough operational history to
-replace it. Temporal is the preferred future workflow engine once backup,
-restore, app deployment, and other platform operations need durable
-cross-resource workflow history.
+The API implementation path uses small controllers. Backup Jobs reuse
+`computeinstance-backup.sh`; schedule resources create CronJobs that emit
+one-shot `ComputeInstanceBackup` requests; restore Jobs create a Velero Restore
+for the backed-up root PVC, CSI snapshot metadata, and SSH public key Secret,
+then create a stopped `ComputeInstance` with `storage.existingRootPVC`. The
+legacy cadence CronJobs can remain until the API schedule path has enough
+operational history to replace them. Temporal is the preferred future workflow
+engine once backup, restore, app deployment, and other platform operations need
+durable cross-resource workflow history.
 
 The GitOps package is:
 

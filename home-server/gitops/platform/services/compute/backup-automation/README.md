@@ -1,9 +1,15 @@
 # ComputeInstance Backup Automation
 
-This package runs scheduled stopped-VM backups for opted-in `ComputeInstance`
-objects.
+This package runs stopped-snapshot backups for `ComputeInstance` objects.
 
-The automation is intentionally a thin CronJob wrapper around
+There are two scheduled paths:
+
+- legacy cadence CronJobs select opted-in `ComputeInstance` objects from
+  `spec.backup`;
+- `ComputeInstanceBackupSchedule` objects create one controller-owned CronJob
+  per target and cadence. Each run creates a one-shot `ComputeInstanceBackup`.
+
+The legacy automation is intentionally a thin CronJob wrapper around
 `home-server/scripts/ops/computeinstance-backup.sh`. It does not create or own
 ComputeInstances. It only selects existing ComputeInstances where:
 
@@ -29,6 +35,28 @@ with the next run of the same cadence.
 The CronJob mounts script copies from `scripts/` because Flux/Kustomize does not
 allow `ConfigMapGenerator` file references outside this package path. Keep those
 copies in sync with the operator helpers in `home-server/scripts/ops/`.
+
+## ComputeInstanceBackupSchedule API Controller
+
+`ComputeInstanceBackupSchedule` is the API-managed scheduled path. It does not
+run backups directly. The controller reconciles a Kubernetes `CronJob` in
+`computeinstance-automation`, and each CronJob execution creates one
+`ComputeInstanceBackup` request in the schedule namespace.
+
+Flow:
+
+```text
+ComputeInstanceBackupSchedule/vm-workloads/<name>
+  -> Deployment/computeinstance-backup-schedule-controller watches the schedule
+  -> validates target ComputeInstance and cadence
+  -> creates CronJob/cibs-<namespace>-<name> in computeinstance-automation
+  -> CronJob runs computeinstance-backup-schedule-runner.sh
+  -> runner creates one ComputeInstanceBackup with the selected powerPolicy
+  -> ComputeInstanceBackup controller performs the actual backup workflow
+```
+
+The schedule controller owns only the generated CronJob. Backup execution,
+artifacts, and per-run status remain owned by `ComputeInstanceBackup`.
 
 ## ComputeInstanceBackup API Controller
 

@@ -386,7 +386,11 @@ func (r *Reconciler) setStatus(ctx context.Context, schedule *unstructured.Unstr
 	if err := unstructured.SetNestedMap(schedule.Object, status, "status"); err != nil {
 		return err
 	}
-	return r.Status().Update(ctx, schedule)
+	err := r.Status().Update(ctx, schedule)
+	if apierrors.IsConflict(err) {
+		return nil
+	}
+	return err
 }
 
 func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {

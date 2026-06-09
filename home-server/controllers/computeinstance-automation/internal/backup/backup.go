@@ -528,7 +528,11 @@ func (r *Reconciler) setStatus(ctx context.Context, obj *unstructured.Unstructur
 		status[key] = value
 	}
 	obj.Object["status"] = status
-	return r.Status().Update(ctx, obj)
+	err := r.Status().Update(ctx, obj)
+	if apierrors.IsConflict(err) {
+		return nil
+	}
+	return err
 }
 
 func readyStatus(phase string) string {

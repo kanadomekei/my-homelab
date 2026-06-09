@@ -631,7 +631,11 @@ func (r *Reconciler) setStatus(ctx context.Context, restore *unstructured.Unstru
 	if err := unstructured.SetNestedMap(restore.Object, status, "status"); err != nil {
 		return err
 	}
-	return r.Status().Update(ctx, restore)
+	err := r.Status().Update(ctx, restore)
+	if apierrors.IsConflict(err) {
+		return nil
+	}
+	return err
 }
 
 func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {

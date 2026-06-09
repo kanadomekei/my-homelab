@@ -62,7 +62,8 @@ section "Repository checks"
 git diff --check
 python home-server/scripts/ci/validate-gitops-policy.py "$RENDERED"
 pycache_dir="$(mktemp -d)"
-PYTHONPYCACHEPREFIX="$pycache_dir" python -m py_compile home-server/scripts/ci/*.py
+find home-server/scripts -type f -name '*.py' -print0 |
+	PYTHONPYCACHEPREFIX="$pycache_dir" xargs -0 python -m py_compile
 rm -rf "$pycache_dir"
 python home-server/scripts/ci/restore-drill-status.py --offline
 python home-server/scripts/ci/vault-material-status.py --ci

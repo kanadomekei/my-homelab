@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 NAMESPACE="${COMPUTEINSTANCE_SMOKE_NAMESPACE:-vm-workloads}"
 VM_NAME="${COMPUTEINSTANCE_SMOKE_NAME:-debian-12-test}"
 SECRET_NAME="${COMPUTEINSTANCE_SMOKE_SECRET_NAME:-${VM_NAME}-ssh-public-key}"
@@ -359,17 +359,17 @@ if [[ "$LIFECYCLE_CHECK" == "true" ]]; then
 		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
 		COMPUTEINSTANCE_LIFECYCLE_ACTION=stop \
 		COMPUTEINSTANCE_LIFECYCLE_SSH_CHECK=false \
-		home-server/scripts/computeinstance-lifecycle.sh
+		home-server/scripts/ops/computeinstance-lifecycle.sh
 	COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
 		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
 		COMPUTEINSTANCE_LIFECYCLE_ACTION=start \
 		COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
-		home-server/scripts/computeinstance-lifecycle.sh
+		home-server/scripts/ops/computeinstance-lifecycle.sh
 	COMPUTEINSTANCE_LIFECYCLE_NAMESPACE="$NAMESPACE" \
 		COMPUTEINSTANCE_LIFECYCLE_NAME="$VM_NAME" \
 		COMPUTEINSTANCE_LIFECYCLE_ACTION=planned-restart \
 		COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
-		home-server/scripts/computeinstance-lifecycle.sh
+		home-server/scripts/ops/computeinstance-lifecycle.sh
 	pass "lifecycle stop, start, and planned restart verified"
 
 	if [[ -n "$LIFECYCLE_RESIZE_SIZE" ]]; then
@@ -378,7 +378,7 @@ if [[ "$LIFECYCLE_CHECK" == "true" ]]; then
 			COMPUTEINSTANCE_LIFECYCLE_ACTION=resize \
 			COMPUTEINSTANCE_LIFECYCLE_SIZE="$LIFECYCLE_RESIZE_SIZE" \
 			COMPUTEINSTANCE_LIFECYCLE_SSH_KEY="$tmpdir/id_ed25519" \
-			home-server/scripts/computeinstance-lifecycle.sh
+			home-server/scripts/ops/computeinstance-lifecycle.sh
 		resized_size="$(
 			kubectl -n "$NAMESPACE" get "computeinstance/$VM_NAME" \
 				-o jsonpath='{.spec.size}'

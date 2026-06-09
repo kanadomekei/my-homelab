@@ -102,7 +102,7 @@ ComputeInstance backup helper creates a temporary read-only helper Pod for the
 stopped root PVC, then verifies that the Velero Backup reports completed CSI
 snapshots.
 
-Use `home-server/scripts/kubevirt-vm-restore-drill.sh` for the recurring
+Use `home-server/scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
 disposable stopped-VM restore drill before touching production VM disks.
 
 For VM-specific guidance, see `virtualization.md` and

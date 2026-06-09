@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 NS="${KUBEVIRT_VM_RESTORE_DRILL_NAMESPACE:-kv-vm-restore-smoke}"
 RESTORE_NS="${KUBEVIRT_VM_RESTORE_DRILL_RESTORE_NAMESPACE:-${NS}-restore}"
 VM_NAME="${KUBEVIRT_VM_RESTORE_DRILL_VM_NAME:-restore-smoke}"

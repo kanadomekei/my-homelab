@@ -4,7 +4,7 @@ This package runs scheduled stopped-VM backups for opted-in `ComputeInstance`
 objects.
 
 The automation is intentionally a thin CronJob wrapper around
-`home-server/scripts/computeinstance-backup.sh`. It does not create or own
+`home-server/scripts/ops/computeinstance-backup.sh`. It does not create or own
 ComputeInstances. It only selects existing ComputeInstances where:
 
 - `status.backupEnabled=true`
@@ -28,4 +28,4 @@ with the next run of the same cadence.
 
 The CronJob mounts script copies from `scripts/` because Flux/Kustomize does not
 allow `ConfigMapGenerator` file references outside this package path. Keep those
-copies in sync with the operator helpers in `home-server/scripts/`.
+copies in sync with the operator helpers in `home-server/scripts/ops/`.

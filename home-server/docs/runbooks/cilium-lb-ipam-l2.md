@@ -25,7 +25,7 @@ Result:
   announcements;
 - Talos `cluster.proxy.disabled: true` was applied on all three nodes;
 - kube-proxy DaemonSet was removed during the rollout;
-- `home-server/scripts/cilium-l2-vm-smoke-test.sh` passed with
+- `home-server/scripts/smoke/cilium-l2-vm-smoke-test.sh` passed with
   `CILIUM_L2_CANARY_IP=192.168.11.240`;
 - Cilium assigned `192.168.11.240` to the VM SSH LoadBalancer Service;
 - L2 leader election created
@@ -35,7 +35,7 @@ Result:
 - VM stop/start preserved root disk data and SSH through the same
   LoadBalancer IP continued to work;
 - canary resources and namespace were cleaned up;
-- `home-server/scripts/status-check.sh daily` passed after the permanent
+- `home-server/scripts/ops/status-check.sh daily` passed after the permanent
   rollout.
 
 The canary proved the design works and the Cilium HelmRelease has been promoted
@@ -44,8 +44,8 @@ to the permanent GitOps baseline.
 ## Pre-Migration Baseline
 
 ```bash
-home-server/scripts/cilium-l2-vm-canary.sh check
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/smoke/cilium-l2-vm-canary.sh check
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
 kubectl -n kube-system get cm cilium-config \
   -o jsonpath='{.data.kube-proxy-replacement}{"\n"}{.data.enable-l2-announcements}{"\n"}{.data.enable-lb-ipam}{"\n"}'
@@ -87,7 +87,7 @@ confirming it is outside DHCP and unused on the LAN.
 - Standard VM smoke test passes with NodePort:
 
   ```bash
-  home-server/scripts/standard-vm-smoke-test.sh
+  home-server/scripts/smoke/standard-vm-smoke-test.sh
   ```
 
 - A single LAN IP is reserved outside DHCP and not assigned to any node or
@@ -160,7 +160,7 @@ talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   --mode try \
   --timeout 5m
 
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 If the cluster remains healthy during the try window, persist the same change:
@@ -171,7 +171,7 @@ talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   --patch @home-server/bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
   --mode no-reboot
 
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 After that change is active, remove any remaining kube-proxy DaemonSet if Talos
@@ -187,9 +187,9 @@ kubectl -n kube-system delete ds kube-proxy --ignore-not-found
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
 kubectl -n kube-system rollout status ds/cilium-envoy --timeout=10m
 cilium status --wait
-home-server/scripts/talos-kube-proxy-mode.sh
-home-server/scripts/status-check.sh daily
-home-server/scripts/cilium-l2-vm-canary.sh check
+home-server/scripts/ops/talos-kube-proxy-mode.sh
+home-server/scripts/ops/status-check.sh daily
+home-server/scripts/smoke/cilium-l2-vm-canary.sh check
 ```
 
 Expected after migration:
@@ -211,7 +211,7 @@ cleans up.
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-home-server/scripts/cilium-l2-vm-smoke-test.sh
+home-server/scripts/smoke/cilium-l2-vm-smoke-test.sh
 ```
 
 Use a reserved IP that is not already assigned to a persistent VM.
@@ -225,8 +225,8 @@ virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 
 export CILIUM_L2_CANARY_IP=192.168.11.239
-home-server/scripts/cilium-l2-vm-canary.sh apply
-home-server/scripts/cilium-l2-vm-canary.sh ssh
+home-server/scripts/smoke/cilium-l2-vm-canary.sh apply
+home-server/scripts/smoke/cilium-l2-vm-canary.sh ssh
 ```
 
 Confirm the assigned IP and L2 leader:
@@ -240,7 +240,7 @@ kubectl -n kube-system get lease | grep cilium-l2announce
 ## Rollback Canary Resources
 
 ```bash
-home-server/scripts/cilium-l2-vm-canary.sh delete
+home-server/scripts/smoke/cilium-l2-vm-canary.sh delete
 ```
 
 ## Rollback Cilium Migration
@@ -260,7 +260,7 @@ talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
 flux -n kube-system reconcile helmrelease cilium --with-source
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
 kubectl -n kube-system rollout status ds/cilium-envoy --timeout=10m
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 flux -n flux-system resume kustomization flux-system
 ```
 

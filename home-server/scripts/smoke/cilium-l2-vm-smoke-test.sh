@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-NAMESPACE="${STANDARD_VM_SMOKE_NAMESPACE:-standard-vm-smoke}"
-VM_NAME="${STANDARD_VM_SMOKE_VM_NAME:-debian-12-smoke}"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+NAMESPACE="${CILIUM_L2_SMOKE_NAMESPACE:-cilium-l2-vm-smoke}"
+VM_NAME="${CILIUM_L2_SMOKE_VM_NAME:-debian-12-l2-smoke}"
+SERVICE_NAME="${CILIUM_L2_SMOKE_SERVICE_NAME:-${VM_NAME}-ssh-lb}"
 IMPORT_TIMEOUT="${STANDARD_VM_IMPORT_TIMEOUT:-30m}"
 VM_TIMEOUT="${STANDARD_VM_BOOT_TIMEOUT:-10m}"
-KEEP_NAMESPACE="${STANDARD_VM_SMOKE_KEEP_NAMESPACE:-false}"
+KEEP_NAMESPACE="${CILIUM_L2_SMOKE_KEEP_NAMESPACE:-false}"
+CANARY_IP="${CILIUM_L2_CANARY_IP:-}"
 
 tmpdir=""
 
@@ -14,36 +16,28 @@ section() {
 	printf '\n== %s ==\n' "$1"
 }
 
-require_command() {
-	if ! command -v "$1" >/dev/null 2>&1; then
-		printf '[FAIL] %s is required\n' "$1" >&2
-		exit 2
-	fi
+fail() {
+	printf '[FAIL] %s\n' "$1" >&2
+	exit 1
 }
 
-wait_for_service_endpoint() {
-	local endpoint_ips
-
-	for _ in $(seq 1 60); do
-		endpoint_ips="$(
-			kubectl -n "$NAMESPACE" get "endpoints/${VM_NAME}-ssh" \
-				-o jsonpath='{.subsets[*].addresses[*].ip}' 2>/dev/null || true
-		)"
-		if [[ -n "$endpoint_ips" ]]; then
-			return 0
-		fi
-		sleep 2
-	done
-
-	printf '[FAIL] service/%s-ssh has no ready endpoints\n' "$VM_NAME" >&2
-	kubectl -n "$NAMESPACE" get svc,endpoints,pod -o wide
-	return 1
+require_command() {
+	if ! command -v "$1" >/dev/null 2>&1; then
+		fail "$1 is required"
+	fi
 }
 
 cleanup() {
 	if [[ -n "$tmpdir" ]]; then
 		rm -rf "$tmpdir"
 	fi
+
+	CILIUM_L2_CANARY_NAMESPACE="$NAMESPACE" \
+		CILIUM_L2_CANARY_VM_NAME="$VM_NAME" \
+		CILIUM_L2_CANARY_SERVICE_NAME="$SERVICE_NAME" \
+		CILIUM_L2_CANARY_IP="$CANARY_IP" \
+		home-server/scripts/smoke/cilium-l2-vm-canary.sh delete >/dev/null 2>&1 || true
+
 	if [[ "$KEEP_NAMESPACE" != "true" ]]; then
 		kubectl -n vm-images delete rolebinding "${NAMESPACE}-cloner" \
 			--ignore-not-found >/dev/null 2>&1 || true
@@ -59,8 +53,7 @@ wait_for_vmi_object() {
 		sleep 2
 	done
 
-	printf '[FAIL] vmi/%s was not created\n' "$VM_NAME" >&2
-	return 1
+	fail "vmi/$VM_NAME was not created"
 }
 
 wait_for_root_datavolume_object() {
@@ -71,8 +64,7 @@ wait_for_root_datavolume_object() {
 		sleep 2
 	done
 
-	printf '[FAIL] datavolume/%s-root was not created\n' "$VM_NAME" >&2
-	return 1
+	fail "datavolume/$VM_NAME-root was not created"
 }
 
 start_vm() {
@@ -101,27 +93,6 @@ ssh_remote() {
 		--command "$*"
 }
 
-nodeport_remote() {
-	local node_name
-	local node_ip
-	local node_port
-
-	node_name="$(kubectl -n "$NAMESPACE" get "vmi/$VM_NAME" -o jsonpath='{.status.nodeName}')"
-	node_ip="$(kubectl get "node/$node_name" -o jsonpath='{.status.addresses[?(@.type=="InternalIP")].address}')"
-	node_port="$(kubectl -n "$NAMESPACE" get "svc/${VM_NAME}-ssh-nodeport" -o jsonpath='{.spec.ports[0].nodePort}')"
-
-	ssh \
-		-i "$tmpdir/id_ed25519" \
-		-p "$node_port" \
-		-o BatchMode=yes \
-		-o ConnectTimeout=5 \
-		-o IdentitiesOnly=yes \
-		-o StrictHostKeyChecking=no \
-		-o UserKnownHostsFile=/dev/null \
-		"validator@$node_ip" \
-		"$@"
-}
-
 wait_for_ssh() {
 	for _ in $(seq 1 90); do
 		if ssh_remote true >/dev/null 2>&1; then
@@ -130,22 +101,8 @@ wait_for_ssh() {
 		sleep 5
 	done
 
-	printf '[FAIL] SSH did not become ready\n' >&2
-	kubectl -n "$NAMESPACE" get vm,vmi,pod,svc,endpoints
-	return 1
-}
-
-wait_for_nodeport_ssh() {
-	for _ in $(seq 1 60); do
-		if nodeport_remote true >/dev/null 2>&1; then
-			return 0
-		fi
-		sleep 5
-	done
-
-	printf '[FAIL] NodePort SSH did not become ready\n' >&2
-	kubectl -n "$NAMESPACE" get vm,vmi,pod,svc,endpoints -o wide
-	return 1
+	kubectl -n "$NAMESPACE" get vm,vmi,pod,svc,endpoints -o wide >&2
+	fail "virtctl SSH did not become ready"
 }
 
 trap cleanup EXIT
@@ -157,10 +114,19 @@ require_command virtctl
 require_command ssh
 require_command ssh-keygen
 
+[[ -n "$CANARY_IP" ]] || fail "set CILIUM_L2_CANARY_IP to a reserved unused LAN address"
+
+section "Cilium L2 preflight"
+CILIUM_L2_CANARY_NAMESPACE="$NAMESPACE" \
+	CILIUM_L2_CANARY_VM_NAME="$VM_NAME" \
+	CILIUM_L2_CANARY_SERVICE_NAME="$SERVICE_NAME" \
+	CILIUM_L2_CANARY_IP="$CANARY_IP" \
+	home-server/scripts/smoke/cilium-l2-vm-canary.sh preflight
+
 tmpdir="$(mktemp -d)"
 
 section "Generate temporary SSH key"
-ssh-keygen -t ed25519 -N "" -f "$tmpdir/id_ed25519" -C standard-vm-smoke >/dev/null
+ssh-keygen -t ed25519 -N "" -f "$tmpdir/id_ed25519" -C cilium-l2-vm-smoke >/dev/null
 public_key="$(<"$tmpdir/id_ed25519.pub")"
 
 cat >"$tmpdir/user-data.yaml" <<EOF
@@ -184,7 +150,7 @@ kubectl -n vm-images wait datavolume/debian-12-genericcloud-amd64 \
 	--for=condition=Ready \
 	--timeout="$IMPORT_TIMEOUT"
 
-section "Create smoke VM"
+section "Create L2 smoke VM"
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n vm-images create rolebinding "${NAMESPACE}-cloner" \
 	--role=standard-vm-catalog-cloner \
@@ -201,26 +167,9 @@ metadata:
   name: ${VM_NAME}-ssh
   labels:
     app.kubernetes.io/name: ${VM_NAME}
-    app.kubernetes.io/part-of: standard-vm-smoke
+    app.kubernetes.io/part-of: cilium-l2-vm-smoke
 spec:
   type: ClusterIP
-  selector:
-    kubevirt.io/domain: ${VM_NAME}
-  ports:
-    - name: ssh
-      port: 22
-      protocol: TCP
-      targetPort: 22
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: ${VM_NAME}-ssh-nodeport
-  labels:
-    app.kubernetes.io/name: ${VM_NAME}
-    app.kubernetes.io/part-of: standard-vm-smoke
-spec:
-  type: NodePort
   selector:
     kubevirt.io/domain: ${VM_NAME}
   ports:
@@ -235,7 +184,7 @@ metadata:
   name: ${VM_NAME}
   labels:
     app.kubernetes.io/name: ${VM_NAME}
-    app.kubernetes.io/part-of: standard-vm-smoke
+    app.kubernetes.io/part-of: cilium-l2-vm-smoke
 spec:
   runStrategy: Manual
   instancetype:
@@ -261,7 +210,7 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: ${VM_NAME}
-        app.kubernetes.io/part-of: standard-vm-smoke
+        app.kubernetes.io/part-of: cilium-l2-vm-smoke
         kubevirt.io/domain: ${VM_NAME}
     spec:
       domain:
@@ -275,7 +224,7 @@ spec:
                 bus: virtio
           interfaces:
             - name: default
-              macAddress: "02:00:00:00:12:34"
+              macAddress: "02:00:00:00:24:12"
               masquerade: {}
               ports:
                 - name: ssh
@@ -296,30 +245,36 @@ spec:
               name: ${VM_NAME}-cloudinit
 EOF
 
-section "Boot and verify SSH"
+section "Boot and verify local VM SSH"
 start_vm
-wait_for_service_endpoint
 wait_for_ssh
-ssh_remote "cloud-init status --wait >/dev/null 2>&1 || true; test -f /etc/debian_version; sudo sh -c 'echo standard-vm-smoke > /var/tmp/standard-vm-smoke'"
-printf '[PASS] SSH reached the VM and Debian root disk is writable\n'
-wait_for_nodeport_ssh
-nodeport_remote "test -f /etc/debian_version"
-printf '[PASS] NodePort SSH reached the VM through a node LAN address\n'
+ssh_remote "cloud-init status --wait >/dev/null 2>&1 || true; test -f /etc/debian_version; sudo sh -c 'echo cilium-l2-vm-smoke > /var/tmp/cilium-l2-vm-smoke'"
+printf '[PASS] virtctl SSH reached the VM\n'
 
-section "Stop, start, and verify disk persistence"
+section "Apply and verify Cilium L2 LoadBalancer"
+CILIUM_L2_CANARY_NAMESPACE="$NAMESPACE" \
+	CILIUM_L2_CANARY_VM_NAME="$VM_NAME" \
+	CILIUM_L2_CANARY_SERVICE_NAME="$SERVICE_NAME" \
+	CILIUM_L2_CANARY_IP="$CANARY_IP" \
+	CILIUM_L2_CANARY_SSH_IDENTITY="$tmpdir/id_ed25519" \
+	home-server/scripts/smoke/cilium-l2-vm-canary.sh apply
+CILIUM_L2_CANARY_NAMESPACE="$NAMESPACE" \
+	CILIUM_L2_CANARY_VM_NAME="$VM_NAME" \
+	CILIUM_L2_CANARY_SERVICE_NAME="$SERVICE_NAME" \
+	CILIUM_L2_CANARY_IP="$CANARY_IP" \
+	CILIUM_L2_CANARY_SSH_IDENTITY="$tmpdir/id_ed25519" \
+	home-server/scripts/smoke/cilium-l2-vm-canary.sh ssh
+
+section "Stop, start, and verify L2 SSH persistence"
 virtctl -n "$NAMESPACE" stop "$VM_NAME"
 kubectl -n "$NAMESPACE" wait "vmi/$VM_NAME" --for=delete --timeout=5m
 start_vm
-wait_for_service_endpoint
 wait_for_ssh
-ssh_remote "test \"\$(cat /var/tmp/standard-vm-smoke)\" = standard-vm-smoke"
-wait_for_nodeport_ssh
-nodeport_remote "test \"\$(cat /var/tmp/standard-vm-smoke)\" = standard-vm-smoke"
-printf '[PASS] VM restarted and root disk data persisted\n'
-
-section "Delete smoke VM namespace"
-kubectl delete namespace "$NAMESPACE" --wait=true
-kubectl -n vm-images delete rolebinding "${NAMESPACE}-cloner" --ignore-not-found >/dev/null
-KEEP_NAMESPACE=true
-
-printf '\n[PASS] Standard VM smoke test completed\n'
+ssh_remote "test \"\$(cat /var/tmp/cilium-l2-vm-smoke)\" = cilium-l2-vm-smoke"
+CILIUM_L2_CANARY_NAMESPACE="$NAMESPACE" \
+	CILIUM_L2_CANARY_VM_NAME="$VM_NAME" \
+	CILIUM_L2_CANARY_SERVICE_NAME="$SERVICE_NAME" \
+	CILIUM_L2_CANARY_IP="$CANARY_IP" \
+	CILIUM_L2_CANARY_SSH_IDENTITY="$tmpdir/id_ed25519" \
+	home-server/scripts/smoke/cilium-l2-vm-canary.sh ssh
+printf '[PASS] Cilium L2 VM smoke test completed\n'

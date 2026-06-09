@@ -27,8 +27,8 @@ The cluster is expected to already have:
 Check that with:
 
 ```bash
-home-server/scripts/cilium-l2-vm-canary.sh check
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/smoke/cilium-l2-vm-canary.sh check
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 ## Preferred Disposable Test
@@ -38,7 +38,7 @@ verifies SSH over L2, checks restart persistence, and cleans up.
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-home-server/scripts/cilium-l2-vm-smoke-test.sh
+home-server/scripts/smoke/cilium-l2-vm-smoke-test.sh
 ```
 
 ## Manual Debug Path
@@ -47,9 +47,9 @@ For manual debugging against `vm-workloads/debian-12-demo`:
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-home-server/scripts/cilium-l2-vm-canary.sh apply
-home-server/scripts/cilium-l2-vm-canary.sh ssh
-home-server/scripts/cilium-l2-vm-canary.sh delete
+home-server/scripts/smoke/cilium-l2-vm-canary.sh apply
+home-server/scripts/smoke/cilium-l2-vm-canary.sh ssh
+home-server/scripts/smoke/cilium-l2-vm-canary.sh delete
 ```
 
 Override `CILIUM_L2_CANARY_NAMESPACE`, `CILIUM_L2_CANARY_VM_NAME`,
@@ -71,7 +71,7 @@ ssh validator@<assigned-lan-ip>
 Rollback:
 
 ```bash
-home-server/scripts/cilium-l2-vm-canary.sh delete
+home-server/scripts/smoke/cilium-l2-vm-canary.sh delete
 
 kubectl delete -f home-server/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml --ignore-not-found
 kubectl delete -f home-server/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml --ignore-not-found

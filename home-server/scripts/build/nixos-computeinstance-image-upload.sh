@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 NAMESPACE="${NIXOS_COMPUTEINSTANCE_IMAGE_NAMESPACE:-vm-images}"
 NAME="${NIXOS_COMPUTEINSTANCE_IMAGE_NAME:-nixos-26-05-cloudinit-amd64}"
 SIZE="${NIXOS_COMPUTEINSTANCE_IMAGE_SIZE:-12Gi}"

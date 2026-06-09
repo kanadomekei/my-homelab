@@ -72,3 +72,4 @@ def test_harbor_secrets_are_vault_backed_and_not_plain_values():
     } == {"harbor/config"}
     assert values["trivy"]["enabled"] is False
     assert values["metrics"]["enabled"] is True
+    assert values["metrics"]["serviceMonitor"]["enabled"] is True

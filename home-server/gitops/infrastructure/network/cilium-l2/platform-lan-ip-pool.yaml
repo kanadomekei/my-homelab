@@ -1,0 +1,16 @@
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: platform-lan
+  labels:
+    app.kubernetes.io/name: platform-lan
+    app.kubernetes.io/part-of: lan-platform-exposure
+spec:
+  disabled: false
+  serviceSelector:
+    matchLabels:
+      exposure.kanadome.com/l2: "true"
+      exposure.kanadome.com/lb-pool: platform-lan
+  blocks:
+    - start: 192.168.11.230
+      stop: 192.168.11.239

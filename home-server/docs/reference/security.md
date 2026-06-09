@@ -76,6 +76,7 @@ Current Vault-backed Secrets:
 | `crossview/crossview-secrets` | `secret/data/crossview/config` |
 | `vcluster-platform/vcluster-platform-admin` | `secret/data/vcluster-platform/admin` |
 | `harbor/harbor-secrets` | `secret/data/harbor/config` |
+| `cert-manager/cloudflare-dns-api-token` | `secret/data/cert-manager/cloudflare-dns` |
 
 Secrets intentionally not backed by Vault:
 

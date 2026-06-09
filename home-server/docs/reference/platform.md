@@ -311,8 +311,10 @@ including future controller and build output images.
 | Chart version | `1.19.0` |
 | App version | `v2.15.0` |
 | GitOps path | `gitops/platform/services/registry/harbor` |
-| Exposure | `ClusterIP` |
-| Internal URL | `http://harbor.harbor.svc.cluster.local` |
+| Exposure | LAN-only Cilium `LoadBalancer` |
+| URL | `https://harbor.lan.kanadome.com` |
+| LAN IP | `192.168.11.230` |
+| TLS | cert-manager `Certificate/harbor-tls`, Let's Encrypt DNS-01 |
 | Storage | registry `20Gi`, database `5Gi`, redis `1Gi`, job logs `1Gi` on `ceph-block` |
 | Trivy scanner | disabled for the first install |
 
@@ -320,10 +322,11 @@ Harbor credentials and internal shared secrets are stored in Vault at
 `secret/data/harbor/config` and materialized by External Secrets Operator as
 `harbor/harbor-secrets`.
 
-The first install is intentionally not public. Before using Harbor from Talos
-nodes, KubeVirt guests, or external clients, define the TLS endpoint,
-Cloudflare or LAN exposure model, container runtime trust, and admin access
-policy.
+Harbor is intentionally not public. `harbor.lan.kanadome.com` resolves to a
+private LAN IP and should be reachable only from the local network. DNS-01 is
+used so the certificate can be issued without exposing HTTP from the cluster.
+Before using Harbor from Talos nodes, KubeVirt guests, or CI, verify container
+runtime trust, robot account credentials, and namespace pull secret policy.
 
 ## vCluster Platform
 

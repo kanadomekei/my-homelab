@@ -64,6 +64,17 @@ DHCP setting. The first GitOps-managed VM request is
 `ComputeInstance/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the
 `vm-lan` pool.
 
+Platform services that should be reachable only from the local network use the
+separate Cilium LB IPAM range `192.168.11.230-192.168.11.239`.
+
+| Service | DNS name | LAN IP | Exposure |
+| --- | --- | --- | --- |
+| Harbor | `harbor.lan.kanadome.com` | `192.168.11.230` | Cilium `LoadBalancer`, TLS |
+
+`harbor.lan.kanadome.com` may be managed in Cloudflare DNS so cert-manager can
+use Cloudflare DNS-01 for Let's Encrypt certificates. It points at a private
+LAN address and should not be proxied through Cloudflare.
+
 ```bash
 home-server/scripts/smoke/cilium-l2-vm-canary.sh check
 home-server/scripts/ops/talos-kube-proxy-mode.sh

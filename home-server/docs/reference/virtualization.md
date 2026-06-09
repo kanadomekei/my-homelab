@@ -116,6 +116,11 @@ cloud-init `Secret`, and SSH `LoadBalancer` Service. Those generated resources
 are owned by Crossplane, not Flux. The SSH public key Secret must be in the
 same namespace as the `ComputeInstance`.
 
+Future Kairos, bootable-container, and App VM ideas are intentionally kept out
+of the current production API until their artifact and lifecycle behavior is
+validated. The deferred design and validation plan is tracked in
+`../design/vm-future-directions.md`.
+
 For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
 catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle
 explicit:

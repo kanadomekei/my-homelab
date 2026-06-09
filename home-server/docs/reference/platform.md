@@ -170,6 +170,15 @@ controller or Crossplane/Kratix workflow should wait until backup history,
 status reporting, retry policy, and multi-tenant concurrency requirements are
 clearer.
 
+Next-phase backup and restore APIs are design-only for now. The intended split
+is `ComputeInstanceBackup` for one backup request and
+`ComputeInstanceRestore` for one safe restore into a separate namespace with a
+stopped VM. Keep production restore flows away from in-place root PVC
+replacement. The first implementation should stay simple and reuse the current
+backup helper through a small controller-created Job; the controller owns
+status and safety checks. Temporal is the preferred future workflow engine
+after the simple path proves the API model.
+
 `ComputeInstance.status` is the UI/API read model for the MVP:
 
 | Field | Meaning |
@@ -214,6 +223,10 @@ these stable inputs: `metadata.name`, namespace, `image`, `size`,
 `storage.root` or `storage.existingRootPVC`, `storage.deletionPolicy`,
 `access.ssh.username`, `access.ssh.publicKeySecretRef.name`,
 `access.lan.enabled`, `power`, and `backup`.
+
+For production use, the first portal should create GitHub pull requests that
+change GitOps YAML. Direct Kubernetes API writes should be reserved for
+disposable development namespaces with quota, admission, and cleanup policies.
 
 ## Crossview
 

@@ -162,6 +162,7 @@ def test_computeinstancebackup_controller_deployment_uses_script_configmap():
 
     assert deployment["kind"] == "Deployment"
     assert deployment["metadata"]["name"] == "computeinstance-backup-controller"
+    assert deployment["spec"]["replicas"] == 0
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
     assert container["image"] == "alpine/k8s:1.34.1"
     assert container["command"] == [

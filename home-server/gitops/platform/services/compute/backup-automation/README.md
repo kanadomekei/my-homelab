@@ -47,7 +47,7 @@ Flow:
 
 ```text
 ComputeInstanceBackupSchedule/vm-workloads/<name>
-  -> Deployment/computeinstance-backup-schedule-controller watches the schedule
+  -> Deployment/computeinstance-automation-controller-candidate watches the schedule
   -> validates target ComputeInstance and cadence
   -> creates CronJob/cibs-<namespace>-<name> in computeinstance-automation
   -> CronJob runs computeinstance-backup-schedule-runner.sh
@@ -68,7 +68,7 @@ Flow:
 
 ```text
 ComputeInstanceBackup/vm-workloads/<name>
-  -> Deployment/computeinstance-backup-controller watches the request
+  -> Deployment/computeinstance-automation-controller-candidate watches the request
   -> validates ComputeInstance, root PVC, and selected power policy
   -> creates a short-lived Job in computeinstance-automation
   -> Job runs computeinstance-backup.sh with policy-specific stop/start env
@@ -115,7 +115,7 @@ Flow:
 
 ```text
 ComputeInstanceRestore/vm-workloads/<name>
-  -> Deployment/computeinstance-restore-controller watches the request
+  -> Deployment/computeinstance-automation-controller-candidate watches the request
   -> validates completed ComputeInstanceBackup and Velero Backup artifact
   -> creates a short-lived Job in computeinstance-automation
   -> Job creates a Velero Restore for the backed-up root PVC, CSI snapshot metadata, and SSH public key Secret
@@ -150,13 +150,13 @@ deleting the namespace. Deleting the namespace first can leave
 `objects.kubernetes.m.crossplane.io` finalizers behind until an operator cleans
 them up.
 
-## Go Controller Candidate
+## Go Controller
 
-`go-controller-candidate.yaml` defines the controller-runtime implementation as
-a disabled candidate Deployment with `replicas: 0`. Keep it disabled until a
-digest-pinned image has been published with
-`home-server/scripts/build/computeinstance-automation-image-publish.sh`.
-The default image repository is
+`go-controller-candidate.yaml` defines the controller-runtime implementation.
+Despite the historical filename, it is the active production controller and runs
+with `replicas: 1`. Publish a new digest-pinned image with
+`home-server/scripts/build/computeinstance-automation-image-publish.sh` before
+changing controller code. The default image repository is
 `harbor.lan.kanadome.com/platform/computeinstance-automation`; override the
 Harbor registry or project through the publish script environment variables if
 needed.
@@ -164,49 +164,26 @@ needed.
 The image is pulled from the private LAN Harbor registry with
 `harbor-platform-publisher-pull-secret`. The Secret is materialized in
 `computeinstance-automation` from
-`secret/data/harbor/robot/platform-publisher`; the Go candidate will not start
+`secret/data/harbor/robot/platform-publisher`; the Go controller will not start
 without this pull secret.
 
-The shell controllers remain the active execution path. To test the Go
-candidate, create only temporary requests labeled
-`platform.kanadome.com/controller-runtime-candidate=true`, then scale the
-candidate Deployment in a controlled live parity run. The candidate Deployment
-uses `--watch-label-selector` with that label, so unlabeled production
-`ComputeInstanceBackupSchedule` and `ComputeInstanceRestore` requests remain on
-the shell controller path.
+The shell controller Deployments remain in Git as rollback artifacts, but they
+are scaled to `replicas: 0`:
 
-Cutover order:
+- `computeinstance-backup-controller`
+- `computeinstance-backup-schedule-controller`
+- `computeinstance-restore-controller`
 
-1. Keep the candidate label selector enabled and run labeled parity smoke tests
-   for `ComputeInstanceBackupSchedule` and `ComputeInstanceRestore`.
-2. Scale down the matching shell controller before removing or broadening the
-   candidate selector.
-3. Scale the Go controller candidate to one replica and watch generated
-   CronJobs, runner Jobs, request status, and controller logs.
-4. Roll back by scaling the Go controller to zero and the shell controller back
-   to one replica.
+Do not run the shell controllers and the Go controller against the same
+production requests during normal operation.
 
-Do not run the shell schedule/restore controllers and the Go candidate against
-the same requests during normal operation.
+Rollback:
 
-Live parity smoke procedure:
+1. Scale `computeinstance-automation-controller-candidate` to zero.
+2. Scale the relevant shell controller Deployment back to one replica.
+3. Watch generated CronJobs, runner Jobs, request status, and controller logs.
 
-1. Scale the shell `computeinstance-backup-controller`,
-   `computeinstance-backup-schedule-controller`, and
-   `computeinstance-restore-controller` Deployments to zero.
-2. Scale `computeinstance-automation-controller-candidate` to one replica and
-   verify it pulls the digest-pinned Harbor image.
-3. Create a labeled, suspended `ComputeInstanceBackupSchedule` and verify the
-   generated CronJob is also suspended.
-4. Create a labeled `ComputeInstanceRestore` using a completed
-   `ComputeInstanceBackup` source and verify the runner Job is created. Delete
-   the restore request immediately unless this is an intentional full restore
-   drill.
-5. Delete all temporary API requests, generated Jobs/CronJobs, Velero Restore
-   artifacts, and restore namespaces.
-6. Scale the Go candidate back to zero and restore the shell controllers to one
-   replica each.
-
-The first schedule and restore parity smoke was verified on 2026-06-09. The
-restore smoke intentionally stopped after runner Job creation; it did not
-promote the Go candidate to the production path.
+The first schedule and restore parity smoke was verified on 2026-06-09. The Go
+controller was promoted to the production path after adding the
+`ComputeInstanceBackup` reconciler; shell Deployments are stopped for rollback
+only.

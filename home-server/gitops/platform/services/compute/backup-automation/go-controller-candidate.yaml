@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: harbor.kanadome.com/platform/computeinstance-automation:unpublished
+          image: harbor.lan.kanadome.com/platform/computeinstance-automation@sha256:a8201999d731a1eba08ec9706738c75d0d58a4751c48ec8d9bcdfb79ac3714ea
           imagePullPolicy: IfNotPresent
           args:
             - --metrics-bind-address=:8080

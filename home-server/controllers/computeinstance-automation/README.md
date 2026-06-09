@@ -21,5 +21,16 @@ Run tests:
 go test ./...
 ```
 
+Publish a candidate controller image:
+
+```sh
+nix develop -c home-server/scripts/build/computeinstance-automation-image-publish.sh
+```
+
+The helper uses `ko` and writes the digest-pinned image reference to
+`.local/images/computeinstance-automation-image.txt`. Override
+`COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO` before publishing to a different
+registry.
+
 The GitOps package still deploys the shell controllers from
 `home-server/gitops/platform/services/compute/backup-automation`.

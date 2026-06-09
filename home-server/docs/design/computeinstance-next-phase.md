@@ -243,8 +243,10 @@ Implementation direction:
   controller-runtime module reaches parity. `ComputeInstanceBackupSchedule`
   now models the CronJob reconciliation path, and `ComputeInstanceRestore`
   models the safe stopped-restore runner Job path. Keep the shell controllers
-  deployed until the Go controller has a container image/publish path and live
-  parity evidence.
+  deployed until the Go controller image has been published, wired into GitOps,
+  and live parity evidence exists. Use
+  `home-server/scripts/build/computeinstance-automation-image-publish.sh` to
+  publish the candidate image.
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
   cross-resource workflows.
@@ -729,11 +731,15 @@ Recommended order:
 14. Add controller-runtime scaffold for `ComputeInstanceBackupSchedule`. Done.
 15. Add controller-runtime scaffold for `ComputeInstanceRestore`. Done for the
     restore runner Job contract and stopped-restore safety checks.
-16. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
+16. Add the Go controller image publish path. Done with the `ko`-based build
+    helper.
+17. Wire the published Go controller image into GitOps as a disabled candidate,
+    then run live parity against the shell controller before switching traffic.
+18. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
-17. Start portal design with a YAML generator, then GitOps PR creation as the
+19. Start portal design with a YAML generator, then GitOps PR creation as the
     production flow and direct API creation as the dev flow.
-18. Revisit Temporal after the simple API path proves the data model and the
+20. Revisit Temporal after the simple API path proves the data model and the
     platform has more than one long-running operation type.
 
 ## Open Questions

@@ -1,0 +1,215 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: computeinstance-backup-daily
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+    platform.kanadome.com/backup-schedule: daily
+spec:
+  schedule: "10 18 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: computeinstance-backup
+            app.kubernetes.io/part-of: computeinstance-backup-automation
+            platform.kanadome.com/backup-schedule: daily
+        spec:
+          serviceAccountName: computeinstance-backup
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: alpine/k8s:1.34.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - /opt/computeinstance-backup/computeinstance-backup-runner.sh
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_SCHEDULE
+                  value: daily
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_NAMESPACES
+                  value: vm-workloads
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_HELPER
+                  value: /opt/computeinstance-backup/computeinstance-backup.sh
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scripts
+                  mountPath: /opt/computeinstance-backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: computeinstance-backup-scripts
+                defaultMode: 0555
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: computeinstance-backup-weekly
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+    platform.kanadome.com/backup-schedule: weekly
+spec:
+  schedule: "10 19 * * 0"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: computeinstance-backup
+            app.kubernetes.io/part-of: computeinstance-backup-automation
+            platform.kanadome.com/backup-schedule: weekly
+        spec:
+          serviceAccountName: computeinstance-backup
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: alpine/k8s:1.34.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - /opt/computeinstance-backup/computeinstance-backup-runner.sh
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_SCHEDULE
+                  value: weekly
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_NAMESPACES
+                  value: vm-workloads
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_HELPER
+                  value: /opt/computeinstance-backup/computeinstance-backup.sh
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scripts
+                  mountPath: /opt/computeinstance-backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: computeinstance-backup-scripts
+                defaultMode: 0555
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: computeinstance-backup-monthly
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+    platform.kanadome.com/backup-schedule: monthly
+spec:
+  schedule: "10 20 1 * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: computeinstance-backup
+            app.kubernetes.io/part-of: computeinstance-backup-automation
+            platform.kanadome.com/backup-schedule: monthly
+        spec:
+          serviceAccountName: computeinstance-backup
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              image: alpine/k8s:1.34.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/bash
+                - /opt/computeinstance-backup/computeinstance-backup-runner.sh
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_SCHEDULE
+                  value: monthly
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_NAMESPACES
+                  value: vm-workloads
+                - name: COMPUTEINSTANCE_BACKUP_AUTOMATION_HELPER
+                  value: /opt/computeinstance-backup/computeinstance-backup.sh
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: scripts
+                  mountPath: /opt/computeinstance-backup
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: computeinstance-backup-scripts
+                defaultMode: 0555
+            - name: tmp
+              emptyDir: {}

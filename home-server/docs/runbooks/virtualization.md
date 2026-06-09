@@ -213,11 +213,17 @@ Velero CSI snapshot backups.
 
 ## ComputeInstance Backup Automation MVP
 
-The first scheduled implementation should be a small Kubernetes `CronJob`
-wrapper around `home-server/scripts/computeinstance-backup.sh`. Do not start
-with a custom controller or Crossplane/Kratix workflow. The helper already
-contains the important safety behavior, and a CronJob keeps the first
-automation easy to inspect and disable.
+The scheduled implementation is a small Kubernetes `CronJob` wrapper around
+`home-server/scripts/computeinstance-backup.sh`. Do not replace it with a
+custom controller or Crossplane/Kratix workflow until this simple path is no
+longer enough. The helper contains the important safety behavior, and the
+CronJob keeps the first automation easy to inspect and disable.
+
+GitOps package:
+
+```text
+home-server/gitops/platform/automation/computeinstance-backup
+```
 
 Policy interpretation:
 
@@ -230,8 +236,8 @@ Policy interpretation:
 | `enabled: true`, `schedule: monthly` | Selected by the monthly CronJob. |
 | `retention` | Used as Velero Backup `ttl`. |
 
-Initial target selection should be namespace allow-list based. Start with
-`vm-workloads` only. The CronJob should list
+Initial target selection is namespace allow-list based. It starts with
+`vm-workloads` only. The CronJob lists
 `computeinstances.platform.kanadome.com` in that namespace, then filter to:
 
 ```text
@@ -243,13 +249,13 @@ Using status keeps the automation aligned with the effective policy exposed by
 the Composition. If status is missing, skip the VM and emit a clear failure so
 the operator can fix the `ComputeInstance` rather than silently guessing.
 
-Recommended schedules:
+Implemented schedules:
 
-| Cadence | Cron |
-| --- | --- |
-| daily | `10 18 * * *` |
-| weekly | `10 19 * * 0` |
-| monthly | `10 20 1 * *` |
+| Cadence | Cron | Time Zone |
+| --- | --- | --- |
+| daily | `10 18 * * *` | `Asia/Tokyo` |
+| weekly | `10 19 * * 0` | `Asia/Tokyo` |
+| monthly | `10 20 1 * *` | `Asia/Tokyo` |
 
 The scheduled backup is intentionally a stopped-VM backup. The CronJob may make
 the guest unavailable during the backup window. The SSH LoadBalancer Service

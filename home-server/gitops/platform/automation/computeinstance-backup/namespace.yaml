@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup-automation
+    app.kubernetes.io/part-of: computeinstance-api
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

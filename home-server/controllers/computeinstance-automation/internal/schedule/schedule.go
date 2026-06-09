@@ -11,6 +11,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -70,6 +71,7 @@ type Reconciler struct {
 	RunnerImage         string
 	RunnerScript        string
 	TimeZone            string
+	WatchLabelSelector  string
 }
 
 func (r *Reconciler) defaults() {
@@ -274,6 +276,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if err := r.Get(ctx, req.NamespacedName, schedule); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	if !matchesWatchLabelSelector(schedule.GetLabels(), r.WatchLabelSelector) {
+		return ctrl.Result{}, nil
+	}
 
 	spec := ScheduleSpecFromUnstructured(schedule)
 	if !schedule.GetDeletionTimestamp().IsZero() {
@@ -390,6 +395,17 @@ func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Named("computeinstancebackupschedule").
 		For(schedule).
 		Complete(r)
+}
+
+func matchesWatchLabelSelector(objectLabels map[string]string, selector string) bool {
+	if selector == "" {
+		return true
+	}
+	parsed, err := labels.Parse(selector)
+	if err != nil {
+		return false
+	}
+	return parsed.Matches(labels.Set(objectLabels))
 }
 
 func ptr[T any](value T) *T {

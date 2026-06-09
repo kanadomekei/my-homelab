@@ -161,7 +161,52 @@ The default image repository is
 Harbor registry or project through the publish script environment variables if
 needed.
 
+The image is pulled from the private LAN Harbor registry with
+`harbor-platform-publisher-pull-secret`. The Secret is materialized in
+`computeinstance-automation` from
+`secret/data/harbor/robot/platform-publisher`; the Go candidate will not start
+without this pull secret.
+
 The shell controllers remain the active execution path. To test the Go
-candidate, scale only the candidate Deployment in a controlled live parity run.
+candidate, create only temporary requests labeled
+`platform.kanadome.com/controller-runtime-candidate=true`, then scale the
+candidate Deployment in a controlled live parity run. The candidate Deployment
+uses `--watch-label-selector` with that label, so unlabeled production
+`ComputeInstanceBackupSchedule` and `ComputeInstanceRestore` requests remain on
+the shell controller path.
+
+Cutover order:
+
+1. Keep the candidate label selector enabled and run labeled parity smoke tests
+   for `ComputeInstanceBackupSchedule` and `ComputeInstanceRestore`.
+2. Scale down the matching shell controller before removing or broadening the
+   candidate selector.
+3. Scale the Go controller candidate to one replica and watch generated
+   CronJobs, runner Jobs, request status, and controller logs.
+4. Roll back by scaling the Go controller to zero and the shell controller back
+   to one replica.
+
 Do not run the shell schedule/restore controllers and the Go candidate against
 the same requests during normal operation.
+
+Live parity smoke procedure:
+
+1. Scale the shell `computeinstance-backup-controller`,
+   `computeinstance-backup-schedule-controller`, and
+   `computeinstance-restore-controller` Deployments to zero.
+2. Scale `computeinstance-automation-controller-candidate` to one replica and
+   verify it pulls the digest-pinned Harbor image.
+3. Create a labeled, suspended `ComputeInstanceBackupSchedule` and verify the
+   generated CronJob is also suspended.
+4. Create a labeled `ComputeInstanceRestore` using a completed
+   `ComputeInstanceBackup` source and verify the runner Job is created. Delete
+   the restore request immediately unless this is an intentional full restore
+   drill.
+5. Delete all temporary API requests, generated Jobs/CronJobs, Velero Restore
+   artifacts, and restore namespaces.
+6. Scale the Go candidate back to zero and restore the shell controllers to one
+   replica each.
+
+The first schedule and restore parity smoke was verified on 2026-06-09. The
+restore smoke intentionally stopped after runner Job creation; it did not
+promote the Go candidate to the production path.

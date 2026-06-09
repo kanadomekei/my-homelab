@@ -129,14 +129,40 @@ def test_computeinstance_go_controller_candidate_is_disabled():
     )
     assert deployment["spec"]["replicas"] == 0
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
+    assert pod_spec["imagePullSecrets"] == [
+        {"name": "harbor-platform-publisher-pull-secret"}
+    ]
     assert container["name"] == "manager"
     assert container["image"] == (
         "harbor.lan.kanadome.com/platform/computeinstance-automation"
-        "@sha256:a8201999d731a1eba08ec9706738c75d0d58a4751c48ec8d9bcdfb79ac3714ea"
+        "@sha256:043849169e3e676bd1880a24db7f286b8237181c8835d4b24abf06d6e26578b6"
     )
     assert "--controller-namespace=computeinstance-automation" in container["args"]
     assert "--leader-elect=false" in container["args"]
+    assert (
+        "--watch-label-selector=platform.kanadome.com/controller-runtime-candidate=true"
+        in container["args"]
+    )
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
+
+
+def test_computeinstance_go_controller_candidate_has_harbor_pull_secret():
+    external_secret = load_document(BACKUP_AUTOMATION / "harbor-pullsecret-externalsecret.yaml")
+
+    assert external_secret["metadata"]["namespace"] == "computeinstance-automation"
+    assert external_secret["spec"]["secretStoreRef"] == {
+        "kind": "ClusterSecretStore",
+        "name": "vault",
+    }
+    assert external_secret["spec"]["target"]["name"] == (
+        "harbor-platform-publisher-pull-secret"
+    )
+    assert external_secret["spec"]["target"]["template"]["type"] == (
+        "kubernetes.io/dockerconfigjson"
+    )
+    assert {
+        item["remoteRef"]["key"] for item in external_secret["spec"]["data"]
+    } == {"harbor/robot/platform-publisher"}
 
 
 def test_computeinstancerestore_rbac_allows_restore_workflow():

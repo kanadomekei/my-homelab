@@ -734,9 +734,12 @@ Recommended order:
 16. Add the Go controller image publish path. Done with the `ko`-based build
     helper.
 17. Wire the Go controller into GitOps as a disabled candidate Deployment.
-    Done with `replicas: 0` and a placeholder image.
-18. Replace the placeholder with a digest-pinned image, then run live parity
-    against the shell controller before switching traffic.
+    Done with `replicas: 0`, a digest-pinned Harbor image, a Harbor pull
+    secret, and a shadow-mode watch label selector.
+18. Run live parity against the shell controller before switching traffic. Done
+    for labeled `ComputeInstanceBackupSchedule` CronJob generation and labeled
+    `ComputeInstanceRestore` runner Job generation. The production path remains
+    on the shell controllers.
 19. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
 20. Start portal design with a YAML generator, then GitOps PR creation as the

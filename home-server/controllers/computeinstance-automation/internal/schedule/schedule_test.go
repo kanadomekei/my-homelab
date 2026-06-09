@@ -152,3 +152,21 @@ func TestBuildCronJobRejectsMismatchedOnlineMode(t *testing.T) {
 		t.Fatal("BuildCronJob() returned nil error for mismatched online mode")
 	}
 }
+
+func TestMatchesWatchLabelSelector(t *testing.T) {
+	labels := map[string]string{
+		"platform.kanadome.com/controller-runtime-candidate": "true",
+	}
+	if !matchesWatchLabelSelector(labels, "platform.kanadome.com/controller-runtime-candidate=true") {
+		t.Fatal("selector did not match candidate label")
+	}
+	if matchesWatchLabelSelector(labels, "platform.kanadome.com/controller-runtime-candidate=false") {
+		t.Fatal("selector matched the wrong label value")
+	}
+	if !matchesWatchLabelSelector(labels, "") {
+		t.Fatal("empty selector should match")
+	}
+	if matchesWatchLabelSelector(labels, "not a selector") {
+		t.Fatal("invalid selector should not match")
+	}
+}

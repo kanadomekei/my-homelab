@@ -11,6 +11,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -111,6 +112,7 @@ type Reconciler struct {
 	RunnerServiceAcct   string
 	RunnerImage         string
 	RunnerScript        string
+	WatchLabelSelector  string
 }
 
 func (r *Reconciler) defaults() {
@@ -357,6 +359,9 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if err := r.Get(ctx, req.NamespacedName, restore); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	if !matchesWatchLabelSelector(restore.GetLabels(), r.WatchLabelSelector) {
+		return ctrl.Result{}, nil
+	}
 
 	spec := RestoreSpecFromUnstructured(restore)
 	if !restore.GetDeletionTimestamp().IsZero() {
@@ -445,6 +450,17 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	}
 
 	return ctrl.Result{}, r.verifyCompletedRestore(ctx, restore, spec, source, jobSpec)
+}
+
+func matchesWatchLabelSelector(objectLabels map[string]string, selector string) bool {
+	if selector == "" {
+		return true
+	}
+	parsed, err := labels.Parse(selector)
+	if err != nil {
+		return false
+	}
+	return parsed.Matches(labels.Set(objectLabels))
 }
 
 func validateRestoreSpec(spec RestoreSpec) error {

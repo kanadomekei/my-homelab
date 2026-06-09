@@ -22,6 +22,8 @@ spec:
     spec:
       serviceAccountName: computeinstance-backup
       automountServiceAccountToken: true
+      imagePullSecrets:
+        - name: harbor-platform-publisher-pull-secret
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -31,12 +33,13 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: harbor.lan.kanadome.com/platform/computeinstance-automation@sha256:a8201999d731a1eba08ec9706738c75d0d58a4751c48ec8d9bcdfb79ac3714ea
+          image: harbor.lan.kanadome.com/platform/computeinstance-automation@sha256:043849169e3e676bd1880a24db7f286b8237181c8835d4b24abf06d6e26578b6
           imagePullPolicy: IfNotPresent
           args:
             - --metrics-bind-address=:8080
             - --leader-elect=false
             - --controller-namespace=computeinstance-automation
+            - --watch-label-selector=platform.kanadome.com/controller-runtime-candidate=true
           env:
             - name: HOME
               value: /tmp

@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - serviceaccount.yaml
   - rbac.yaml
+  - harbor-pullsecret-externalsecret.yaml
   - controller.yaml
   - restore-controller.yaml
   - schedule-controller.yaml

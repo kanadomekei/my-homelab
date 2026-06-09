@@ -57,7 +57,7 @@ New VMs should clone from those `DataSource` objects instead of importing
 public HTTP images repeatedly. Debian, Ubuntu, and Fedora are imported from
 public cloud image URLs. NixOS is generated with the `nixos-26.05` nixpkgs
 branch from
-`../nix/vm-images/nixos-26-05-computeinstance.nix` and uploaded to CDI with
+`../scripts/build/nixos-26-05-computeinstance.nix` and uploaded to CDI with
 `../scripts/build/nixos-computeinstance-image-upload.sh`.
 
 The current GitOps-managed standard VM workload is tracked as a

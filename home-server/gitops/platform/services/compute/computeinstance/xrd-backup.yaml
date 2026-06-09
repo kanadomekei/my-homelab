@@ -1,0 +1,131 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: computeinstancebackups.platform.kanadome.com
+spec:
+  group: platform.kanadome.com
+  names:
+    kind: ComputeInstanceBackup
+    plural: computeinstancebackups
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - name: Target
+          type: string
+          jsonPath: .spec.targetRef.name
+        - name: Mode
+          type: string
+          jsonPath: .spec.mode
+        - name: PowerPolicy
+          type: string
+          jsonPath: .spec.powerPolicy
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Backup
+          type: string
+          jsonPath: .status.veleroBackupName
+        - name: Snapshots
+          type: integer
+          jsonPath: .status.csiSnapshotCount
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: ComputeInstanceBackup requests one stopped-VM backup for a ComputeInstance.
+          properties:
+            spec:
+              type: object
+              required:
+                - mode
+                - powerPolicy
+                - targetRef
+              properties:
+                targetRef:
+                  type: object
+                  description: Same-namespace ComputeInstance target.
+                  required:
+                    - name
+                  properties:
+                    name:
+                      type: string
+                      description: ComputeInstance name in the same namespace as this backup request.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                mode:
+                  type: string
+                  description: Backup execution mode. The MVP supports stopped VM CSI snapshots only.
+                  enum:
+                    - StoppedSnapshot
+                powerPolicy:
+                  type: string
+                  description: Safety policy for target VM power state. RequireStopped refuses to stop a running VM.
+                  enum:
+                    - RequireStopped
+                retention:
+                  type: string
+                  description: Velero TTL for the generated Backup artifact.
+                  default: 168h
+                  enum:
+                    - 24h
+                    - 168h
+                    - 672h
+                    - 2160h
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  description: Backup request phase.
+                  enum:
+                    - Pending
+                    - Validating
+                    - Running
+                    - Completed
+                    - Failed
+                target:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    uid:
+                      type: string
+                rootPVC:
+                  type: string
+                  description: Root PVC selected from the target ComputeInstance status.
+                runnerJobName:
+                  type: string
+                  description: Short-lived Kubernetes Job created for this backup request.
+                veleroBackupName:
+                  type: string
+                  description: Velero Backup artifact created by the runner.
+                csiSnapshotCount:
+                  type: integer
+                  description: Number of completed CSI snapshots reported by Velero.
+                  minimum: 0
+                startedAt:
+                  type: string
+                  format: date-time
+                completedAt:
+                  type: string
+                  format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - status
+                      - type
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time

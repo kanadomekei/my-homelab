@@ -7,6 +7,7 @@ BACKUP_NAME="${COMPUTEINSTANCE_BACKUP_BACKUP_NAME:-manual-computeinstance-${NAME
 WAIT_TIMEOUT="${COMPUTEINSTANCE_BACKUP_WAIT_TIMEOUT:-30m}"
 ALLOW_DISABLED="${COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED:-false}"
 RESTART_AFTER="${COMPUTEINSTANCE_BACKUP_RESTART_AFTER:-true}"
+REQUIRE_STOPPED="${COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED:-false}"
 SNAPSHOT_HELPER_POD="${COMPUTEINSTANCE_BACKUP_SNAPSHOT_HELPER_POD:-${NAME}-backup-snapshot-source}"
 stopped_by_script="false"
 restored_power="false"
@@ -63,6 +64,9 @@ restore_power_on_failure() {
 trap restore_power_on_failure EXIT
 
 require_command kubectl
+if [[ "$REQUIRE_STOPPED" != "true" && "$REQUIRE_STOPPED" != "false" ]]; then
+	fail "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED must be true or false"
+fi
 
 section "Preflight"
 kubectl -n "$NAMESPACE" get "computeinstance/${NAME}" >/dev/null
@@ -104,6 +108,9 @@ pass "PVC/${root_pvc} has ComputeInstance backup labels"
 
 section "Stop ComputeInstance"
 if kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null 2>&1; then
+	if [[ "$REQUIRE_STOPPED" == "true" ]]; then
+		fail "VirtualMachineInstance/${NAME} is running; COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED=true refuses to stop it"
+	fi
 	kubectl -n "$NAMESPACE" patch "computeinstance/${NAME}" \
 		--type=merge \
 		-p '{"spec":{"power":"Stopped"}}'

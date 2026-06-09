@@ -107,6 +107,7 @@ def test_computeinstancerestore_controller_deployment_uses_script_configmap():
 
     assert deployment["kind"] == "Deployment"
     assert deployment["metadata"]["name"] == "computeinstance-restore-controller"
+    assert deployment["spec"]["replicas"] == 0
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
     assert container["image"] == "alpine/k8s:1.34.1"
     assert container["command"] == [
@@ -119,7 +120,7 @@ def test_computeinstancerestore_controller_deployment_uses_script_configmap():
     assert volume_names["scripts"]["configMap"]["name"] == "computeinstance-backup-scripts"
 
 
-def test_computeinstance_go_controller_candidate_is_disabled():
+def test_computeinstance_go_controller_candidate_is_enabled_for_production():
     deployment = load_document(BACKUP_AUTOMATION / "go-controller-candidate.yaml")
     pod_spec = deployment["spec"]["template"]["spec"]
     container = pod_spec["containers"][0]
@@ -127,7 +128,7 @@ def test_computeinstance_go_controller_candidate_is_disabled():
     assert deployment["metadata"]["name"] == (
         "computeinstance-automation-controller-candidate"
     )
-    assert deployment["spec"]["replicas"] == 0
+    assert deployment["spec"]["replicas"] == 1
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
     assert pod_spec["imagePullSecrets"] == [
         {"name": "harbor-platform-publisher-pull-secret"}
@@ -135,14 +136,11 @@ def test_computeinstance_go_controller_candidate_is_disabled():
     assert container["name"] == "manager"
     assert container["image"] == (
         "harbor.lan.kanadome.com/platform/computeinstance-automation"
-        "@sha256:043849169e3e676bd1880a24db7f286b8237181c8835d4b24abf06d6e26578b6"
+        "@sha256:72bf4554724f907aeb8e47b623cafa8a89dba889b0f3ae656226302adde34f52"
     )
     assert "--controller-namespace=computeinstance-automation" in container["args"]
     assert "--leader-elect=false" in container["args"]
-    assert (
-        "--watch-label-selector=platform.kanadome.com/controller-runtime-candidate=true"
-        in container["args"]
-    )
+    assert not any(arg.startswith("--watch-label-selector=") for arg in container["args"])
     assert pod_spec["securityContext"]["runAsNonRoot"] is True
 
 

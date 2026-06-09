@@ -6,14 +6,16 @@ shell-based ComputeInstance backup automation.
 Current scope:
 
 - compile and test a controller-runtime manager;
+- model the `ComputeInstanceBackup` reconciliation contract in Go;
+- generate the same backup runner Job shape as the shell backup controller;
 - model the `ComputeInstanceBackupSchedule` reconciliation contract in Go;
 - generate the same controller-owned CronJob shape as the shell schedule
   controller;
 - model the `ComputeInstanceRestore` reconciliation contract in Go;
 - generate the same restore runner Job shape as the shell restore controller,
   including stopped-restore safety validation;
-- keep the shell controllers deployed until the Go controller has parity and a
-  container image/publish path.
+- run the Go controller as the production controller while keeping the shell
+  Deployments scaled to zero for rollback.
 
 Run tests:
 
@@ -35,8 +37,9 @@ Override `HARBOR_REGISTRY`, `HARBOR_PROJECT`, or
 project. If the local Docker config is not already logged in, set
 `HARBOR_USERNAME` and `HARBOR_PASSWORD`.
 
-The GitOps package still deploys the shell controllers from
-`home-server/gitops/platform/services/compute/backup-automation`.
-It also includes a disabled `computeinstance-automation-controller-candidate`
-Deployment for the Go manager. Keep that Deployment at `replicas: 0` until the
-image is digest-pinned and a live parity run is planned.
+The GitOps package still keeps the shell controller Deployments from
+`home-server/gitops/platform/services/compute/backup-automation`, but they are
+scaled to `replicas: 0`. The active production controller is
+`computeinstance-automation-controller-candidate` with a digest-pinned Harbor
+image. Roll back by scaling the Go Deployment to zero and the relevant shell
+Deployment back to one replica.

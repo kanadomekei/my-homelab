@@ -729,17 +729,18 @@ Recommended order:
     restore semantics. Done in this design note.
 13. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
 14. Add controller-runtime scaffold for `ComputeInstanceBackupSchedule`. Done.
-15. Add controller-runtime scaffold for `ComputeInstanceRestore`. Done for the
-    restore runner Job contract and stopped-restore safety checks.
+15. Add controller-runtime scaffold for `ComputeInstanceBackup` and
+    `ComputeInstanceRestore`. Done for the backup runner Job contract, restore
+    runner Job contract, and stopped-restore safety checks.
 16. Add the Go controller image publish path. Done with the `ko`-based build
     helper.
-17. Wire the Go controller into GitOps as a disabled candidate Deployment.
-    Done with `replicas: 0`, a digest-pinned Harbor image, a Harbor pull
-    secret, and a shadow-mode watch label selector.
+17. Wire the Go controller into GitOps as the production controller. Done with
+    `replicas: 1`, a digest-pinned Harbor image, and a Harbor pull secret.
 18. Run live parity against the shell controller before switching traffic. Done
     for labeled `ComputeInstanceBackupSchedule` CronJob generation and labeled
-    `ComputeInstanceRestore` runner Job generation. The production path remains
-    on the shell controllers.
+    `ComputeInstanceRestore` runner Job generation. The production path now
+    runs through the Go controller; the shell Deployments remain at
+    `replicas: 0` for rollback.
 19. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
 20. Start portal design with a YAML generator, then GitOps PR creation as the

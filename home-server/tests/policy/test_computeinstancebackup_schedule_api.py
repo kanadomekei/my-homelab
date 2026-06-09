@@ -109,6 +109,7 @@ def test_computeinstancebackupschedule_controller_deployment_uses_script_configm
     assert deployment["metadata"]["name"] == (
         "computeinstance-backup-schedule-controller"
     )
+    assert deployment["spec"]["replicas"] == 0
     assert pod_spec["serviceAccountName"] == "computeinstance-backup"
     assert container["image"] == "alpine/k8s:1.34.1"
     assert container["command"] == [

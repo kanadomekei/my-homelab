@@ -14,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
+	"github.com/kanadome/my-cozystack/home-server/controllers/computeinstance-automation/internal/backup"
 	"github.com/kanadome/my-cozystack/home-server/controllers/computeinstance-automation/internal/restore"
 	"github.com/kanadome/my-cozystack/home-server/controllers/computeinstance-automation/internal/schedule"
 )
@@ -54,6 +55,13 @@ func main() {
 		WatchLabelSelector:  watchLabelSelector,
 	}
 	must(scheduleReconciler.SetupWithManager(mgr))
+	backupReconciler := &backup.Reconciler{
+		Client:              mgr.GetClient(),
+		Scheme:              mgr.GetScheme(),
+		ControllerNamespace: controllerNamespace,
+		WatchLabelSelector:  watchLabelSelector,
+	}
+	must(backupReconciler.SetupWithManager(mgr))
 	restoreReconciler := &restore.Reconciler{
 		Client:              mgr.GetClient(),
 		Scheme:              mgr.GetScheme(),

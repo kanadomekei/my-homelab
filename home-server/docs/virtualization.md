@@ -41,7 +41,7 @@ immediately.
 The standard VM image catalog is managed in:
 
 ```text
-../gitops/platform/catalogs/vm/standard
+../gitops/platform/services/compute/vm-catalog/standard
 ```
 
 The catalog images are exposed as CDI `DataSource` objects in `vm-images`:
@@ -85,7 +85,7 @@ The disposable standard VM examples remain in:
 The Crossplane ComputeInstance API is tracked in:
 
 ```text
-../gitops/platform/apis/computeinstance
+../gitops/platform/services/compute/computeinstance
 ```
 
 It exposes the first self-service VM abstraction:
@@ -242,6 +242,6 @@ Tracked manifest areas:
 - `gitops/infrastructure/virtualization/cdi/operator`
 - `gitops/infrastructure/virtualization/cdi/instance`
 - `gitops/infrastructure/virtualization/kubevirt-manager`
-- `gitops/platform/catalogs/vm/standard`
+- `gitops/platform/services/compute/vm-catalog/standard`
 
 Use `runbooks/virtualization.md` when updating these manifests.

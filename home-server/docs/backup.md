@@ -121,7 +121,7 @@ state.
 The GitOps package is:
 
 ```text
-../gitops/platform/automation/computeinstance-backup
+../gitops/platform/services/compute/backup-automation
 ```
 
 The backup policy fields are interpreted as follows:

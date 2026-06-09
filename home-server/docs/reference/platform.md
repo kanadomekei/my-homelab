@@ -46,7 +46,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 
 Next-phase design work for disk lifecycle status, backup/restore APIs, catalog
 growth, and UI integration is tracked in
-`design/computeinstance-next-phase.md`.
+`../design/computeinstance-next-phase.md`.
 
 | Item | Value |
 | --- | --- |

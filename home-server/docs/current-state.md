@@ -52,7 +52,8 @@ Checked on 2026-06-08.
 - Vault is deployed in HA mode with integrated Raft storage on `ceph-block`.
 - Vault uses manual unseal.
 - External Secrets Operator reads application secrets from Vault.
-- Current Vault-backed application secrets are documented in `security.md`.
+- Current Vault-backed application secrets are documented in
+  `reference/security.md`.
 
 ## Platform API
 

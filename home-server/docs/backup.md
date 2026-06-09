@@ -176,11 +176,11 @@ Latest ComputeInstance-specific drill:
 
 | Item | Value |
 | --- | --- |
-| Backup | `manual-computeinstance-ci-backup-test-20260609031156` |
-| Restore | `manual-computeinstance-ci-backup-test-20260609031156-restore-4` |
+| Backup | `manual-computeinstance-debian-12-lan-preenable-20260609021349` |
+| Restore | `manual-computeinstance-debian-12-lan-preenable-20260609021349-restore` |
 | Velero CSI snapshots | `1/1` completed |
 | Restore result | `Completed`; restored VM object was stopped |
-| Restored PVC check | `ci-backup-test-root` bound for a read-only check Pod |
+| Restored PVC check | `debian-12-lan-root` bound for a read-only check Pod in `vm-workloads-restore` |
 
 ## Rebuild Recovery Order
 

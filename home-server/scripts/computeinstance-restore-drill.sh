@@ -28,6 +28,30 @@ require_command() {
 	fi
 }
 
+cleanup_restore_snapshots() {
+	local snapshot_rows
+
+	snapshot_rows="$(
+		kubectl -n "$RESTORE_NAMESPACE" get volumesnapshots.snapshot.storage.k8s.io \
+			-o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.boundVolumeSnapshotContentName}{"\n"}{end}' 2>/dev/null || true
+	)"
+	if [[ -z "$snapshot_rows" ]]; then
+		return
+	fi
+
+	while read -r snapshot content; do
+		[[ -n "$snapshot" ]] || continue
+		kubectl -n "$RESTORE_NAMESPACE" patch "volumesnapshots.snapshot.storage.k8s.io/${snapshot}" \
+			--type=merge \
+			-p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+		if [[ -n "$content" ]]; then
+			kubectl patch "volumesnapshotcontents.snapshot.storage.k8s.io/${content}" \
+				--type=merge \
+				-p '{"metadata":{"finalizers":null}}' >/dev/null 2>&1 || true
+		fi
+	done <<<"$snapshot_rows"
+}
+
 require_command kubectl
 
 if [[ -z "$BACKUP_NAME" ]]; then
@@ -38,7 +62,7 @@ if [[ "$RESTORE_NAMESPACE" == "$SOURCE_NAMESPACE" ]]; then
 fi
 
 section "Preflight"
-kubectl -n velero get "backup/${BACKUP_NAME}" >/dev/null
+kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" >/dev/null
 if kubectl get namespace "$RESTORE_NAMESPACE" >/dev/null 2>&1; then
 	fail "namespace/${RESTORE_NAMESPACE} already exists"
 fi
@@ -57,12 +81,18 @@ spec:
   backupName: ${BACKUP_NAME}
   includedNamespaces:
     - ${SOURCE_NAMESPACE}
+  excludedResources:
+    - datavolumes.cdi.kubevirt.io
+    - pods
+    - ciliumendpoints.cilium.io
+    - endpoints
+    - endpointslices.discovery.k8s.io
   namespaceMapping:
     ${SOURCE_NAMESPACE}: ${RESTORE_NAMESPACE}
   restorePVs: true
 EOF
 
-kubectl -n velero wait "restore/${RESTORE_NAME}" \
+kubectl -n velero wait "restores.velero.io/${RESTORE_NAME}" \
 	--for=jsonpath='{.status.phase}'=Completed \
 	--timeout="$WAIT_TIMEOUT"
 pass "Velero Restore/${RESTORE_NAME} completed"
@@ -79,12 +109,59 @@ restored_pvc_count="$(
 if [[ "$restored_pvc_count" -lt 1 ]]; then
 	fail "no restored PVC found for ComputeInstance/${NAME}"
 fi
-pass "restored resources for ComputeInstance/${NAME} are present"
+restored_pvc="$(
+	kubectl -n "$RESTORE_NAMESPACE" get pvc \
+		-l "platform.kanadome.com/computeinstance=${NAME}" \
+		-o jsonpath='{.items[0].metadata.name}'
+)"
+kubectl -n "$RESTORE_NAMESPACE" apply -f - <<EOF
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ${NAME}-restore-pvc-check
+  labels:
+    platform.kanadome.com/computeinstance: ${NAME}
+    platform.kanadome.com/restore-helper: "true"
+spec:
+  restartPolicy: Always
+  securityContext:
+    runAsUser: 65532
+    runAsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: pvc-check
+      image: busybox:1.36.1
+      command: ["sh", "-c", "sleep 3600"]
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: rootdisk
+          mountPath: /mnt/rootdisk
+          readOnly: true
+  volumes:
+    - name: rootdisk
+      persistentVolumeClaim:
+        claimName: ${restored_pvc}
+        readOnly: true
+EOF
+kubectl -n "$RESTORE_NAMESPACE" wait "pod/${NAME}-restore-pvc-check" \
+	--for=condition=Ready \
+	--timeout=10m
+kubectl -n "$RESTORE_NAMESPACE" wait "pvc/${restored_pvc}" \
+	--for=jsonpath='{.status.phase}'=Bound \
+	--timeout=10m
+pass "restored resources for ComputeInstance/${NAME} are present and PVC/${restored_pvc} binds for a read-only check Pod"
 
 section "Cleanup"
 if [[ "$KEEP_RESTORE_NAMESPACE" == "true" ]]; then
 	pass "kept namespace/${RESTORE_NAMESPACE} for inspection"
 else
+	cleanup_restore_snapshots
 	kubectl delete namespace "$RESTORE_NAMESPACE" --wait=true
 	pass "deleted namespace/${RESTORE_NAMESPACE}"
 fi

@@ -97,11 +97,26 @@ KubeVirt VM agree on the desired state. Restore drills should restore into a
 separate namespace and keep the restored VM stopped until the PVCs have been
 inspected.
 
+Velero CSI backup needs a Pod reference to discover a PVC volume. The
+ComputeInstance backup helper creates a temporary read-only helper Pod for the
+stopped root PVC, then verifies that the Velero Backup reports completed CSI
+snapshots.
+
 Use `home-server/scripts/kubevirt-vm-restore-drill.sh` for the recurring
 disposable stopped-VM restore drill before touching production VM disks.
 
 For VM-specific guidance, see `virtualization.md` and
 `runbooks/velero-restore-drill.md`.
+
+Latest ComputeInstance-specific drill:
+
+| Item | Value |
+| --- | --- |
+| Backup | `manual-computeinstance-ci-backup-test-20260609031156` |
+| Restore | `manual-computeinstance-ci-backup-test-20260609031156-restore-4` |
+| Velero CSI snapshots | `1/1` completed |
+| Restore result | `Completed`; restored VM object was stopped |
+| Restored PVC check | `ci-backup-test-root` bound for a read-only check Pod |
 
 ## Rebuild Recovery Order
 

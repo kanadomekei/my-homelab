@@ -7,4 +7,5 @@ resources:
   - debian-12-genericcloud.yaml
   - ubuntu-24-04-noble-cloudimg.yaml
   - fedora-44-cloud-base.yaml
+  - nixos-26-05-cloudinit.yaml
   - instancetypes.yaml

@@ -212,7 +212,7 @@ check_velero() {
 
 	local latest_failed
 	latest_failed="$(
-		kubectl -n velero get backup \
+		kubectl -n velero get backups.velero.io \
 			--sort-by=.metadata.creationTimestamp \
 			-o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.phase}{"\n"}{end}' 2>/dev/null |
 			tail -20 |
@@ -336,7 +336,7 @@ check_virtualization() {
 		fail "nodes missing KubeVirt devices: $missing_devices"
 	fi
 
-	for datasource in debian-12-genericcloud-amd64 ubuntu-24-04-noble-cloudimg-amd64 fedora-44-cloud-base-amd64; do
+	for datasource in debian-12-genericcloud-amd64 ubuntu-24-04-noble-cloudimg-amd64 fedora-44-cloud-base-amd64 nixos-26-05-cloudinit-amd64; do
 		if kubectl -n vm-images get "datasource/${datasource}" >/dev/null 2>&1; then
 			pass "VM image catalog DataSource/$datasource exists"
 		else

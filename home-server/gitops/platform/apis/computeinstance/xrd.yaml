@@ -61,6 +61,7 @@ spec:
                     - debian-12
                     - ubuntu-24.04
                     - fedora-44
+                    - nixos-26.05
                 size:
                   type: string
                   description: Standard VM size preset.

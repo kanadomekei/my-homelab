@@ -82,14 +82,36 @@ range excluded from the router DHCP scope before assigning more VM IPs.
 ## Planned ComputeInstance Restart
 
 Use a planned restart when KubeVirt reports `RestartRequired=True` after VM
-template changes. For `ComputeInstance` workloads, check and restart the
-generated KubeVirt VM, then verify guest SSH separately.
+template changes. For `ComputeInstance` workloads, restart through
+`spec.power` so the declarative desired state and the generated KubeVirt VM
+stay aligned.
+
+Preferred helper:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
+  COMPUTEINSTANCE_LIFECYCLE_ACTION=planned-restart \
+  COMPUTEINSTANCE_LIFECYCLE_REQUIRE_RESTART_REQUIRED=true \
+  home-server/scripts/computeinstance-lifecycle.sh
+```
+
+Use `COMPUTEINSTANCE_LIFECYCLE_REQUIRE_RESTART_REQUIRED=true` when the restart
+is specifically meant to clear a KubeVirt `RestartRequired=True` condition. For
+a normal maintenance reboot, omit it.
 
 ```bash
 kubectl -n vm-workloads get vm debian-12-lan \
   -o jsonpath='{range .status.conditions[*]}{.type}={.status}{" reason="}{.reason}{"\n"}{end}'
 
-virtctl -n vm-workloads restart debian-12-lan
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Stopped"}}'
+kubectl -n vm-workloads wait vmi/debian-12-lan --for=delete --timeout=10m
+
+kubectl -n vm-workloads patch computeinstance debian-12-lan \
+  --type=merge \
+  -p '{"spec":{"power":"Running"}}'
 kubectl -n vm-workloads wait vmi/debian-12-lan \
   --for=condition=Ready \
   --timeout=10m
@@ -107,6 +129,20 @@ Expected:
 ## ComputeInstance Power And Resize
 
 Use `spec.power` as the declarative power control:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
+  COMPUTEINSTANCE_LIFECYCLE_ACTION=stop \
+  home-server/scripts/computeinstance-lifecycle.sh
+
+nix develop -c env \
+  COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
+  COMPUTEINSTANCE_LIFECYCLE_ACTION=start \
+  home-server/scripts/computeinstance-lifecycle.sh
+```
+
+Equivalent manual commands:
 
 ```bash
 kubectl -n vm-workloads patch computeinstance debian-12-lan \
@@ -128,6 +164,22 @@ For size changes, prefer a stopped resize:
 4. Patch `spec.power: Running`.
 5. Wait for `vmi/<name>` to be `Ready`.
 6. Confirm `status.restartRequired=false` and SSH login.
+
+Preferred helper for CPU/memory size preset changes:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
+  COMPUTEINSTANCE_LIFECYCLE_ACTION=resize \
+  COMPUTEINSTANCE_LIFECYCLE_SIZE=medium \
+  home-server/scripts/computeinstance-lifecycle.sh
+```
+
+`COMPUTEINSTANCE_LIFECYCLE_ROOT_SIZE` can be used for generated root disks
+owned by the `ComputeInstance`. It is intentionally rejected for
+`storage.existingRootPVC`, because that root PVC is outside the
+`ComputeInstance` storage lifecycle and must be resized as a separate storage
+change plan.
 
 Do not resize the persistent VM during unrelated platform changes. If
 `restartRequired=true` appears after a size or VM template change, plan a
@@ -152,6 +204,7 @@ labels to generated resources:
 platform.kanadome.com/computeinstance=<name>
 platform.kanadome.com/backup-enabled=true
 platform.kanadome.com/backup-schedule=weekly
+platform.kanadome.com/backup-retention=672h
 ```
 
 Velero `Schedule` resources are not generated automatically yet. Operators
@@ -163,6 +216,13 @@ Velero CSI snapshot backups.
 For a consistent VM root disk backup, stop the VM before taking a CSI snapshot.
 Use this for persistent VMs before destructive changes, resize, disk handoff,
 or restore drills.
+
+Velero discovers CSI volumes through backed-up Pods. A stopped KubeVirt VM does
+not have a running VMI Pod that references the root PVC, so the helper creates
+a temporary read-only Pod named `<computeinstance>-backup-snapshot-source`,
+backs it up with the VM resources, verifies that Velero completed at least one
+CSI snapshot, and then deletes the helper Pod. Do not rely on a label selector
+alone to snapshot a stopped VM root PVC.
 
 Preferred helper:
 
@@ -176,6 +236,11 @@ nix develop -c env \
 `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true` is only for operator-forced manual
 backups. For routine use, set `spec.backup.enabled: true` on the
 `ComputeInstance` first.
+
+If you do this by hand instead of using the helper, mirror the helper exactly:
+label the root PVC, stop the VMI, create a temporary read-only Pod that mounts
+the root PVC, run the Velero Backup, confirm `csiVolumeSnapshotsCompleted >= 1`,
+delete the helper Pod, and only then restart the VM.
 
 ```bash
 NAME=debian-12-lan
@@ -206,7 +271,7 @@ spec:
   defaultVolumesToFsBackup: false
 EOF
 
-kubectl -n velero wait "backup/${BACKUP}" \
+kubectl -n velero wait "backups.velero.io/${BACKUP}" \
   --for=jsonpath='{.status.phase}'=Completed \
   --timeout=30m
 
@@ -227,6 +292,9 @@ Expected:
 
 Do not restore directly over `vm-workloads` for drills. Restore into a
 disposable namespace and inspect the restored objects and PVC first.
+The helper excludes CDI `DataVolume` objects during restore because Velero
+restores the root PVC from the CSI snapshot first; restoring the original
+DataVolume afterward would try to create the same destination PVC again.
 
 Preferred helper:
 
@@ -251,12 +319,18 @@ spec:
   backupName: ${BACKUP}
   includedNamespaces:
     - vm-workloads
+  excludedResources:
+    - datavolumes.cdi.kubevirt.io
+    - pods
+    - ciliumendpoints.cilium.io
+    - endpoints
+    - endpointslices.discovery.k8s.io
   namespaceMapping:
     vm-workloads: vm-workloads-restore
   restorePVs: true
 EOF
 
-kubectl -n velero wait "restore/${RESTORE}" \
+kubectl -n velero wait "restores.velero.io/${RESTORE}" \
   --for=jsonpath='{.status.phase}'=Completed \
   --timeout=30m
 kubectl -n vm-workloads-restore get vm,pvc,secret,svc
@@ -269,20 +343,52 @@ restore the PVC under a new name, then create or patch a `ComputeInstance` with
 
 ## NixOS Image Path
 
-NixOS is not in the standard image enum yet. The official NixOS channel does
-not provide a stable generic cloud qcow2 URL equivalent to Ubuntu/Fedora for
-direct CDI HTTP import. Treat NixOS as a generated-image workflow:
+NixOS is handled as a generated-image workflow because the official NixOS
+channel does not provide a stable generic cloud qcow2 URL equivalent to
+Ubuntu/Fedora for direct CDI HTTP import.
 
-1. Define a NixOS configuration or flake for the VM.
-2. Build a qcow2 with `nixos-generators` or an equivalent Nix build.
-3. Upload/import the qcow2 into `vm-images` as a catalog `DataVolume`.
-4. Expose it as a CDI `DataSource`.
-5. Add the `ComputeInstance.spec.image` enum value and Composition mapping.
-6. Run `computeinstance-smoke-test.sh` with that image.
+The source configuration is:
 
-Do not add `nixos-*` to `ComputeInstance.spec.image` until the catalog
-DataSource exists and cloud-init or an equivalent SSH/DHCP initialization path
-has passed validation.
+```text
+home-server/nix/vm-images/nixos-26-05-computeinstance.nix
+```
+
+It enables cloud-init NoCloud, systemd-networkd, OpenSSH, passwordless sudo for
+wheel, and a `/bin/bash` compatibility symlink for the ComputeInstance
+cloud-init user.
+
+Build and upload the catalog image. The helper defaults to
+`github:NixOS/nixpkgs/nixos-26.05` so the generated guest matches the
+`nixos-26.05` ComputeInstance enum:
+
+```bash
+nix develop -c home-server/scripts/nixos-computeinstance-image-upload.sh
+```
+
+Expected:
+
+- `DataVolume/vm-images/nixos-26-05-cloudinit-amd64` reaches `Succeeded`;
+- `DataSource/vm-images/nixos-26-05-cloudinit-amd64` exists;
+- the source PVC uses `ceph-block` with `volumeMode: Filesystem`.
+
+Then run the disposable smoke test:
+
+```bash
+nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=nixos-26-05-test \
+  COMPUTEINSTANCE_SMOKE_IMAGE=nixos-26.05 \
+  COMPUTEINSTANCE_SMOKE_ROOT_SIZE=16Gi \
+  home-server/scripts/computeinstance-smoke-test.sh
+```
+
+Expected:
+
+- cloud-init creates the requested SSH user from the SecretRef;
+- guest `enp1s0` receives DHCP config from NoCloud/networkd;
+- SSH succeeds through the Cilium LoadBalancer IP;
+- the generated root PVC clones from
+  `DataSource/vm-images/nixos-26-05-cloudinit-amd64`;
+- deletion cleans up the disposable VM resources and root PVC.
 
 ## Disposable ComputeInstance Smoke Test
 
@@ -299,12 +405,21 @@ nix develop -c env \
   COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Retain \
   home-server/scripts/computeinstance-smoke-test.sh
 nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=debian-12-lifecycle-test \
+  COMPUTEINSTANCE_SMOKE_LIFECYCLE_CHECK=true \
+  COMPUTEINSTANCE_SMOKE_LIFECYCLE_RESIZE_SIZE=medium \
+  home-server/scripts/computeinstance-smoke-test.sh
+nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=ubuntu-24-04-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=ubuntu-24.04 \
   home-server/scripts/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=fedora-44-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=fedora-44 \
+  home-server/scripts/computeinstance-smoke-test.sh
+nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=nixos-26-05-test \
+  COMPUTEINSTANCE_SMOKE_IMAGE=nixos-26.05 \
   home-server/scripts/computeinstance-smoke-test.sh
 ```
 

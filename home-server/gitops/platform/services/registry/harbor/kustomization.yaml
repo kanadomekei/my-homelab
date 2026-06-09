@@ -5,5 +5,6 @@ resources:
   - namespace.yaml
   - helmrepository.yaml
   - externalsecret.yaml
+  - robot-externalsecret.yaml
   - certificate.yaml
   - helmrelease.yaml

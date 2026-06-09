@@ -5,6 +5,8 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 CONTROLLER_DIR="${ROOT_DIR}/home-server/controllers/computeinstance-automation"
 HARBOR_REGISTRY="${HARBOR_REGISTRY:-harbor.lan.kanadome.com}"
 HARBOR_PROJECT="${HARBOR_PROJECT:-platform}"
+HARBOR_ROBOT_SECRET_NAMESPACE="${HARBOR_ROBOT_SECRET_NAMESPACE:-harbor}"
+HARBOR_ROBOT_SECRET_NAME="${HARBOR_ROBOT_SECRET_NAME:-harbor-robot-platform-publisher}"
 IMAGE_REPO="${COMPUTEINSTANCE_AUTOMATION_IMAGE_REPO:-${HARBOR_REGISTRY}/${HARBOR_PROJECT}/computeinstance-automation}"
 IMAGE_TAG="${COMPUTEINSTANCE_AUTOMATION_IMAGE_TAG:-$(git -C "$ROOT_DIR" rev-parse --short HEAD)}"
 PLATFORMS="${COMPUTEINSTANCE_AUTOMATION_IMAGE_PLATFORMS:-linux/amd64,linux/arm64}"
@@ -25,6 +27,19 @@ require_command() {
 require_command git
 require_command ko
 require_command crane
+
+if [[ -z "${HARBOR_USERNAME:-}" && -z "${HARBOR_PASSWORD:-}" ]] &&
+	command -v kubectl >/dev/null 2>&1 &&
+	kubectl -n "$HARBOR_ROBOT_SECRET_NAMESPACE" get "secret/${HARBOR_ROBOT_SECRET_NAME}" >/dev/null 2>&1; then
+	HARBOR_USERNAME="$(
+		kubectl -n "$HARBOR_ROBOT_SECRET_NAMESPACE" get "secret/${HARBOR_ROBOT_SECRET_NAME}" \
+			-o jsonpath='{.data.username}' | base64 -d
+	)"
+	HARBOR_PASSWORD="$(
+		kubectl -n "$HARBOR_ROBOT_SECRET_NAMESPACE" get "secret/${HARBOR_ROBOT_SECRET_NAME}" \
+			-o jsonpath='{.data.password}' | base64 -d
+	)"
+fi
 
 if [[ -n "${HARBOR_USERNAME:-}" && -n "${HARBOR_PASSWORD:-}" ]]; then
 	printf '%s' "$HARBOR_PASSWORD" |

@@ -471,6 +471,10 @@ resources and root PVC follow the requested deletion policy.
 ```bash
 nix develop -c home-server/scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
+  COMPUTEINSTANCE_SMOKE_NAME=debian-12-delete-test \
+  COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Delete \
+  home-server/scripts/smoke/computeinstance-smoke-test.sh
+nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=debian-12-retain-test \
   COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Retain \
   home-server/scripts/smoke/computeinstance-smoke-test.sh
@@ -503,12 +507,19 @@ Expected:
 - `Service/debian-12-test-ssh` receives an IP from `192.168.11.240-249`;
 - SSH succeeds through the LoadBalancer IP;
 - status exposes `rootPVC`, `diskDeletionPolicy`, `vmReady`, `sshReady`, and
-  `restartRequired`, plus backup status fields;
+  `restartRequired`, plus `rootDiskSource`, `rootDiskManaged`,
+  `rootDiskRetainedOnDelete`, and backup status fields;
 - deleting the `ComputeInstance` deletes the generated VM, Service, cloud-init
   Secret, and Crossplane Objects;
 - `deletionPolicy: Delete` deletes the generated `DataVolume` and root PVC;
 - `deletionPolicy: Retain` leaves the generated `DataVolume` and root PVC
   behind, then the smoke test deletes them as test cleanup.
+
+Latest disk lifecycle verification: 2026-06-09. `debian-12-delete-test`
+confirmed generated `DataVolume` and root PVC deletion. `debian-12-retain-test`
+confirmed generated `DataVolume` and root PVC retention before smoke cleanup.
+`debian-12-existing-test` confirmed an externally created root PVC survives
+`ComputeInstance` deletion.
 
 For disposable ComputeInstances, use `deletionPolicy: Delete`. Use
 `deletionPolicy: Retain` only when a generated root disk must survive
@@ -520,13 +531,16 @@ The API deliberately has explicit disk lifecycle modes:
 
 - `spec.storage.root` with `deletionPolicy: Delete`: Crossplane creates a new
   root `DataVolume` and PVC from the catalog and deletes them with the
-  `ComputeInstance`.
+  `ComputeInstance`. Status reports `rootDiskSource=Generated`,
+  `rootDiskManaged=true`, and `rootDiskRetainedOnDelete=false`.
 - `spec.storage.root` with `deletionPolicy: Retain`: Crossplane creates a new
   root `DataVolume` and PVC from the catalog and leaves them behind when the
-  `ComputeInstance` is deleted.
+  `ComputeInstance` is deleted. Status reports `rootDiskSource=Generated`,
+  `rootDiskManaged=true`, and `rootDiskRetainedOnDelete=true`.
 - `spec.storage.existingRootPVC`: Crossplane attaches an existing root PVC.
   The PVC is external to the `ComputeInstance` and is retained when the
-  `ComputeInstance` is deleted.
+  `ComputeInstance` is deleted. Status reports `rootDiskSource=ExistingPVC`,
+  `rootDiskManaged=false`, and `rootDiskRetainedOnDelete=true`.
 
 Use `storage.root` with `Delete` for throwaway smoke tests and new disposable
 VMs. Use `storage.root` with `Retain` when the platform creates the disk but

@@ -126,6 +126,10 @@ catalog image. Choose the disk behavior explicitly:
 | Keep disk after VM deletion | `storage.root`, `deletionPolicy: Retain` | Leaves the generated `DataVolume` and root PVC behind when the `ComputeInstance` is deleted. | `rootDiskSource=Generated`, `rootDiskManaged=true`, `rootDiskRetainedOnDelete=true` |
 | Use existing disk | `storage.existingRootPVC` | Always retains the referenced PVC because it was not created by this `ComputeInstance`. | `rootDiskSource=ExistingPVC`, `rootDiskManaged=false`, `rootDiskRetainedOnDelete=true` |
 
+These disk lifecycle modes were verified against the live cluster on 2026-06-09
+with disposable Debian 12 ComputeInstances for `Delete`, `Retain`, and
+`existingRootPVC`.
+
 For a controlled migration or recovery, `storage.existingRootPVC` can point at
 an existing PVC in the same namespace:
 

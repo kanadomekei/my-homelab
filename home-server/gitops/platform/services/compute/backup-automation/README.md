@@ -61,3 +61,43 @@ Runner Job environment:
 The controller keeps Velero Backup artifacts after the request completes. The
 runner Job is a temporary execution detail; the user-facing result is
 `ComputeInstanceBackup.status`.
+
+## ComputeInstanceRestore API Controller
+
+The restore controller is the first implementation path for the
+`ComputeInstanceRestore` API. It restores into a different namespace and creates
+a stopped `ComputeInstance`; it never overwrites the source namespace or powers
+on the restored VM.
+
+Flow:
+
+```text
+ComputeInstanceRestore/vm-workloads/<name>
+  -> Deployment/computeinstance-restore-controller watches the request
+  -> validates completed ComputeInstanceBackup and Velero Backup artifact
+  -> creates a short-lived Job in computeinstance-automation
+  -> Job creates a Velero Restore for the backed-up root PVC only
+  -> Job copies the source SSH public key Secret to the restore namespace
+  -> Job creates a stopped ComputeInstance with storage.existingRootPVC
+  -> controller verifies the restored PVC and writes ComputeInstanceRestore.status
+```
+
+Restore MVP safety rules:
+
+- `spec.target.namespace` must differ from the request namespace.
+- `spec.target.power` is `Stopped` only.
+- `spec.target.lan.enabled` is `false` only.
+- the source `ComputeInstance` must still exist so the runner can copy image,
+  size, SSH username, and SSH public key Secret settings.
+- the restored root PVC keeps the Velero-restored PVC name, and the target
+  `ComputeInstance` attaches it via `storage.existingRootPVC`.
+
+The controller deletes only the temporary runner Job when the restore request is
+deleted. It keeps the Velero Restore artifact and restored namespace for
+operator inspection.
+
+When deleting an inspection namespace, delete the restored `ComputeInstance`
+first and wait for its Crossplane composed resources to disappear before
+deleting the namespace. Deleting the namespace first can leave
+`objects.kubernetes.m.crossplane.io` finalizers behind until an operator cleans
+them up.

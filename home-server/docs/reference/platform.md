@@ -162,22 +162,17 @@ Generated VM resources carry `platform.kanadome.com/computeinstance`,
 `platform.kanadome.com/backup-schedule`, and
 `platform.kanadome.com/backup-retention` labels.
 
-The planned automation path is a CronJob MVP that lists opted-in
+The scheduled automation path is a CronJob MVP that lists opted-in
 `ComputeInstance` resources by namespace allow-list and invokes the
 ComputeInstance backup helper per VM. `manual` remains manual-only, while
-`daily`, `weekly`, and `monthly` are selected by matching CronJobs. A custom
-controller or Crossplane/Kratix workflow should wait until backup history,
-status reporting, retry policy, and multi-tenant concurrency requirements are
-clearer.
+`daily`, `weekly`, and `monthly` are selected by matching CronJobs.
 
-Next-phase backup and restore APIs are design-only for now. The intended split
-is `ComputeInstanceBackup` for one backup request and
-`ComputeInstanceRestore` for one safe restore into a separate namespace with a
-stopped VM. Keep production restore flows away from in-place root PVC
-replacement. The first implementation should stay simple and reuse the current
-backup helper through a small controller-created Job; the controller owns
-status and safety checks. Temporal is the preferred future workflow engine
-after the simple path proves the API model.
+The API path now has small controller MVPs. `ComputeInstanceBackup` represents
+one stopped-VM backup request. `ComputeInstanceRestore` represents one safe
+restore into a separate namespace with a stopped VM. Keep production restore
+flows away from in-place root PVC replacement. The controllers create
+short-lived Jobs and own status and safety checks. Temporal is the preferred
+future workflow engine after the simple path proves the API model.
 
 `ComputeInstance.status` is the UI/API read model for the MVP:
 

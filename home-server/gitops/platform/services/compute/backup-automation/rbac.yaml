@@ -11,6 +11,7 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups
+      - computeinstancerestores
       - computeinstances
     verbs:
       - get
@@ -19,9 +20,16 @@ rules:
       - patch
       - update
   - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - delete
+  - apiGroups:
       - platform.kanadome.com
     resources:
       - computeinstancebackups/status
+      - computeinstancerestores/status
     verbs:
       - get
       - patch
@@ -30,6 +38,7 @@ rules:
       - platform.kanadome.com
     resources:
       - computeinstancebackups/finalizers
+      - computeinstancerestores/finalizers
     verbs:
       - patch
       - update
@@ -142,6 +151,7 @@ rules:
       - velero.io
     resources:
       - backups
+      - restores
     verbs:
       - get
       - list
@@ -188,9 +198,40 @@ rules:
     resources:
       - namespaces
     verbs:
+      - create
       - get
       - list
       - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+      - pods
+      - secrets
+    verbs:
+      - create
+      - get
+      - list
+      - watch
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - delete
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstances
+    verbs:
+      - create
+      - get
+      - list
+      - watch
+      - patch
+      - update
   - apiGroups:
       - snapshot.storage.k8s.io
     resources:

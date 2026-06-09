@@ -1,0 +1,166 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: computeinstancerestores.platform.kanadome.com
+spec:
+  group: platform.kanadome.com
+  names:
+    kind: ComputeInstanceRestore
+    plural: computeinstancerestores
+  scope: Namespaced
+  defaultCompositionRef:
+    name: standard-computeinstancerestore
+  defaultCompositionUpdatePolicy: Automatic
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - name: Backup
+          type: string
+          jsonPath: .spec.source.backupRef.name
+        - name: TargetNS
+          type: string
+          jsonPath: .spec.target.namespace
+        - name: Target
+          type: string
+          jsonPath: .spec.target.name
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Restore
+          type: string
+          jsonPath: .status.veleroRestoreName
+        - name: RootPVC
+          type: string
+          jsonPath: .status.target.rootPVC
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: ComputeInstanceRestore requests one safe stopped-VM restore from a ComputeInstanceBackup.
+          properties:
+            spec:
+              type: object
+              required:
+                - source
+                - target
+              properties:
+                source:
+                  type: object
+                  required:
+                    - backupRef
+                  properties:
+                    backupRef:
+                      type: object
+                      description: Same-namespace completed ComputeInstanceBackup to restore from.
+                      required:
+                        - name
+                      properties:
+                        name:
+                          type: string
+                          pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                target:
+                  type: object
+                  required:
+                    - name
+                    - namespace
+                  properties:
+                    namespace:
+                      type: string
+                      description: Restore target namespace. It must differ from the restore request namespace.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                    name:
+                      type: string
+                      description: Restored ComputeInstance name.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                    power:
+                      type: string
+                      description: Restored VM power state. The MVP supports stopped restores only.
+                      default: Stopped
+                      enum:
+                        - Stopped
+                    lan:
+                      type: object
+                      description: LAN exposure for the restored VM. The MVP keeps restored VMs private.
+                      default:
+                        enabled: false
+                      properties:
+                        enabled:
+                          type: boolean
+                          default: false
+                          enum:
+                            - false
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                  description: Restore request phase.
+                  enum:
+                    - Pending
+                    - Validating
+                    - RestoringPVC
+                    - CreatingStoppedVM
+                    - Completed
+                    - Failed
+                reason:
+                  type: string
+                  description: Machine-readable reason for the current phase.
+                message:
+                  type: string
+                  description: Human-readable detail for the current phase.
+                source:
+                  type: object
+                  properties:
+                    namespace:
+                      type: string
+                    backupName:
+                      type: string
+                    veleroBackupName:
+                      type: string
+                    computeInstanceName:
+                      type: string
+                    rootPVC:
+                      type: string
+                target:
+                  type: object
+                  properties:
+                    namespace:
+                      type: string
+                    computeInstanceName:
+                      type: string
+                    rootPVC:
+                      type: string
+                    power:
+                      type: string
+                runnerJobName:
+                  type: string
+                  description: Short-lived Kubernetes Job created for this restore request.
+                veleroRestoreName:
+                  type: string
+                  description: Velero Restore artifact created by the runner.
+                startedAt:
+                  type: string
+                  format: date-time
+                completedAt:
+                  type: string
+                  format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - status
+                      - type
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time

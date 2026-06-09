@@ -1,0 +1,199 @@
+from pathlib import Path
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[3]
+COMPUTEINSTANCE = (
+    ROOT / "home-server/gitops/platform/services/compute/computeinstance"
+)
+BACKUP_AUTOMATION = (
+    ROOT / "home-server/gitops/platform/services/compute/backup-automation"
+)
+
+
+def load_document(path: Path):
+    with path.open() as stream:
+        return yaml.safe_load(stream)
+
+
+def load_documents(path: Path):
+    with path.open() as stream:
+        return [document for document in yaml.safe_load_all(stream) if document]
+
+
+def test_computeinstancerestore_xrd_schema_is_safe_by_default():
+    xrd = load_document(COMPUTEINSTANCE / "xrd-restore.yaml")
+    version = xrd["spec"]["versions"][0]
+    schema = version["schema"]["openAPIV3Schema"]
+    spec = schema["properties"]["spec"]
+    target = spec["properties"]["target"]["properties"]
+    status = schema["properties"]["status"]["properties"]
+
+    assert xrd["metadata"]["name"] == "computeinstancerestores.platform.kanadome.com"
+    assert xrd["spec"]["names"]["kind"] == "ComputeInstanceRestore"
+    assert xrd["spec"]["scope"] == "Namespaced"
+    assert xrd["spec"]["defaultCompositionRef"]["name"] == (
+        "standard-computeinstancerestore"
+    )
+    assert spec["required"] == ["source", "target"]
+    assert spec["properties"]["source"]["properties"]["backupRef"]["required"] == [
+        "name"
+    ]
+    assert target["power"]["enum"] == ["Stopped"]
+    assert target["lan"]["properties"]["enabled"]["enum"] == [False]
+    assert status["phase"]["enum"] == [
+        "Pending",
+        "Validating",
+        "RestoringPVC",
+        "CreatingStoppedVM",
+        "Completed",
+        "Failed",
+    ]
+    assert status["veleroRestoreName"]["type"] == "string"
+    assert status["runnerJobName"]["type"] == "string"
+
+
+def test_computeinstancerestore_xrd_is_included_in_kustomization():
+    kustomization = load_document(COMPUTEINSTANCE / "kustomization.yaml")
+
+    assert "composition-restore.yaml" in kustomization["resources"]
+    assert "xrd-restore.yaml" in kustomization["resources"]
+
+
+def test_computeinstancerestore_noop_composition_is_defined():
+    composition = load_document(COMPUTEINSTANCE / "composition-restore.yaml")
+
+    assert composition["metadata"]["name"] == "standard-computeinstancerestore"
+    assert composition["spec"]["compositeTypeRef"] == {
+        "apiVersion": "platform.kanadome.com/v1alpha1",
+        "kind": "ComputeInstanceRestore",
+    }
+    assert composition["spec"]["mode"] == "Pipeline"
+    assert composition["spec"]["pipeline"][0]["functionRef"]["name"] == (
+        "function-auto-ready"
+    )
+
+
+def test_computeinstancerestore_controller_is_packaged_with_scripts():
+    kustomization = load_document(BACKUP_AUTOMATION / "kustomization.yaml")
+    configmap = kustomization["configMapGenerator"][0]
+
+    assert "restore-controller.yaml" in kustomization["resources"]
+    assert (
+        "computeinstance-restore.sh=scripts/computeinstance-restore.sh"
+        in configmap["files"]
+    )
+    assert (
+        "computeinstance-restore-controller.sh=scripts/computeinstance-restore-controller.sh"
+        in configmap["files"]
+    )
+
+
+def test_computeinstancerestore_controller_deployment_uses_script_configmap():
+    deployment = load_document(BACKUP_AUTOMATION / "restore-controller.yaml")
+    pod_spec = deployment["spec"]["template"]["spec"]
+    container = pod_spec["containers"][0]
+    env = {entry["name"]: entry for entry in container["env"]}
+    volume_names = {volume["name"]: volume for volume in pod_spec["volumes"]}
+
+    assert deployment["kind"] == "Deployment"
+    assert deployment["metadata"]["name"] == "computeinstance-restore-controller"
+    assert pod_spec["serviceAccountName"] == "computeinstance-backup"
+    assert container["image"] == "alpine/k8s:1.34.1"
+    assert container["command"] == [
+        "/bin/bash",
+        "/opt/computeinstance-backup/computeinstance-restore-controller.sh",
+    ]
+    assert env["COMPUTEINSTANCE_RESTORE_CONTROLLER_NAMESPACES"]["value"] == (
+        "vm-workloads"
+    )
+    assert volume_names["scripts"]["configMap"]["name"] == "computeinstance-backup-scripts"
+
+
+def test_computeinstancerestore_rbac_allows_restore_workflow():
+    documents = load_documents(BACKUP_AUTOMATION / "rbac.yaml")
+    vm_workloads_role = next(
+        document
+        for document in documents
+        if document["kind"] == "Role"
+        and document["metadata"]["namespace"] == "vm-workloads"
+        and document["metadata"]["name"] == "computeinstance-backup"
+    )
+    velero_role = next(
+        document
+        for document in documents
+        if document["kind"] == "Role"
+        and document["metadata"]["namespace"] == "velero"
+        and document["metadata"]["name"] == "computeinstance-backup"
+    )
+    cluster_role = next(
+        document
+        for document in documents
+        if document["kind"] == "ClusterRole"
+        and document["metadata"]["name"] == "computeinstance-backup-automation-read"
+    )
+
+    vm_resources = {
+        resource
+        for rule in vm_workloads_role["rules"]
+        for resource in rule.get("resources", [])
+    }
+    velero_resources = {
+        resource
+        for rule in velero_role["rules"]
+        for resource in rule.get("resources", [])
+    }
+    cluster_resources = {
+        resource
+        for rule in cluster_role["rules"]
+        for resource in rule.get("resources", [])
+    }
+
+    assert "computeinstancerestores" in vm_resources
+    assert "computeinstancerestores/status" in vm_resources
+    assert "computeinstancerestores/finalizers" in vm_resources
+    assert "restores" in velero_resources
+    assert "namespaces" in cluster_resources
+    assert "pods" in cluster_resources
+    assert "secrets" in cluster_resources
+    assert "persistentvolumeclaims" in cluster_resources
+    assert "computeinstances" in cluster_resources
+
+
+def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
+    runner = (
+        BACKUP_AUTOMATION / "scripts/computeinstance-restore.sh"
+    ).read_text()
+    controller = (
+        BACKUP_AUTOMATION / "scripts/computeinstance-restore-controller.sh"
+    ).read_text()
+
+    runner_snippets = [
+        "restore namespace must differ from source namespace",
+        "excludedResources:",
+        "virtualmachines.kubevirt.io",
+        "services",
+        "restorePVs: true",
+        "restore-pvc-bind",
+        "publicKeySecretRef",
+        "existingRootPVC: ${restored_pvc}",
+        "power: Stopped",
+        "enabled: false",
+    ]
+    controller_snippets = [
+        "ensure_restore_finalizer",
+        "set_restore_phase \"$namespace\" \"$name\" Validating",
+        "target namespace must differ from restore request namespace",
+        "target.power=Stopped",
+        "target.lan.enabled=false",
+        "create_restore_runner_job",
+        "restores.velero.io/${velero_restore}",
+        "ComputeInstance/${target_name} was created stopped",
+        'delete "job/${job}"',
+    ]
+
+    for snippet in runner_snippets:
+        assert snippet in runner
+    for snippet in controller_snippets:
+        assert snippet in controller

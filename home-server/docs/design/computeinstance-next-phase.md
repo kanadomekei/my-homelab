@@ -646,13 +646,12 @@ Recommended order:
 7. Keep the first `ComputeInstanceBackup` implementation simple: a small
    controller or Job launcher that reuses the existing helper script and writes
    status.
-8. Add `ComputeInstanceBackup` XRD only after the implementation engine is
-   chosen.
+8. Add `ComputeInstanceBackup` XRD and controller MVP. Done.
 9. Add a disposable backup API smoke test before replacing existing scripts.
+   Done for the stopped-VM API path.
 10. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
     restore semantics. Done in this design note.
-11. Add `ComputeInstanceRestore` XRD only after backup status and artifact
-    references are useful.
+11. Add `ComputeInstanceRestore` XRD and controller MVP. Done.
 12. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
 13. Start portal design with a YAML generator, then GitOps PR creation as the

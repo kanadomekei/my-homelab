@@ -474,6 +474,8 @@ Controller behavior for the restore MVP:
 - verify the restored PVC is `Bound`;
 - create a stopped `ComputeInstance` in the target namespace with
   `storage.existingRootPVC`;
+- verify the generated KubeVirt `VirtualMachine` is present with
+  `runStrategy: Halted` and that no matching `VirtualMachineInstance` exists;
 - keep LAN exposure disabled by default;
 - record the restored PVC, ComputeInstance, and Velero Restore names in status.
 

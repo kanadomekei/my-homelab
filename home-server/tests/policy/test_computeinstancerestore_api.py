@@ -156,6 +156,9 @@ def test_computeinstancerestore_rbac_allows_restore_workflow():
         for rule in cluster_role["rules"]
         for resource in rule.get("resources", [])
     }
+    kubevirt_rules = [
+        rule for rule in cluster_role["rules"] if rule.get("apiGroups") == ["kubevirt.io"]
+    ]
 
     assert "computeinstancerestores" in vm_resources
     assert "computeinstancerestores/status" in vm_resources
@@ -163,9 +166,14 @@ def test_computeinstancerestore_rbac_allows_restore_workflow():
     assert "restores" in velero_resources
     assert "namespaces" in cluster_resources
     assert "pods" in cluster_resources
+    assert "services" in cluster_resources
     assert "secrets" in cluster_resources
     assert "persistentvolumeclaims" in cluster_resources
     assert "computeinstances" in cluster_resources
+    assert "virtualmachines" in cluster_resources
+    assert "virtualmachineinstances" in cluster_resources
+    assert kubevirt_rules
+    assert kubevirt_rules[0]["verbs"] == ["get", "list", "watch"]
 
 
 def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
@@ -178,6 +186,12 @@ def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
 
     runner_snippets = [
         "restore namespace must differ from source namespace",
+        "VirtualMachine/${TARGET_NAME} already exists",
+        "VirtualMachineInstance/${TARGET_NAME} already exists",
+        "Service/${TARGET_NAME}-ssh already exists",
+        "PVC/${SOURCE_ROOT_PVC} already exists",
+        "restored_pvc=\"$SOURCE_ROOT_PVC\"",
+        "PVC/${restored_pvc} was not restored",
         "includedResources:",
         "persistentvolumeclaims",
         "secrets",
@@ -203,6 +217,10 @@ def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
         "COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET",
         "create_restore_runner_job",
         "restores.velero.io/${velero_restore}",
+        "TargetVirtualMachineNotStopped",
+        "TargetVirtualMachineInstanceRunning",
+        "virtualmachine.kubevirt.io/${target_name}",
+        "virtualmachineinstance.kubevirt.io/${target_name}",
         "ComputeInstance/${target_name} was created stopped",
         'delete "job/${job}"',
     ]

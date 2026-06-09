@@ -53,6 +53,18 @@ kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" >/dev/null
 if kubectl -n "$RESTORE_NAMESPACE" get "computeinstance/${TARGET_NAME}" >/dev/null 2>&1; then
 	fail "ComputeInstance/${TARGET_NAME} already exists in namespace/${RESTORE_NAMESPACE}"
 fi
+if kubectl -n "$RESTORE_NAMESPACE" get "virtualmachine.kubevirt.io/${TARGET_NAME}" >/dev/null 2>&1; then
+	fail "VirtualMachine/${TARGET_NAME} already exists in namespace/${RESTORE_NAMESPACE}"
+fi
+if kubectl -n "$RESTORE_NAMESPACE" get "virtualmachineinstance.kubevirt.io/${TARGET_NAME}" >/dev/null 2>&1; then
+	fail "VirtualMachineInstance/${TARGET_NAME} already exists in namespace/${RESTORE_NAMESPACE}"
+fi
+if kubectl -n "$RESTORE_NAMESPACE" get "service/${TARGET_NAME}-ssh" >/dev/null 2>&1; then
+	fail "Service/${TARGET_NAME}-ssh already exists in namespace/${RESTORE_NAMESPACE}"
+fi
+if kubectl -n "$RESTORE_NAMESPACE" get "pvc/${SOURCE_ROOT_PVC}" >/dev/null 2>&1; then
+	fail "PVC/${SOURCE_ROOT_PVC} already exists in namespace/${RESTORE_NAMESPACE}; use an empty restore namespace or remove the old drill"
+fi
 if [[ -z "$SOURCE_SSH_USERNAME" || -z "$SOURCE_SSH_SECRET" ]]; then
 	fail "COMPUTEINSTANCE_RESTORE_SOURCE_SSH_USERNAME and COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET are required"
 fi
@@ -94,13 +106,9 @@ kubectl -n velero wait "restores.velero.io/${RESTORE_NAME}" \
 pass "Velero Restore/${RESTORE_NAME} completed"
 
 section "Find restored root PVC"
-restored_pvc="$(
-	kubectl -n "$RESTORE_NAMESPACE" get pvc \
-		-l "platform.kanadome.com/computeinstance=${SOURCE_NAME}" \
-		-o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true
-)"
-if [[ -z "$restored_pvc" ]]; then
-	restored_pvc="$SOURCE_ROOT_PVC"
+restored_pvc="$SOURCE_ROOT_PVC"
+if ! kubectl -n "$RESTORE_NAMESPACE" get "pvc/${restored_pvc}" >/dev/null 2>&1; then
+	fail "PVC/${restored_pvc} was not restored into namespace/${RESTORE_NAMESPACE}"
 fi
 kubectl -n "$RESTORE_NAMESPACE" wait "pvc/${restored_pvc}" \
 	--for=jsonpath='{.status.phase}'=Bound \
@@ -179,16 +187,16 @@ target_secret_data="$(
 if [[ -n "$target_secret_data" ]]; then
 	pass "Secret/${ssh_secret} restored into namespace/${RESTORE_NAMESPACE}"
 else
-secret_type="$(kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" -o jsonpath='{.type}' 2>/dev/null || true)"
-secret_data="$(
-	kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" \
-		-o go-template='{{range $key,$value := .data}}{{printf "%s %s\n" $key $value}}{{end}}' 2>/dev/null || true
-)"
-if [[ -z "$secret_data" ]]; then
-	fail "SSH public key Secret/${ssh_secret} was not restored and source Secret has no data"
-fi
-{
-	cat <<EOF
+	secret_type="$(kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" -o jsonpath='{.type}' 2>/dev/null || true)"
+	secret_data="$(
+		kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" \
+			-o go-template='{{range $key,$value := .data}}{{printf "%s %s\n" $key $value}}{{end}}' 2>/dev/null || true
+	)"
+	if [[ -z "$secret_data" ]]; then
+		fail "SSH public key Secret/${ssh_secret} was not restored and source Secret has no data"
+	fi
+	{
+		cat <<EOF
 apiVersion: v1
 kind: Secret
 metadata:
@@ -201,11 +209,11 @@ metadata:
 type: ${secret_type:-Opaque}
 data:
 EOF
-	while read -r key value; do
-		[[ -n "$key" && -n "$value" ]] || continue
-		printf '  %s: %s\n' "$key" "$value"
-	done <<<"$secret_data"
-} | kubectl apply -f -
+		while read -r key value; do
+			[[ -n "$key" && -n "$value" ]] || continue
+			printf '  %s: %s\n' "$key" "$value"
+		done <<<"$secret_data"
+	} | kubectl apply -f -
 	pass "Secret/${ssh_secret} copied to namespace/${RESTORE_NAMESPACE}"
 fi
 

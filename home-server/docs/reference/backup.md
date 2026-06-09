@@ -133,6 +133,10 @@ current split is:
   each CronJob execution creates a one-shot `ComputeInstanceBackup`;
 - `ComputeInstanceRestore` represents one safe restore request into a separate
   namespace and a stopped restored VM.
+  The restore namespace must not already contain the source root PVC name or
+  target-named ComputeInstance, KubeVirt VM/VMI, or SSH Service. Completion
+  requires the generated KubeVirt `VirtualMachine` to exist with
+  `runStrategy: Halted` and no matching `VirtualMachineInstance`.
 
 The API implementation path uses small controllers. Backup Jobs reuse
 `computeinstance-backup.sh`; schedule resources create CronJobs that emit

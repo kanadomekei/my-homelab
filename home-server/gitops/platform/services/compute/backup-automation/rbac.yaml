@@ -217,6 +217,7 @@ rules:
     resources:
       - persistentvolumeclaims
       - pods
+      - services
       - secrets
     verbs:
       - create
@@ -242,6 +243,15 @@ rules:
       - watch
       - patch
       - update
+  - apiGroups:
+      - kubevirt.io
+    resources:
+      - virtualmachines
+      - virtualmachineinstances
+    verbs:
+      - get
+      - list
+      - watch
   - apiGroups:
       - snapshot.storage.k8s.io
     resources:

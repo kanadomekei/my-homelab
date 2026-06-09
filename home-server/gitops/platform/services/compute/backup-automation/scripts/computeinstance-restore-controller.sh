@@ -58,7 +58,8 @@ set_restore_phase() {
 		status="True"
 	fi
 
-	patch_restore_status "$namespace" "$name" "$(cat <<EOF
+	patch_restore_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "${phase}",
@@ -76,7 +77,7 @@ set_restore_phase() {
   }
 }
 EOF
-)"
+	)"
 }
 
 fail_restore() {
@@ -263,7 +264,7 @@ EOF
 reconcile_restore() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_image source_size source_username source_ssh_secret source_uid job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase
+	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_image source_size source_username source_ssh_secret source_uid job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase target_vm_run_strategy target_vmi_name
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancerestore/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -368,7 +369,8 @@ reconcile_restore() {
 	if [[ -z "$started_at" ]]; then
 		started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	fi
-	patch_restore_status "$namespace" "$name" "$(cat <<EOF
+	patch_restore_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "source": {
@@ -393,7 +395,7 @@ reconcile_restore() {
   }
 }
 EOF
-)"
+	)"
 
 	if ! kubectl -n "$CONTROLLER_NAMESPACE" get "job/${job}" >/dev/null 2>&1; then
 		create_restore_runner_job "$namespace" "$name" "$backup_name" "$velero_backup" "$source_name" "$source_root_pvc" "$target_namespace" "$target_name" "$velero_restore" "$job" "$source_image" "$source_size" "$source_username" "$source_ssh_secret"
@@ -430,8 +432,19 @@ EOF
 		fail_restore "$namespace" "$name" RestoredPVCNotBound "PVC/${target_root_pvc} phase is ${target_pvc_phase:-missing}"
 		return 0
 	fi
+	target_vm_run_strategy="$(kubectl -n "$target_namespace" get "virtualmachine.kubevirt.io/${target_name}" -o jsonpath='{.spec.runStrategy}' 2>/dev/null || true)"
+	if [[ "$target_vm_run_strategy" != "Halted" ]]; then
+		fail_restore "$namespace" "$name" TargetVirtualMachineNotStopped "VirtualMachine/${target_name} runStrategy is ${target_vm_run_strategy:-missing}"
+		return 0
+	fi
+	target_vmi_name="$(kubectl -n "$target_namespace" get "virtualmachineinstance.kubevirt.io/${target_name}" -o jsonpath='{.metadata.name}' 2>/dev/null || true)"
+	if [[ -n "$target_vmi_name" ]]; then
+		fail_restore "$namespace" "$name" TargetVirtualMachineInstanceRunning "VirtualMachineInstance/${target_name} exists; restored VM must stay stopped"
+		return 0
+	fi
 
-	patch_restore_status "$namespace" "$name" "$(cat <<EOF
+	patch_restore_status "$namespace" "$name" "$(
+		cat <<EOF
 {
   "status": {
     "phase": "Completed",
@@ -456,7 +469,7 @@ EOF
   }
 }
 EOF
-)"
+	)"
 	log "${namespace}/${name}: completed Velero Restore/${velero_restore}"
 }
 

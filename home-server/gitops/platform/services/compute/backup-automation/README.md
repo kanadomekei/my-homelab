@@ -121,7 +121,7 @@ ComputeInstanceRestore/vm-workloads/<name>
   -> Job creates a Velero Restore for the backed-up root PVC, CSI snapshot metadata, and SSH public key Secret
   -> Job ensures the SSH public key Secret exists in the restore namespace
   -> Job creates a stopped ComputeInstance with storage.existingRootPVC
-  -> controller verifies the restored PVC and writes ComputeInstanceRestore.status
+  -> controller verifies the restored PVC, the generated KubeVirt VM Halted state, and writes ComputeInstanceRestore.status
 ```
 
 Restore MVP safety rules:
@@ -134,6 +134,11 @@ Restore MVP safety rules:
   fall back to the live source `ComputeInstance` only when it still exists.
 - the restored root PVC keeps the Velero-restored PVC name, and the target
   `ComputeInstance` attaches it via `storage.existingRootPVC`.
+- the restore namespace must not already contain the source root PVC name or
+  target-named ComputeInstance, KubeVirt VM/VMI, or SSH Service. A restore
+  request fails instead of guessing between old and newly restored resources.
+- completion requires the generated KubeVirt `VirtualMachine` to exist with
+  `runStrategy: Halted` and no matching `VirtualMachineInstance`.
 
 The controller deletes only the temporary runner Job when the restore request is
 deleted. It keeps the Velero Restore artifact and restored namespace for

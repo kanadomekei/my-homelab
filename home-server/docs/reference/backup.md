@@ -118,6 +118,25 @@ read-only snapshot source Pod, create the Velero CSI Backup, verify that a CSI
 snapshot completed, remove the helper Pod, and restore the original power
 state.
 
+Future API direction is tracked in
+`../design/computeinstance-next-phase.md`. The planned split is:
+
+- `ComputeInstance` keeps backup policy metadata only;
+- `ComputeInstanceBackup` represents one backup request and its resulting
+  Velero artifact status;
+- `ComputeInstanceRestore` represents one safe restore request into a separate
+  namespace and a stopped restored VM.
+
+Do not replace the existing CronJob path until the backup API implementation
+engine and status contract are chosen. The near-term API implementation should
+stay simple: a small controller creates a short-lived Kubernetes Job that
+reuses the current helper script, then the controller writes
+`ComputeInstanceBackup.status`. Before enabling that API path, add a
+`RequireStopped` guard to the helper so user-created backups cannot
+unexpectedly stop a running VM. Temporal is the preferred future workflow
+engine once backup, restore, app deployment, and other platform operations need
+durable cross-resource workflow history.
+
 The GitOps package is:
 
 ```text

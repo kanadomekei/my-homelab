@@ -113,56 +113,310 @@ Reasoning:
 - restore should be able to create a new stopped VM or PVC without mutating the
   original VM request.
 
-Recommended resource split:
+`ComputeInstance` should keep only backup policy metadata:
+
+```yaml
+spec:
+  backup:
+    enabled: true
+    schedule: daily
+    retention: 168h
+```
+
+Actual backup and restore executions should use separate resources:
+
+- `ComputeInstanceBackup`: one backup request and its resulting artifact
+  status.
+- `ComputeInstanceRestore`: one restore request and its resulting restored PVC
+  or stopped VM status.
+
+The existing backup CronJob can remain the operational implementation while the
+API shape is designed. A custom controller can come later if status, retries,
+and workflow ownership justify it.
+
+### ComputeInstanceBackup API
+
+MVP decision: model `ComputeInstanceBackup` as a one-shot resource, not as a
+schedule resource. Recurring policy remains on `ComputeInstance.spec.backup`
+and in the existing CronJob layer until the platform needs per-run history in
+Kubernetes.
+
+Proposed MVP shape:
 
 ```yaml
 apiVersion: platform.kanadome.com/v1alpha1
 kind: ComputeInstanceBackup
 metadata:
-  name: debian-12-lan-manual-20260609
+  name: debian-12-lan-20260609
   namespace: vm-workloads
 spec:
   targetRef:
     name: debian-12-lan
   mode: StoppedSnapshot
+  powerPolicy: RequireStopped
   retention: 168h
 ```
+
+Field intent:
+
+| Field | MVP meaning |
+| --- | --- |
+| `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
+| `mode` | `StoppedSnapshot` only. Running/in-guest backup is out of scope. |
+| `powerPolicy` | `RequireStopped` for the API MVP. The target VM must already be stopped. |
+| `retention` | Velero TTL: `24h`, `168h`, `672h`, or `2160h`. |
+
+`powerPolicy: RequireStopped` is intentionally stricter than the existing
+CronJob helper. The CronJob may stop and restart opted-in VMs during known
+maintenance windows, but a user-created API object should not unexpectedly
+interrupt a running VM until approval and maintenance-window semantics exist.
+
+Future `powerPolicy` values can be added later:
+
+| Value | Meaning |
+| --- | --- |
+| `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
+| `StopAndRestart` | Stop the VM, back it up, and restore the original power state. Later only. |
+| `SnapshotOnly` | Use only when crash-consistent running snapshots are explicitly accepted. Later only. |
+
+Proposed status:
+
+```yaml
+status:
+  phase: Completed
+  target:
+    name: debian-12-lan
+    uid: 0f00...
+  rootPVC: debian-12-lan-root
+  veleroBackupName: computeinstance-debian-12-lan-20260609
+  csiSnapshotCount: 1
+  startedAt: "2026-06-09T10:00:00Z"
+  completedAt: "2026-06-09T10:03:00Z"
+  conditions:
+    - type: Ready
+      status: "True"
+```
+
+Phase values:
+
+| Phase | Meaning |
+| --- | --- |
+| `Pending` | Request exists but has not started. |
+| `Validating` | Target and root PVC are being checked. |
+| `Running` | A short-lived backup runner Job is executing the backup workflow. |
+| `Completed` | Backup completed and at least one CSI snapshot was verified. |
+| `Failed` | Backup failed; `status.conditions` should include the reason. |
+
+Controller behavior for the API MVP:
+
+- verify the target `ComputeInstance` exists in the same namespace;
+- verify `status.rootPVC` is non-empty;
+- verify the root PVC exists and is `Bound`;
+- verify the VM is stopped when `powerPolicy=RequireStopped`;
+- create the temporary read-only snapshot source Pod when required by Velero
+  CSI snapshot discovery;
+- create a Velero `Backup` with `spec.ttl=retention`;
+- verify the Velero `Backup` reaches `Completed`;
+- verify at least one CSI snapshot was recorded;
+- clean up the temporary helper Pod;
+- write final artifact names and conditions to status.
+
+Implementation direction:
+
+- near term: keep the existing CronJob/script implementation for scheduled
+  backups;
+- first API implementation: use a small purpose-built controller that creates a
+  short-lived Kubernetes `Job`, reuses the existing helper script, and writes
+  `ComputeInstanceBackup.status`;
+- future: move the long-running backup and restore workflow execution to
+  Temporal when the platform needs durable retries, richer history, and
+  cross-resource workflows.
+
+Do not introduce Argo Workflows, Tekton, or Temporal just to implement the first
+backup API. The first version should prove the API shape and safety checks with
+the smallest additional control plane.
+
+### ComputeInstanceBackup MVP Implementation Plan
+
+The first implementation should be a small controller plus short-lived runner
+Job. This keeps API status management in one place while reusing the existing
+backup helper.
+
+```text
+ComputeInstanceBackup CR
+  -> controller validates target and safety policy
+  -> controller creates Job/computeinstance-backup-<name>
+  -> Job runs computeinstance-backup.sh with explicit env vars
+  -> controller watches Job and Velero Backup result
+  -> controller writes ComputeInstanceBackup.status
+```
+
+Why this shape:
+
+- the controller owns API status, finalizers, idempotency, and safety checks;
+- the Job owns the operational shell steps and logs;
+- the existing CronJob/script path can stay in production while the API path is
+  tested;
+- Temporal can replace the Job execution layer later without changing the user
+  facing API.
+
+Controller responsibilities:
+
+- add a finalizer before starting work;
+- reject spec mutations after a backup run starts;
+- set `status.phase=Validating`;
+- verify the same-namespace `ComputeInstance` exists;
+- verify `status.rootPVC` is set and the PVC is `Bound`;
+- verify `spec.powerPolicy=RequireStopped` and no VMI is running;
+- derive a deterministic Velero Backup name from the
+  `ComputeInstanceBackup` name;
+- create exactly one runner Job for the request;
+- set `status.phase=Running` and `status.runnerJobName`;
+- watch the Job to completion or failure;
+- read the Velero Backup phase and CSI snapshot count;
+- set `Completed` only when the Job succeeded, Velero Backup completed, and
+  `csiSnapshotCount > 0`;
+- set `Failed` with a useful condition reason otherwise;
+- keep the Velero Backup artifact after completion;
+- delete only controller-owned temporary runner resources.
+
+Runner Job responsibilities:
+
+- run the existing `computeinstance-backup.sh` helper;
+- emit normal Kubernetes Pod logs for operator inspection;
+- use least-privilege RBAC for the target namespace and Velero Backup access;
+- exit non-zero if any helper step fails;
+- avoid writing `ComputeInstanceBackup.status` directly.
+
+Runner Job inputs:
+
+| Env var | Value |
+| --- | --- |
+| `COMPUTEINSTANCE_BACKUP_NAMESPACE` | `metadata.namespace` |
+| `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
+| `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup artifact name |
+| `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED` | `true` for manual API requests, or policy-gated later |
+| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped` |
+| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true`; helper must fail if a VMI exists |
+
+The current helper script does not yet expose
+`COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED`. Add that guard before creating the
+first API-backed runner Job so the controller and runner enforce the same
+safety rule.
+
+Required Kubernetes resources for the first implementation:
+
+| Resource | Purpose |
+| --- | --- |
+| `ComputeInstanceBackup` XRD | User-facing one-shot backup API. |
+| Backup controller `Deployment` | Watches `ComputeInstanceBackup` and manages status. |
+| Controller `ServiceAccount` / RBAC | Read `ComputeInstance`, PVC, VMI, Jobs, Pods, Velero Backups; update backup status. |
+| Runner `ServiceAccount` / RBAC | Run the existing backup helper with only the namespace and Velero permissions it needs. |
+| Runner `Job` | One short-lived execution per `ComputeInstanceBackup`. |
+| Script `ConfigMap` or image | Supplies `computeinstance-backup.sh` to the runner. |
+
+First smoke test for the API path:
+
+1. Stop a disposable `ComputeInstance`.
+2. Create `ComputeInstanceBackup` with `powerPolicy: RequireStopped`.
+3. Wait for `status.phase=Completed`.
+4. Verify `status.veleroBackupName`, `status.rootPVC`, and
+   `status.csiSnapshotCount`.
+5. Verify the runner Job completed.
+6. Verify the Velero Backup exists and is `Completed`.
+7. Delete the `ComputeInstanceBackup` and confirm the Velero Backup artifact is
+   retained.
+
+### ComputeInstanceRestore API
+
+MVP decision: restore must not overwrite the production VM or production root
+PVC. The default and only MVP path is restore into a different namespace and
+create a stopped `ComputeInstance` using `storage.existingRootPVC`.
+
+Proposed MVP shape:
 
 ```yaml
 apiVersion: platform.kanadome.com/v1alpha1
 kind: ComputeInstanceRestore
 metadata:
   name: debian-12-lan-restore-test
-  namespace: vm-workloads-restore
+  namespace: vm-workloads
 spec:
-  sourceRef:
-    backupName: debian-12-lan-manual-20260609
-  restoreAs:
+  source:
+    backupRef:
+      name: debian-12-lan-20260609
+  target:
+    namespace: vm-workloads-restore
     name: debian-12-lan-restore-test
-  power: Stopped
+    power: Stopped
+    lan:
+      enabled: false
 ```
 
-MVP behavior for `ComputeInstanceBackup`:
+Field intent:
 
-- verify the target `ComputeInstance` reports `status.rootPVC`;
-- stop the VM unless it is already stopped;
-- create a temporary read-only snapshot source Pod when required;
-- create a Velero CSI snapshot backup;
-- verify that at least one CSI snapshot completed;
-- restore the original power state when requested;
-- record backup name, root PVC, schedule, retention, phase, and error reason in
-  status.
+| Field | MVP meaning |
+| --- | --- |
+| `source.backupRef.name` | Same-namespace `ComputeInstanceBackup` to restore from. |
+| `target.namespace` | Restore namespace. Must differ from the source VM namespace. |
+| `target.name` | Name for the restored `ComputeInstance` and restored root PVC prefix. |
+| `target.power` | `Stopped` only in the MVP. |
+| `target.lan.enabled` | `false` by default; LAN exposure requires a separate explicit later action. |
 
-MVP behavior for `ComputeInstanceRestore`:
+Proposed status:
 
-- restore into a separate namespace by default;
-- keep the restored VM stopped by default;
-- avoid exposing the restored VM on LAN unless explicitly requested;
-- expose restored PVC and VM names in status.
+```yaml
+status:
+  phase: Completed
+  source:
+    backupName: debian-12-lan-20260609
+    veleroBackupName: computeinstance-debian-12-lan-20260609
+  target:
+    namespace: vm-workloads-restore
+    computeInstanceName: debian-12-lan-restore-test
+    rootPVC: debian-12-lan-restore-test-root
+    power: Stopped
+  veleroRestoreName: debian-12-lan-restore-test-restore
+  startedAt: "2026-06-09T11:00:00Z"
+  completedAt: "2026-06-09T11:05:00Z"
+  conditions:
+    - type: Ready
+      status: "True"
+```
 
-The existing backup CronJob can remain the operational implementation while the
-API shape is designed. A custom controller can come later if status, retries,
-and workflow ownership justify it.
+Phase values:
+
+| Phase | Meaning |
+| --- | --- |
+| `Pending` | Request exists but has not started. |
+| `Validating` | Backup, target namespace, and naming safety are being checked. |
+| `RestoringPVC` | Velero Restore is running. |
+| `CreatingStoppedVM` | Restored PVC exists and the stopped `ComputeInstance` is being created. |
+| `Completed` | Restore completed and the stopped VM request exists. |
+| `Failed` | Restore failed; `status.conditions` should include the reason. |
+
+Controller behavior for the restore MVP:
+
+- verify `source.backupRef` points to a completed `ComputeInstanceBackup`;
+- reject target namespace equal to the source namespace;
+- reject target names that already exist for `ComputeInstance`, `PVC`, `VM`,
+  `VMI`, or SSH `Service`;
+- create or require the target namespace;
+- create a Velero `Restore` that restores only the backed-up root PVC into the
+  target namespace;
+- verify the restored PVC is `Bound`;
+- create a stopped `ComputeInstance` in the target namespace with
+  `storage.existingRootPVC`;
+- keep LAN exposure disabled by default;
+- record the restored PVC, ComputeInstance, and Velero Restore names in status.
+
+Out of scope for MVP:
+
+- restoring over the source namespace;
+- replacing an existing production root PVC;
+- automatic power-on after restore;
+- restoring multiple disks;
+- restoring application-level consistency from inside the guest.
 
 ## Image And Size Catalog
 
@@ -280,6 +534,79 @@ history, rollback, and the current repository ownership model.
 Direct API creation is still valuable for dev workflows, especially when paired
 with vCluster or temporary namespaces.
 
+The long-term workflow engine direction is Temporal, but the portal should not
+depend on Temporal for its first release. The first portal should create GitOps
+PRs and display Kubernetes status. Later, it can show Temporal workflow history
+for backup, restore, app deployment, and other platform operations.
+
+### Portal GitOps PR Flow
+
+The first production portal should create pull requests, not mutate the live
+cluster directly.
+
+```text
+Portal form
+  -> render ComputeInstance / ComputeInstanceBackup / ComputeInstanceRestore YAML
+  -> create Git branch
+  -> commit the generated manifest under home-server/gitops/workloads
+  -> open GitHub pull request
+  -> GitHub Actions validate the YAML and policy rules
+  -> operator reviews and merges
+  -> Flux reconciles the merged state
+```
+
+Production UI permissions should therefore be GitHub-oriented:
+
+- read allowed templates and catalogs from the repository;
+- write branches and PRs;
+- show validation results from GitHub Actions;
+- show live status from Kubernetes as read-only data.
+
+The portal should not need write access to production Kubernetes for normal
+durable workloads.
+
+For `ComputeInstanceBackup`, a GitOps PR can create a one-shot backup request.
+That is auditable but slower. A later portal can add a privileged "run now"
+button only after RBAC, approval, and power interruption semantics are clear.
+
+For `ComputeInstanceRestore`, GitOps PR is the safest default because restore
+creates new storage and VM resources. The UI must clearly show that MVP restore
+targets a separate namespace and creates a stopped VM.
+
+### Portal Direct API Flow
+
+Direct Kubernetes API creation is allowed only for development or disposable
+workflows.
+
+```text
+Portal form
+  -> Kubernetes API create/update
+  -> disposable namespace only
+  -> quota/admission/TTL policies enforce cleanup and blast radius
+```
+
+Direct API mode must be fenced by policy:
+
+- allowed namespaces are explicitly marked disposable;
+- production namespaces such as `vm-workloads` are read-only or GitOps-only;
+- ResourceQuota and LimitRange exist before enabling the mode;
+- TTL or owner cleanup exists for test VMs;
+- backup and restore direct API actions remain disabled until their controller
+  semantics are proven.
+
+### Initial Portal Scope
+
+Recommended portal sequence:
+
+1. YAML generator for `ComputeInstance`.
+2. GitHub PR creation for `ComputeInstance`.
+3. Read-only status dashboard for `ComputeInstance`.
+4. YAML generator for `ComputeInstanceBackup`.
+5. GitHub PR creation for `ComputeInstanceBackup`.
+6. YAML generator and GitHub PR creation for safe
+   `ComputeInstanceRestore`.
+7. Direct API mode only for disposable dev namespaces.
+
 ## Tool Roles
 
 | Tool | Role |
@@ -289,6 +616,7 @@ with vCluster or temporary namespaces.
 | Crossview | Debugs Crossplane relationships, composition output, and readiness. |
 | vCluster Platform | Provides tenant or dev cluster management, not VM lifecycle ownership. |
 | KubeVirt Manager | Inspects and debugs lower-level KubeVirt resources. |
+| Future Temporal | Durable workflow engine for backup, restore, app deploy, and other platform operations once simple controllers are not enough. |
 | Future portal | Main self-service UI for VM, DB, app, and environment requests. |
 
 Crossview and KubeVirt Manager are operator tools. They are useful for debugging
@@ -313,21 +641,41 @@ Recommended order:
    - generated disk + `Retain`;
    - `existingRootPVC`.
 5. Keep backup automation as CronJob/runbook implementation.
-6. Design `ComputeInstanceBackup` XRD and status fields.
-7. Add a disposable backup API smoke test before replacing existing scripts.
-8. Design `ComputeInstanceRestore` only after backup status is useful.
-9. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
+6. Design `ComputeInstanceBackup` API shape, status fields, phase model, and
+   controller contract. Done in this design note.
+7. Keep the first `ComputeInstanceBackup` implementation simple: a small
+   controller or Job launcher that reuses the existing helper script and writes
+   status.
+8. Add `ComputeInstanceBackup` XRD only after the implementation engine is
+   chosen.
+9. Add a disposable backup API smoke test before replacing existing scripts.
+10. Design `ComputeInstanceRestore` API shape with separate-namespace stopped
+    restore semantics. Done in this design note.
+11. Add `ComputeInstanceRestore` XRD only after backup status and artifact
+    references are useful.
+12. Revisit `VMImage` and `VMSize` resources when enum maintenance becomes
    painful.
-10. Start portal design with GitOps PR creation as the production flow and
-    direct API creation as the dev flow.
+13. Start portal design with a YAML generator, then GitOps PR creation as the
+    production flow and direct API creation as the dev flow.
+14. Revisit Temporal after the simple API path proves the data model and the
+    platform has more than one long-running operation type.
 
 ## Open Questions
 
 - Should retained generated disks keep the same name forever, or should a
   future restore flow rename cloned disks by default?
-- Should `ComputeInstanceBackup` live in the same namespace as the VM, or in a
-  central backup namespace with target references?
-- Should restore always target a separate namespace by default?
+- Should `ComputeInstanceBackup` support `StopAndRestart`, or should all
+  user-created backup requests require the VM to be stopped indefinitely?
+- Should the first simple API implementation be a controller that runs the
+  current script directly, or a controller that creates short-lived Kubernetes
+  Jobs?
+- Which platform operation should trigger the move to Temporal: backup/restore
+  history, app deployment workflows, database lifecycle workflows, or a unified
+  portal activity log?
+- Should restore target namespaces be created automatically, or must they exist
+  before the restore request is accepted?
 - How should the portal discover allowed namespaces and SSH key Secrets?
+- How should the portal authenticate to GitHub, and should it create PRs as a
+  bot account or as the logged-in user?
 - Should quota/cost display come from vCluster Platform, Kubernetes
   ResourceQuota, or a future platform-specific catalog?

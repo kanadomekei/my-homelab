@@ -1,6 +1,6 @@
 # Current State
 
-Checked on 2026-06-08.
+Checked on 2026-06-09.
 
 ## Cluster
 
@@ -71,6 +71,12 @@ Checked on 2026-06-08.
 - vCluster Platform: `v4.9.1`
 - vCluster Platform namespace: `vcluster-platform`
 - vCluster Platform URL: `https://vcluster.kanadome.com`
+- Harbor chart: `1.19.0`
+- Harbor app: `v2.15.0`
+- Harbor namespace: `harbor`
+- Harbor exposure: cluster-internal `ClusterIP`
+- Harbor internal URL: `http://harbor.harbor.svc.cluster.local`
+- Harbor storage: `ceph-block`, registry PVC `20Gi`
 - Development vCluster: `v0.34.1`
 - Development vCluster namespace: `vcluster-dev`
 - Development vCluster release: `dev-vcluster`, `5Gi` on `ceph-block`

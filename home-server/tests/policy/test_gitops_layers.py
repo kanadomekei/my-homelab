@@ -43,6 +43,7 @@ def test_platform_target_structure_exists():
         "services/compute/vm-catalog/standard",
         "services/compute/backup-automation",
         "services/databases/cloudnative-pg",
+        "services/registry/harbor",
         "services/virtual-clusters/vcluster-platform",
         "ui/crossview",
     )

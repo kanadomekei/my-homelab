@@ -52,6 +52,13 @@ def test_computeinstancerestore_xrd_schema_is_safe_by_default():
     ]
     assert status["veleroRestoreName"]["type"] == "string"
     assert status["runnerJobName"]["type"] == "string"
+    assert status["source"]["properties"]["image"]["type"] == "string"
+    assert status["source"]["properties"]["size"]["type"] == "string"
+    assert status["source"]["properties"]["sshUsername"]["type"] == "string"
+    assert (
+        status["source"]["properties"]["sshPublicKeySecretName"]["type"]
+        == "string"
+    )
 
 
 def test_computeinstancerestore_xrd_is_included_in_kustomization():
@@ -171,11 +178,15 @@ def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
 
     runner_snippets = [
         "restore namespace must differ from source namespace",
-        "excludedResources:",
-        "virtualmachines.kubevirt.io",
-        "services",
+        "includedResources:",
+        "persistentvolumeclaims",
+        "secrets",
+        "volumesnapshots.snapshot.storage.k8s.io",
+        "volumesnapshotcontents.snapshot.storage.k8s.io",
         "restorePVs: true",
         "restore-pvc-bind",
+        "Ensure SSH public key Secret",
+        "Secret/${ssh_secret} restored into namespace/${RESTORE_NAMESPACE}",
         "publicKeySecretRef",
         "existingRootPVC: ${restored_pvc}",
         "power: Stopped",
@@ -187,6 +198,9 @@ def test_computeinstancerestore_scripts_enforce_safe_stopped_restore():
         "target namespace must differ from restore request namespace",
         "target.power=Stopped",
         "target.lan.enabled=false",
+        "IncompleteBackupSourceSpec",
+        "COMPUTEINSTANCE_RESTORE_SOURCE_IMAGE",
+        "COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET",
         "create_restore_runner_job",
         "restores.velero.io/${velero_restore}",
         "ComputeInstance/${target_name} was created stopped",

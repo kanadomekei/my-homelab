@@ -371,6 +371,10 @@ status:
   source:
     backupName: debian-12-lan-20260609
     veleroBackupName: computeinstance-debian-12-lan-20260609
+    image: debian-12
+    size: small
+    sshUsername: debian
+    sshPublicKeySecretName: debian-12-ssh-public-key
   target:
     namespace: vm-workloads-restore
     computeInstanceName: debian-12-lan-restore-test
@@ -398,12 +402,14 @@ Phase values:
 Controller behavior for the restore MVP:
 
 - verify `source.backupRef` points to a completed `ComputeInstanceBackup`;
+- read image, size, SSH username, and SSH public key Secret name from
+  `ComputeInstanceBackup.status.sourceSpec`;
 - reject target namespace equal to the source namespace;
 - reject target names that already exist for `ComputeInstance`, `PVC`, `VM`,
   `VMI`, or SSH `Service`;
 - create or require the target namespace;
-- create a Velero `Restore` that restores only the backed-up root PVC into the
-  target namespace;
+- create a Velero `Restore` that restores only the backed-up root PVC, CSI
+  snapshot metadata, and SSH public key Secret into the target namespace;
 - verify the restored PVC is `Bound`;
 - create a stopped `ComputeInstance` in the target namespace with
   `storage.existingRootPVC`;

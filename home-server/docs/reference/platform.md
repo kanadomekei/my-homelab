@@ -171,8 +171,11 @@ The API path now has small controller MVPs. `ComputeInstanceBackup` represents
 one stopped-VM backup request. `ComputeInstanceRestore` represents one safe
 restore into a separate namespace with a stopped VM. Keep production restore
 flows away from in-place root PVC replacement. The controllers create
-short-lived Jobs and own status and safety checks. Temporal is the preferred
-future workflow engine after the simple path proves the API model.
+short-lived Jobs and own status and safety checks. Backup status carries the
+minimal source VM read model needed by restore, and restore brings back only
+the root PVC, CSI snapshot metadata, and SSH public key Secret before creating
+a stopped `ComputeInstance`. Temporal is the preferred future workflow engine
+after the simple path proves the API model.
 
 `ComputeInstance.status` is the UI/API read model for the MVP:
 

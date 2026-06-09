@@ -123,18 +123,20 @@ current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;
 - `ComputeInstanceBackup` represents one stopped-VM backup request and its
-  resulting Velero artifact status;
+  resulting Velero artifact status. Its status stores the source image, size,
+  SSH username, and SSH public key Secret name needed by restore;
 - `ComputeInstanceRestore` represents one safe restore request into a separate
   namespace and a stopped restored VM.
 
 The API implementation path uses small controllers that create short-lived
 Kubernetes Jobs. Backup Jobs reuse `computeinstance-backup.sh`; restore Jobs
-create a Velero Restore for the root PVC, copy the SSH public key Secret, and
-create a stopped `ComputeInstance` with `storage.existingRootPVC`. The existing
-CronJob path remains the scheduled backup implementation until the API path has
-enough operational history to replace it. Temporal is the preferred future
-workflow engine once backup, restore, app deployment, and other platform
-operations need durable cross-resource workflow history.
+create a Velero Restore for the backed-up root PVC, CSI snapshot metadata, and
+SSH public key Secret, then create a stopped `ComputeInstance` with
+`storage.existingRootPVC`. The existing CronJob path remains the scheduled
+backup implementation until the API path has enough operational history to
+replace it. Temporal is the preferred future workflow engine once backup,
+restore, app deployment, and other platform operations need durable
+cross-resource workflow history.
 
 The GitOps package is:
 

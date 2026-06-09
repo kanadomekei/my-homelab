@@ -122,6 +122,14 @@ spec:
                       type: string
                     rootPVC:
                       type: string
+                    image:
+                      type: string
+                    size:
+                      type: string
+                    sshUsername:
+                      type: string
+                    sshPublicKeySecretName:
+                      type: string
                 target:
                   type: object
                   properties:

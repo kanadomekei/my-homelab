@@ -80,9 +80,13 @@ backup_retention="$(jsonpath '{.status.backupRetention}')"
 root_pvc="$(jsonpath '{.status.rootPVC}')"
 power="$(jsonpath '{.spec.power}')"
 phase="$(jsonpath '{.status.phase}')"
+ssh_secret="$(jsonpath '{.spec.access.ssh.publicKeySecretRef.name}')"
 
 if [[ -z "$root_pvc" ]]; then
 	fail "ComputeInstance/${NAME} does not report status.rootPVC"
+fi
+if [[ -z "$ssh_secret" ]]; then
+	fail "ComputeInstance/${NAME} does not define spec.access.ssh.publicKeySecretRef.name"
 fi
 if [[ "$backup_enabled" != "true" && "$ALLOW_DISABLED" != "true" ]]; then
 	fail "ComputeInstance/${NAME} backup is disabled; set COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true to override"
@@ -108,6 +112,16 @@ kubectl -n "$NAMESPACE" label "pvc/${root_pvc}" \
 	"platform.kanadome.com/backup-retention=${backup_retention}" \
 	--overwrite
 pass "PVC/${root_pvc} has ComputeInstance backup labels"
+
+section "Label SSH public key Secret"
+kubectl -n "$NAMESPACE" get "secret/${ssh_secret}" >/dev/null
+kubectl -n "$NAMESPACE" label "secret/${ssh_secret}" \
+	"platform.kanadome.com/computeinstance=${NAME}" \
+	"platform.kanadome.com/backup-enabled=true" \
+	"platform.kanadome.com/backup-schedule=${backup_schedule}" \
+	"platform.kanadome.com/backup-retention=${backup_retention}" \
+	--overwrite
+pass "Secret/${ssh_secret} has ComputeInstance backup labels"
 
 section "Stop ComputeInstance"
 if kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null 2>&1; then

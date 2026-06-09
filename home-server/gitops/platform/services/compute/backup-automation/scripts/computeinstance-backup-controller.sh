@@ -240,7 +240,7 @@ EOF
 reconcile_backup() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase mode power_policy target retention root_pvc target_uid job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
+	local deletion_timestamp phase mode power_policy target retention root_pvc target_uid source_image source_size source_username source_ssh_secret job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancebackup/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -286,9 +286,23 @@ reconcile_backup() {
 
 	root_pvc="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.status.rootPVC}' 2>/dev/null || true)"
 	target_uid="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.metadata.uid}' 2>/dev/null || true)"
+	source_image="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.image}' 2>/dev/null || true)"
+	source_size="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.size}' 2>/dev/null || true)"
+	source_username="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.access.ssh.username}' 2>/dev/null || true)"
+	source_ssh_secret="$(kubectl -n "$namespace" get "computeinstance/${target}" -o jsonpath='{.spec.access.ssh.publicKeySecretRef.name}' 2>/dev/null || true)"
 	if [[ -z "$root_pvc" ]]; then
 		fail_backup "$namespace" "$name" MissingRootPVC "ComputeInstance/${target} does not report status.rootPVC"
 		return 0
+	fi
+	if [[ -z "$source_ssh_secret" || -z "$source_username" ]]; then
+		fail_backup "$namespace" "$name" MissingSSHAccess "ComputeInstance/${target} must define SSH username and publicKeySecretRef"
+		return 0
+	fi
+	if [[ -z "$source_image" ]]; then
+		source_image="debian-12"
+	fi
+	if [[ -z "$source_size" ]]; then
+		source_size="small"
 	fi
 	pvc_phase="$(kubectl -n "$namespace" get "pvc/${root_pvc}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$pvc_phase" != "Bound" ]]; then
@@ -315,6 +329,12 @@ reconcile_backup() {
       "uid": "${target_uid}"
     },
     "rootPVC": "${root_pvc}",
+    "sourceSpec": {
+      "image": "${source_image}",
+      "size": "${source_size}",
+      "sshUsername": "${source_username}",
+      "sshPublicKeySecretName": "${source_ssh_secret}"
+    },
     "runnerJobName": "${job}",
     "veleroBackupName": "${velero_backup}",
     "startedAt": "${started_at}"

@@ -80,6 +80,13 @@ def test_computeinstancebackup_xrd_exposes_status_read_model():
     assert status["message"]["type"] == "string"
     assert status["runnerJobName"]["type"] == "string"
     assert status["rootPVC"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["image"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["size"]["type"] == "string"
+    assert status["sourceSpec"]["properties"]["sshUsername"]["type"] == "string"
+    assert (
+        status["sourceSpec"]["properties"]["sshPublicKeySecretName"]["type"]
+        == "string"
+    )
 
     assert printer_columns["Phase"] == ".status.phase"
     assert printer_columns["Backup"] == ".status.veleroBackupName"
@@ -123,6 +130,8 @@ def test_computeinstance_backup_helper_supports_require_stopped_guard():
             in script
         )
         assert 'backup_retention="$BACKUP_RETENTION_OVERRIDE"' in script
+        assert "Label SSH public key Secret" in script
+        assert 'label "secret/${ssh_secret}"' in script
 
 
 def test_computeinstancebackup_controller_is_packaged_with_scripts():
@@ -209,6 +218,8 @@ def test_computeinstancebackup_controller_creates_require_stopped_runner_job():
         "backups.velero.io/${velero_backup}",
         "Velero Backup/${velero_backup}",
         "csiSnapshotCount",
+        '"sourceSpec": {',
+        '"sshPublicKeySecretName": "${source_ssh_secret}"',
         '"reason": "${reason:-${phase}}"',
         '"message": "${message:-${phase}}"',
     ]

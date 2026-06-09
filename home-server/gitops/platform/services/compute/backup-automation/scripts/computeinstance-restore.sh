@@ -4,6 +4,10 @@ set -euo pipefail
 SOURCE_NAMESPACE="${COMPUTEINSTANCE_RESTORE_SOURCE_NAMESPACE:-vm-workloads}"
 SOURCE_NAME="${COMPUTEINSTANCE_RESTORE_SOURCE_NAME:-}"
 SOURCE_ROOT_PVC="${COMPUTEINSTANCE_RESTORE_SOURCE_ROOT_PVC:-}"
+SOURCE_IMAGE="${COMPUTEINSTANCE_RESTORE_SOURCE_IMAGE:-debian-12}"
+SOURCE_SIZE="${COMPUTEINSTANCE_RESTORE_SOURCE_SIZE:-small}"
+SOURCE_SSH_USERNAME="${COMPUTEINSTANCE_RESTORE_SOURCE_SSH_USERNAME:-}"
+SOURCE_SSH_SECRET="${COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET:-}"
 BACKUP_NAME="${COMPUTEINSTANCE_RESTORE_BACKUP_NAME:-}"
 RESTORE_NAMESPACE="${COMPUTEINSTANCE_RESTORE_NAMESPACE:-${SOURCE_NAMESPACE}-restore}"
 RESTORE_NAME="${COMPUTEINSTANCE_RESTORE_RESTORE_NAME:-${BACKUP_NAME}-restore}"
@@ -29,10 +33,6 @@ require_command() {
 	fi
 }
 
-source_jsonpath() {
-	kubectl -n "$SOURCE_NAMESPACE" get "computeinstance/${SOURCE_NAME}" -o "jsonpath=$1" 2>/dev/null || true
-}
-
 require_command kubectl
 
 if [[ -z "$SOURCE_NAME" ]]; then
@@ -50,11 +50,13 @@ fi
 
 section "Preflight"
 kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" >/dev/null
-kubectl -n "$SOURCE_NAMESPACE" get "computeinstance/${SOURCE_NAME}" >/dev/null
 if kubectl -n "$RESTORE_NAMESPACE" get "computeinstance/${TARGET_NAME}" >/dev/null 2>&1; then
 	fail "ComputeInstance/${TARGET_NAME} already exists in namespace/${RESTORE_NAMESPACE}"
 fi
-pass "Backup/${BACKUP_NAME} and source ComputeInstance/${SOURCE_NAME} exist"
+if [[ -z "$SOURCE_SSH_USERNAME" || -z "$SOURCE_SSH_SECRET" ]]; then
+	fail "COMPUTEINSTANCE_RESTORE_SOURCE_SSH_USERNAME and COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET are required"
+fi
+pass "Backup/${BACKUP_NAME} exists and source spec for ComputeInstance/${SOURCE_NAME} is available"
 
 section "Create restore namespace"
 if ! kubectl get namespace "$RESTORE_NAMESPACE" >/dev/null 2>&1; then
@@ -76,15 +78,11 @@ spec:
   backupName: ${BACKUP_NAME}
   includedNamespaces:
     - ${SOURCE_NAMESPACE}
-  excludedResources:
-    - datavolumes.cdi.kubevirt.io
-    - pods
-    - ciliumendpoints.cilium.io
-    - endpoints
-    - endpointslices.discovery.k8s.io
-    - services
-    - virtualmachineinstances.kubevirt.io
-    - virtualmachines.kubevirt.io
+  includedResources:
+    - persistentvolumeclaims
+    - secrets
+    - volumesnapshots.snapshot.storage.k8s.io
+    - volumesnapshotcontents.snapshot.storage.k8s.io
   namespaceMapping:
     ${SOURCE_NAMESPACE}: ${RESTORE_NAMESPACE}
   restorePVs: true
@@ -157,16 +155,16 @@ kubectl -n "$RESTORE_NAMESPACE" wait "pvc/${restored_pvc}" \
 kubectl -n "$RESTORE_NAMESPACE" delete "pod/${TARGET_NAME}-restore-pvc-bind" --ignore-not-found --wait=false
 pass "PVC/${restored_pvc} is Bound"
 
-section "Copy SSH public key Secret"
-ssh_secret="$(source_jsonpath '{.spec.access.ssh.publicKeySecretRef.name}')"
-username="$(source_jsonpath '{.spec.access.ssh.username}')"
-image="$(source_jsonpath '{.spec.image}')"
-size="$(source_jsonpath '{.spec.size}')"
+section "Ensure SSH public key Secret"
+ssh_secret="$SOURCE_SSH_SECRET"
+username="$SOURCE_SSH_USERNAME"
+image="$SOURCE_IMAGE"
+size="$SOURCE_SIZE"
 if [[ -z "$ssh_secret" ]]; then
-	fail "source ComputeInstance does not define spec.access.ssh.publicKeySecretRef.name"
+	fail "source backup status does not define SSH public key Secret name"
 fi
 if [[ -z "$username" ]]; then
-	fail "source ComputeInstance does not define spec.access.ssh.username"
+	fail "source backup status does not define SSH username"
 fi
 if [[ -z "$image" ]]; then
 	image="debian-12"
@@ -174,13 +172,20 @@ fi
 if [[ -z "$size" ]]; then
 	size="small"
 fi
+target_secret_data="$(
+	kubectl -n "$RESTORE_NAMESPACE" get "secret/${ssh_secret}" \
+		-o go-template='{{range $key,$value := .data}}{{printf "%s %s\n" $key $value}}{{end}}' 2>/dev/null || true
+)"
+if [[ -n "$target_secret_data" ]]; then
+	pass "Secret/${ssh_secret} restored into namespace/${RESTORE_NAMESPACE}"
+else
 secret_type="$(kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" -o jsonpath='{.type}' 2>/dev/null || true)"
 secret_data="$(
 	kubectl -n "$SOURCE_NAMESPACE" get "secret/${ssh_secret}" \
 		-o go-template='{{range $key,$value := .data}}{{printf "%s %s\n" $key $value}}{{end}}' 2>/dev/null || true
 )"
 if [[ -z "$secret_data" ]]; then
-	fail "source SSH public key Secret/${ssh_secret} has no data"
+	fail "SSH public key Secret/${ssh_secret} was not restored and source Secret has no data"
 fi
 {
 	cat <<EOF
@@ -201,7 +206,8 @@ EOF
 		printf '  %s: %s\n' "$key" "$value"
 	done <<<"$secret_data"
 } | kubectl apply -f -
-pass "Secret/${ssh_secret} copied to namespace/${RESTORE_NAMESPACE}"
+	pass "Secret/${ssh_secret} copied to namespace/${RESTORE_NAMESPACE}"
+fi
 
 section "Create stopped ComputeInstance"
 kubectl apply -f - <<EOF

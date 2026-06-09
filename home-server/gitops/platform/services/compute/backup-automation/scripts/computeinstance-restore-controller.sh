@@ -169,6 +169,10 @@ create_restore_runner_job() {
 	local target_name="$8"
 	local velero_restore="$9"
 	local job="${10}"
+	local source_image="${11}"
+	local source_size="${12}"
+	local source_username="${13}"
+	local source_ssh_secret="${14}"
 
 	kubectl -n "$CONTROLLER_NAMESPACE" apply -f - <<EOF
 apiVersion: batch/v1
@@ -220,6 +224,14 @@ spec:
               value: ${source_name}
             - name: COMPUTEINSTANCE_RESTORE_SOURCE_ROOT_PVC
               value: ${source_root_pvc}
+            - name: COMPUTEINSTANCE_RESTORE_SOURCE_IMAGE
+              value: ${source_image}
+            - name: COMPUTEINSTANCE_RESTORE_SOURCE_SIZE
+              value: ${source_size}
+            - name: COMPUTEINSTANCE_RESTORE_SOURCE_SSH_USERNAME
+              value: ${source_username}
+            - name: COMPUTEINSTANCE_RESTORE_SOURCE_SSH_SECRET
+              value: ${source_ssh_secret}
             - name: COMPUTEINSTANCE_RESTORE_NAMESPACE
               value: ${target_namespace}
             - name: COMPUTEINSTANCE_RESTORE_NAME
@@ -251,7 +263,7 @@ EOF
 reconcile_restore() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_uid job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase
+	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_image source_size source_username source_ssh_secret source_uid job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancerestore/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -315,6 +327,10 @@ reconcile_restore() {
 	source_name="$(backup_jsonpath "$namespace" "$backup_name" '{.status.target.name}')"
 	source_uid="$(backup_jsonpath "$namespace" "$backup_name" '{.status.target.uid}')"
 	source_root_pvc="$(backup_jsonpath "$namespace" "$backup_name" '{.status.rootPVC}')"
+	source_image="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.image}')"
+	source_size="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.size}')"
+	source_username="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.sshUsername}')"
+	source_ssh_secret="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.sshPublicKeySecretName}')"
 	if [[ -z "$velero_backup" || -z "$source_name" || -z "$source_root_pvc" ]]; then
 		fail_restore "$namespace" "$name" IncompleteBackupStatus "Backup status must include target, rootPVC, and veleroBackupName"
 		return 0
@@ -323,8 +339,26 @@ reconcile_restore() {
 		fail_restore "$namespace" "$name" VeleroBackupNotFound "Velero Backup/${velero_backup} was not found"
 		return 0
 	fi
-	if ! kubectl -n "$namespace" get "computeinstance/${source_name}" >/dev/null 2>&1; then
-		fail_restore "$namespace" "$name" SourceComputeInstanceNotFound "ComputeInstance/${source_name} is required to render the stopped restore target"
+	if [[ -z "$source_image" && -n "$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.image}' 2>/dev/null || true)" ]]; then
+		source_image="$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.image}' 2>/dev/null || true)"
+	fi
+	if [[ -z "$source_size" && -n "$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.size}' 2>/dev/null || true)" ]]; then
+		source_size="$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.size}' 2>/dev/null || true)"
+	fi
+	if [[ -z "$source_username" ]]; then
+		source_username="$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.access.ssh.username}' 2>/dev/null || true)"
+	fi
+	if [[ -z "$source_ssh_secret" ]]; then
+		source_ssh_secret="$(kubectl -n "$namespace" get "computeinstance/${source_name}" -o jsonpath='{.spec.access.ssh.publicKeySecretRef.name}' 2>/dev/null || true)"
+	fi
+	if [[ -z "$source_image" ]]; then
+		source_image="debian-12"
+	fi
+	if [[ -z "$source_size" ]]; then
+		source_size="small"
+	fi
+	if [[ -z "$source_username" || -z "$source_ssh_secret" ]]; then
+		fail_restore "$namespace" "$name" IncompleteBackupSourceSpec "Backup status must include sourceSpec SSH username and public key Secret name"
 		return 0
 	fi
 
@@ -342,7 +376,11 @@ reconcile_restore() {
       "backupName": "${backup_name}",
       "veleroBackupName": "${velero_backup}",
       "computeInstanceName": "${source_name}",
-      "rootPVC": "${source_root_pvc}"
+      "rootPVC": "${source_root_pvc}",
+      "image": "${source_image}",
+      "size": "${source_size}",
+      "sshUsername": "${source_username}",
+      "sshPublicKeySecretName": "${source_ssh_secret}"
     },
     "target": {
       "namespace": "${target_namespace}",
@@ -358,7 +396,7 @@ EOF
 )"
 
 	if ! kubectl -n "$CONTROLLER_NAMESPACE" get "job/${job}" >/dev/null 2>&1; then
-		create_restore_runner_job "$namespace" "$name" "$backup_name" "$velero_backup" "$source_name" "$source_root_pvc" "$target_namespace" "$target_name" "$velero_restore" "$job"
+		create_restore_runner_job "$namespace" "$name" "$backup_name" "$velero_backup" "$source_name" "$source_root_pvc" "$target_namespace" "$target_name" "$velero_restore" "$job" "$source_image" "$source_size" "$source_username" "$source_ssh_secret"
 	fi
 
 	set_restore_phase "$namespace" "$name" RestoringPVC RestoringPVC "Runner Job/${job} is restoring the root PVC"

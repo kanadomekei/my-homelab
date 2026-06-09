@@ -103,6 +103,18 @@ spec:
                 rootPVC:
                   type: string
                   description: Root PVC selected from the target ComputeInstance status.
+                sourceSpec:
+                  type: object
+                  description: Minimal ComputeInstance spec snapshot needed to restore without reading the live source ComputeInstance.
+                  properties:
+                    image:
+                      type: string
+                    size:
+                      type: string
+                    sshUsername:
+                      type: string
+                    sshPublicKeySecretName:
+                      type: string
                 runnerJobName:
                   type: string
                   description: Short-lived Kubernetes Job created for this backup request.

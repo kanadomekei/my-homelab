@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 30m
-  path: ./home-server/gitops/platform/crossplane/packages
+  path: ./home-server/gitops/platform/control-plane/crossplane/packages
   prune: true
   sourceRef:
     kind: GitRepository
@@ -34,7 +34,7 @@ spec:
     - name: cdi-instance
     - name: kubevirt-instance
   interval: 30m
-  path: ./home-server/gitops/platform/catalogs/vm/standard
+  path: ./home-server/gitops/platform/services/compute/vm-catalog/standard
   prune: true
   sourceRef:
     kind: GitRepository
@@ -53,7 +53,7 @@ spec:
     - name: crossplane-packages
     - name: standard-vm-catalog
   interval: 30m
-  path: ./home-server/gitops/platform/apis/computeinstance
+  path: ./home-server/gitops/platform/services/compute/computeinstance
   prune: true
   sourceRef:
     kind: GitRepository
@@ -72,7 +72,7 @@ spec:
     - name: computeinstance-api
     - name: vm-workloads
   interval: 30m
-  path: ./home-server/gitops/platform/automation/computeinstance-backup
+  path: ./home-server/gitops/platform/services/compute/backup-automation
   prune: true
   sourceRef:
     kind: GitRepository

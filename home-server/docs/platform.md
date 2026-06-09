@@ -11,7 +11,7 @@ It is installed as a Flux-managed Helm release in `crossplane-system`.
 | Helm chart | `crossplane-stable/crossplane` |
 | Chart version | `2.3.1` |
 | App version | `2.3.1` |
-| GitOps path | `gitops/platform/crossplane/operator` |
+| GitOps path | `gitops/platform/control-plane/crossplane/operator` |
 | Metrics | enabled |
 
 Crossplane packages are managed separately from the Helm release:
@@ -22,7 +22,7 @@ Crossplane packages are managed separately from the Helm release:
 | `function-go-templating` | `v0.12.1` | Render composed resources from ComputeInstance templates |
 | `function-auto-ready` | `v0.6.5` | Mark composite resources ready when composed resources are ready |
 
-Package manifests are tracked in `gitops/platform/crossplane/packages`.
+Package manifests are tracked in `gitops/platform/control-plane/crossplane/packages`.
 
 ## ComputeInstance
 
@@ -35,7 +35,7 @@ namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 | Kind | `ComputeInstance` |
 | XRD | `computeinstances.platform.kanadome.com` |
 | Composition | `standard-computeinstance` |
-| GitOps path | `gitops/platform/apis/computeinstance` |
+| GitOps path | `gitops/platform/services/compute/computeinstance` |
 | Flux Kustomization | `computeinstance-api` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
@@ -227,7 +227,7 @@ self-service APIs.
 | Helm chart | `cnpg/cloudnative-pg` |
 | Chart version | `0.28.2` |
 | App version | `1.29.1` |
-| GitOps path | `gitops/platform/databases/cloudnative-pg` |
+| GitOps path | `gitops/platform/services/databases/cloudnative-pg` |
 | Scope | cluster-wide |
 | PodMonitor | enabled |
 | Grafana dashboard | installed in `monitoring` |
@@ -265,7 +265,7 @@ operating virtual Kubernetes clusters.
 | Namespace | `vcluster-platform` |
 | Helm chart | `loft/vcluster-platform` |
 | Chart version | `4.9.1` |
-| GitOps path | `gitops/platform/virtual-clusters/vcluster-platform` |
+| GitOps path | `gitops/platform/services/virtual-clusters/vcluster-platform` |
 | URL | `https://vcluster.kanadome.com` |
 | Origin service | `http://loft.vcluster-platform.svc.cluster.local:80` |
 | Storage | `10Gi` on `ceph-block` |
@@ -311,7 +311,7 @@ Promises. It is installed as a GitOps-managed upstream release manifest.
 | Namespace | `kratix-platform-system` |
 | Release | `latest` |
 | Manifest digest | `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a` |
-| GitOps path | `gitops/platform/promises/kratix` |
+| GitOps path | `gitops/platform/control-plane/kratix` |
 | Controller | `kratix-platform-controller-manager` |
 | Certificate dependency | `cert-manager` |
 

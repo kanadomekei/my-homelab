@@ -222,7 +222,7 @@ CronJob keeps the first automation easy to inspect and disable.
 GitOps package:
 
 ```text
-home-server/gitops/platform/automation/computeinstance-backup
+home-server/gitops/platform/services/compute/backup-automation
 ```
 
 Policy interpretation:

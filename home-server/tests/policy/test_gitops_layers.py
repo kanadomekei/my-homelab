@@ -34,6 +34,25 @@ def test_platform_root_does_not_reference_workload_instances():
     assert all(not resource.startswith("../workloads") for resource in resources)
 
 
+def test_platform_target_structure_exists():
+    expected_paths = (
+        "control-plane/crossplane/operator",
+        "control-plane/crossplane/packages",
+        "control-plane/kratix",
+        "services/compute/computeinstance",
+        "services/compute/vm-catalog/standard",
+        "services/compute/backup-automation",
+        "services/databases/cloudnative-pg",
+        "services/virtual-clusters/vcluster-platform",
+        "ui/crossview",
+    )
+
+    for relative_path in expected_paths:
+        assert (GITOPS / "platform" / relative_path).is_dir(), (
+            f"missing platform path: {relative_path}"
+        )
+
+
 def test_workload_computeinstances_stay_under_workloads():
     offenders = []
     for path in yaml_files(GITOPS):

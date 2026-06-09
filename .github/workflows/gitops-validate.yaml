@@ -18,4 +18,4 @@ jobs:
 
       - name: GitOps offline preflight
         run: |
-          nix develop -c home-server/scripts/gitops-preflight.sh offline
+          nix develop -c home-server/scripts/ci/gitops-preflight.sh offline

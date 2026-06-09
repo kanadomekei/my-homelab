@@ -262,7 +262,7 @@ home-server/docs/runbooks/velero-restore-drill.md
 Then verify the restore drill evidence ledger:
 
 ```bash
-home-server/scripts/restore-drill-status.py
+home-server/scripts/ci/restore-drill-status.py
 ```
 
 ## Quarterly Checks
@@ -279,7 +279,7 @@ For the destructive rebuild tabletop, verify:
 
 ```bash
 home-server/scripts/status-check.sh quarterly
-home-server/scripts/vault-material-status.py
+home-server/scripts/ci/vault-material-status.py
 test -f .local/plain-talos-rebuild/kube/kubeconfig
 test -f .local/plain-talos-rebuild/talosconfig
 test -f .local/vault-init.json

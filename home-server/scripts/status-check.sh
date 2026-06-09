@@ -688,7 +688,7 @@ check_rebuild_tabletop_inputs() {
 check_restore_drill_evidence() {
 	section "Restore drill evidence"
 
-	if python "${ROOT_DIR}/home-server/scripts/restore-drill-status.py"; then
+	if python "${ROOT_DIR}/home-server/scripts/ci/restore-drill-status.py"; then
 		pass "restore drill evidence is current"
 	else
 		fail "restore drill evidence check failed"
@@ -698,7 +698,7 @@ check_restore_drill_evidence() {
 check_vault_recovery_material() {
 	section "Vault recovery material"
 
-	if python "${ROOT_DIR}/home-server/scripts/vault-material-status.py"; then
+	if python "${ROOT_DIR}/home-server/scripts/ci/vault-material-status.py"; then
 		pass "Vault recovery material handling is valid"
 	else
 		fail "Vault recovery material check failed"

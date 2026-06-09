@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 OVERLAY="${1:-home-server/clusters/plain-talos}"
 OVERLAY_PATH="${ROOT_DIR}/${OVERLAY}"
 

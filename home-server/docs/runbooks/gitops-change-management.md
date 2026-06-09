@@ -26,14 +26,14 @@ changes should use PRs.
 Run the offline preflight before opening a PR:
 
 ```bash
-nix develop -c home-server/scripts/gitops-preflight.sh offline
+nix develop -c home-server/scripts/ci/gitops-preflight.sh offline
 ```
 
 Run the live preflight before merging or applying risky changes when the
 cluster is reachable:
 
 ```bash
-nix develop -c home-server/scripts/gitops-preflight.sh live
+nix develop -c home-server/scripts/ci/gitops-preflight.sh live
 ```
 
 The live preflight includes server dry-run, ExternalSecret readiness checks,
@@ -44,10 +44,10 @@ The individual commands are:
 ```bash
 git diff --check
 kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
-nix develop -c python home-server/scripts/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
-nix develop -c python -m py_compile home-server/scripts/*.py
-nix develop -c python home-server/scripts/restore-drill-status.py --offline
-nix develop -c python home-server/scripts/vault-material-status.py --ci
+nix develop -c python home-server/scripts/ci/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
+nix develop -c python -m py_compile home-server/scripts/ci/*.py
+nix develop -c python home-server/scripts/ci/restore-drill-status.py --offline
+nix develop -c python home-server/scripts/ci/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
@@ -75,7 +75,7 @@ validate the root kustomization after Flux has created it.
 Before applying a risky change:
 
 ```bash
-nix develop -c home-server/scripts/gitops-preflight.sh live
+nix develop -c home-server/scripts/ci/gitops-preflight.sh live
 ```
 
 After merge:
@@ -207,7 +207,7 @@ than committing a long-lived suspended state.
 CI also compiles repository Python scripts and validates
 `restore-drill-evidence.json` offline so broken restore evidence updates fail
 before merge. Live Velero Backup/Restore checks still require running
-`home-server/scripts/restore-drill-status.py` against the cluster.
+`home-server/scripts/ci/restore-drill-status.py` against the cluster.
 
 CI also validates Vault recovery material handling in repository-safe mode:
 `.local/vault-init.json` and `.local/vault-snapshots/` must be ignored by Git

@@ -132,7 +132,7 @@ Smoke  -> proves the cluster can create resources.
 Drill  -> proves backup and restore work.
 ```
 
-CI runs from `home-server/scripts/gitops-preflight.sh`. It should stay fast and
+CI runs from `home-server/scripts/ci/gitops-preflight.sh`. It should stay fast and
 repository-focused:
 
 - render GitOps with Kustomize;

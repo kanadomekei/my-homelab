@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODE="${1:-offline}"
 RENDERED="${RENDERED:-/tmp/plain-talos-rendered.yaml}"
 KUSTOMIZATION="${FLUX_KUSTOMIZATION:-flux-system}"
@@ -60,12 +60,12 @@ printf '[PASS] rendered %s\n' "$RENDERED"
 
 section "Repository checks"
 git diff --check
-python home-server/scripts/validate-gitops-policy.py "$RENDERED"
+python home-server/scripts/ci/validate-gitops-policy.py "$RENDERED"
 pycache_dir="$(mktemp -d)"
-PYTHONPYCACHEPREFIX="$pycache_dir" python -m py_compile home-server/scripts/*.py
+PYTHONPYCACHEPREFIX="$pycache_dir" python -m py_compile home-server/scripts/ci/*.py
 rm -rf "$pycache_dir"
-python home-server/scripts/restore-drill-status.py --offline
-python home-server/scripts/vault-material-status.py --ci
+python home-server/scripts/ci/restore-drill-status.py --offline
+python home-server/scripts/ci/vault-material-status.py --ci
 pytest home-server/tests
 shfmt -d home-server/scripts
 find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
@@ -77,7 +77,7 @@ kubeconform \
 	-ignore-missing-schemas \
 	-kubernetes-version "$KUBERNETES_VERSION" \
 	"$RENDERED"
-home-server/scripts/validate-plain-cluster-bootstrap.sh
+home-server/scripts/ci/validate-plain-cluster-bootstrap.sh
 printf '[PASS] schema and bootstrap checks passed\n'
 
 if [[ "$MODE" == "offline" ]]; then

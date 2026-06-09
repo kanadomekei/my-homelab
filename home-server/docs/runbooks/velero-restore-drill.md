@@ -41,7 +41,7 @@ Expected:
 After each drill, update `restore-drill-evidence.json` and validate it:
 
 ```bash
-home-server/scripts/restore-drill-status.py
+home-server/scripts/ci/restore-drill-status.py
 ```
 
 This checks drill cadence, live Velero Backup/Restore phases when applicable,
@@ -698,5 +698,5 @@ Follow-up:
 Run the ledger check after updating the evidence:
 
 ```bash
-home-server/scripts/restore-drill-status.py
+home-server/scripts/ci/restore-drill-status.py
 ```

@@ -61,3 +61,22 @@ spec:
   suspend: false
   timeout: 10m
   wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: computeinstance-backup-automation
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: computeinstance-api
+    - name: vm-workloads
+  interval: 30m
+  path: ./home-server/gitops/platform/automation/computeinstance-backup
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: false

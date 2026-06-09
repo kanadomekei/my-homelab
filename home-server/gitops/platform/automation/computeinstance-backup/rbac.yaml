@@ -1,0 +1,152 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: computeinstance-backup
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+rules:
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstances
+    verbs:
+      - get
+      - list
+      - watch
+      - patch
+  - apiGroups:
+      - kubevirt.io
+    resources:
+      - virtualmachineinstances
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - get
+      - list
+      - watch
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - patch
+      - update
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: computeinstance-backup
+  namespace: vm-workloads
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: computeinstance-backup
+subjects:
+  - kind: ServiceAccount
+    name: computeinstance-backup
+    namespace: computeinstance-automation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: computeinstance-backup
+  namespace: velero
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+rules:
+  - apiGroups:
+      - velero.io
+    resources:
+      - backups
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - patch
+      - update
+  - apiGroups:
+      - velero.io
+    resources:
+      - backupstoragelocations
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: computeinstance-backup
+  namespace: velero
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: computeinstance-backup
+subjects:
+  - kind: ServiceAccount
+    name: computeinstance-backup
+    namespace: computeinstance-automation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: computeinstance-backup-automation-read
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - snapshot.storage.k8s.io
+    resources:
+      - volumesnapshotclasses
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: computeinstance-backup-automation-read
+  labels:
+    app.kubernetes.io/name: computeinstance-backup
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: computeinstance-backup-automation-read
+subjects:
+  - kind: ServiceAccount
+    name: computeinstance-backup
+    namespace: computeinstance-automation

@@ -110,13 +110,19 @@ For VM-specific guidance, see `virtualization.md` and
 
 ## ComputeInstance Backup Automation
 
-The next automation step for VM backups is a Kubernetes `CronJob`, not a custom
-controller. A CronJob is enough for the MVP because the existing
+VM backups are automated with Kubernetes `CronJob` resources, not a custom
+controller. A CronJob is enough for the current MVP because the existing
 `computeinstance-backup.sh` helper already owns the risky part of the workflow:
 stop the VM through `ComputeInstance.spec.power`, create the temporary
 read-only snapshot source Pod, create the Velero CSI Backup, verify that a CSI
 snapshot completed, remove the helper Pod, and restore the original power
 state.
+
+The GitOps package is:
+
+```text
+../gitops/platform/automation/computeinstance-backup
+```
 
 The backup policy fields are interpreted as follows:
 
@@ -129,12 +135,12 @@ The backup policy fields are interpreted as follows:
 | `schedule=monthly` | Selected by the monthly CronJob. |
 | `retention` | Passed through to Velero Backup `spec.ttl`. |
 
-The MVP should run one CronJob per cadence. Each CronJob lists
+The automation runs one CronJob per cadence. Each CronJob lists
 `ComputeInstance` objects, filters to `backup.enabled=true` and its own
 `backup.schedule`, and then calls the helper once per matching VM.
 
-Initial scope should be namespace allow-list based, not cluster-wide. Start
-with `vm-workloads` only, then add namespaces explicitly after their owners
+Initial scope is namespace allow-list based, not cluster-wide. It starts with
+`vm-workloads` only; add namespaces explicitly after their owners
 accept VM stop windows and restore expectations. Do not use all-namespaces
 selection until RBAC, concurrency, and maintenance windows are designed for
 multiple tenants.
@@ -154,9 +160,10 @@ Recommended windows:
 | weekly | `10 19 * * 0` | Longer retention VM backups after weekly resource backups start. |
 | monthly | `10 20 1 * *` | Longest retention VM backups after monthly resource backups start. |
 
-The first implementation should limit concurrency to one VM backup per CronJob
-run. That avoids multiple simultaneous VM stops and reduces Ceph snapshot load.
-Increase concurrency only after measuring duration and storage impact.
+Each CronJob uses `concurrencyPolicy: Forbid` and the runner processes selected
+VMs sequentially. That avoids overlapping runs of the same cadence and reduces
+Ceph snapshot load. Increase concurrency only after measuring duration and
+storage impact.
 
 Restore automation should be separate from backup automation. At least monthly,
 run a ComputeInstance restore drill from the most recent completed automated

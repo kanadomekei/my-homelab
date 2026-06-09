@@ -9,7 +9,7 @@ Run them with:
 nix develop -c pytest home-server/tests
 ```
 
-`home-server/scripts/gitops-preflight.sh` is the CI entrypoint and calls this
+`home-server/scripts/ci/gitops-preflight.sh` is the CI entrypoint and calls this
 test suite.
 
 Test scopes:

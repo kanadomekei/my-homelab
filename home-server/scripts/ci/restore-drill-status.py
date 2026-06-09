@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+ROOT_DIR = Path(__file__).resolve().parents[3]
 DEFAULT_LEDGER = ROOT_DIR / "home-server/docs/runbooks/restore-drill-evidence.json"
 
 

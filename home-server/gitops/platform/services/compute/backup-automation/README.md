@@ -41,9 +41,9 @@ Flow:
 ```text
 ComputeInstanceBackup/vm-workloads/<name>
   -> Deployment/computeinstance-backup-controller watches the request
-  -> validates ComputeInstance, root PVC, and VMI absence
+  -> validates ComputeInstance, root PVC, and selected power policy
   -> creates a short-lived Job in computeinstance-automation
-  -> Job runs computeinstance-backup.sh with RequireStopped=true
+  -> Job runs computeinstance-backup.sh with policy-specific stop/start env
   -> controller reads Job and Velero Backup status
   -> controller writes ComputeInstanceBackup.status
 ```
@@ -55,8 +55,13 @@ Runner Job environment:
 | `COMPUTEINSTANCE_BACKUP_NAMESPACE` | Backup request namespace |
 | `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
 | `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup name |
-| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` |
-| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` |
+| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` for `RequireStopped`, `false` for `AutoStopStart` |
+| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped`, `true` for `AutoStopStart` |
+
+`powerPolicy: RequireStopped` refuses to run when a VMI exists.
+`powerPolicy: AutoStopStart` lets the runner stop a running VM, take the
+stopped CSI snapshot, and restore `spec.power=Running` when the VM was running
+before the backup.
 
 The backup controller records the minimal restore read model in
 `ComputeInstanceBackup.status.sourceSpec`: image, size, SSH username, and SSH

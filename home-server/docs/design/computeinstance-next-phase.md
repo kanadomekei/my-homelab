@@ -163,20 +163,24 @@ Field intent:
 | --- | --- |
 | `targetRef.name` | Same-namespace `ComputeInstance` to back up. |
 | `mode` | `StoppedSnapshot` only. Running/in-guest backup is out of scope. |
-| `powerPolicy` | `RequireStopped` for the API MVP. The target VM must already be stopped. |
+| `powerPolicy` | `RequireStopped` refuses running VMs. `AutoStopStart` stops a running VM, takes a stopped snapshot, and restores the running desired state afterward. |
 | `retention` | Velero TTL: `24h`, `168h`, `672h`, or `2160h`. |
 
-`powerPolicy: RequireStopped` is intentionally stricter than the existing
-CronJob helper. The CronJob may stop and restart opted-in VMs during known
-maintenance windows, but a user-created API object should not unexpectedly
-interrupt a running VM until approval and maintenance-window semantics exist.
+`powerPolicy: RequireStopped` remains the safest manual default because it
+requires an operator to stop the VM first. `powerPolicy: AutoStopStart` is for
+explicit maintenance-window requests where short VM downtime is acceptable.
+
+Supported `powerPolicy` values:
+
+| Value | Meaning |
+| --- | --- |
+| `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
+| `AutoStopStart` | Stop the VM if a VMI exists, back it up, and restart it when the desired power state was `Running`. |
 
 Future `powerPolicy` values can be added later:
 
 | Value | Meaning |
 | --- | --- |
-| `RequireStopped` | Refuse backup unless the VM is already stopped. MVP default. |
-| `StopAndRestart` | Stop the VM, back it up, and restore the original power state. Later only. |
 | `SnapshotOnly` | Use only when crash-consistent running snapshots are explicitly accepted. Later only. |
 
 Proposed status:
@@ -267,7 +271,9 @@ Controller responsibilities:
 - set `status.phase=Validating`;
 - verify the same-namespace `ComputeInstance` exists;
 - verify `status.rootPVC` is set and the PVC is `Bound`;
-- verify `spec.powerPolicy=RequireStopped` and no VMI is running;
+- for `RequireStopped`, verify no VMI is running;
+- for `AutoStopStart`, allow a running VMI and pass stop/start intent to the
+  runner Job;
 - derive a deterministic Velero Backup name from the
   `ComputeInstanceBackup` name;
 - create exactly one runner Job for the request;
@@ -296,13 +302,11 @@ Runner Job inputs:
 | `COMPUTEINSTANCE_BACKUP_NAME` | `spec.targetRef.name` |
 | `COMPUTEINSTANCE_BACKUP_BACKUP_NAME` | Deterministic Velero Backup artifact name |
 | `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED` | `true` for manual API requests, or policy-gated later |
-| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped` |
-| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true`; helper must fail if a VMI exists |
+| `COMPUTEINSTANCE_BACKUP_RESTART_AFTER` | `false` for `RequireStopped`, `true` for `AutoStopStart` |
+| `COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED` | `true` for `RequireStopped`, `false` for `AutoStopStart` |
 
-The current helper script does not yet expose
-`COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED`. Add that guard before creating the
-first API-backed runner Job so the controller and runner enforce the same
-safety rule.
+The helper and controller both enforce the selected power policy. This keeps
+the API-level safety check and the operational script behavior aligned.
 
 Required Kubernetes resources for the first implementation:
 

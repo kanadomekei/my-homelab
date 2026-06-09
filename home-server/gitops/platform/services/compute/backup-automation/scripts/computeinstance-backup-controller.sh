@@ -158,6 +158,8 @@ create_runner_job() {
 	local velero_backup="$4"
 	local job="$5"
 	local retention="$6"
+	local require_stopped="$7"
+	local restart_after="$8"
 
 	kubectl -n "$CONTROLLER_NAMESPACE" apply -f - <<EOF
 apiVersion: batch/v1
@@ -210,9 +212,9 @@ spec:
             - name: COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED
               value: "true"
             - name: COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED
-              value: "true"
+              value: "${require_stopped}"
             - name: COMPUTEINSTANCE_BACKUP_RESTART_AFTER
-              value: "false"
+              value: "${restart_after}"
             - name: COMPUTEINSTANCE_BACKUP_SNAPSHOT_HELPER_POD
               value: ${job}
           securityContext:
@@ -240,7 +242,7 @@ EOF
 reconcile_backup() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase mode power_policy target retention root_pvc target_uid source_image source_size source_username source_ssh_secret job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
+	local deletion_timestamp phase mode power_policy target retention require_stopped restart_after root_pvc target_uid source_image source_size source_username source_ssh_secret job velero_backup started_at vmi_phase pvc_phase job_succeeded job_failed velero_phase csi_completed
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancebackup/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -268,9 +270,15 @@ reconcile_backup() {
 		fail_backup "$namespace" "$name" InvalidMode "Unsupported mode ${mode:-missing}"
 		return 0
 	fi
-	if [[ "$power_policy" != "RequireStopped" ]]; then
+	if [[ "$power_policy" != "RequireStopped" && "$power_policy" != "AutoStopStart" ]]; then
 		fail_backup "$namespace" "$name" InvalidPowerPolicy "Unsupported powerPolicy ${power_policy:-missing}"
 		return 0
+	fi
+	require_stopped="true"
+	restart_after="false"
+	if [[ "$power_policy" == "AutoStopStart" ]]; then
+		require_stopped="false"
+		restart_after="true"
 	fi
 	if [[ -z "$target" ]]; then
 		fail_backup "$namespace" "$name" MissingTarget "spec.targetRef.name is required"
@@ -310,7 +318,7 @@ reconcile_backup() {
 		return 0
 	fi
 	vmi_phase="$(kubectl -n "$namespace" get "vmi/${target}" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-	if [[ -n "$vmi_phase" ]]; then
+	if [[ -n "$vmi_phase" && "$power_policy" == "RequireStopped" ]]; then
 		fail_backup "$namespace" "$name" TargetRunning "VirtualMachineInstance/${target} exists with phase ${vmi_phase}"
 		return 0
 	fi
@@ -344,7 +352,7 @@ EOF
 )"
 
 	if ! kubectl -n "$CONTROLLER_NAMESPACE" get "job/${job}" >/dev/null 2>&1; then
-		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention"
+		create_runner_job "$namespace" "$name" "$target" "$velero_backup" "$job" "$retention" "$require_stopped" "$restart_after"
 	fi
 
 	set_phase "$namespace" "$name" Running Running "Runner Job/${job} is running"

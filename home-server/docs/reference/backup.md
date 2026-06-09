@@ -122,9 +122,11 @@ API direction is tracked in `../design/computeinstance-next-phase.md`. The
 current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;
-- `ComputeInstanceBackup` represents one stopped-VM backup request and its
-  resulting Velero artifact status. Its status stores the source image, size,
-  SSH username, and SSH public key Secret name needed by restore;
+- `ComputeInstanceBackup` represents one stopped-snapshot backup request and
+  its resulting Velero artifact status. `powerPolicy` decides whether the VM
+  must already be stopped or may be stopped and restarted by the runner. Its
+  status stores the source image, size, SSH username, and SSH public key Secret
+  name needed by restore;
 - `ComputeInstanceRestore` represents one safe restore request into a separate
   namespace and a stopped restored VM.
 

@@ -63,9 +63,10 @@ spec:
                     - StoppedSnapshot
                 powerPolicy:
                   type: string
-                  description: Safety policy for target VM power state. RequireStopped refuses to stop a running VM.
+                  description: Safety policy for target VM power state. RequireStopped refuses to stop a running VM. AutoStopStart stops a running VM for the snapshot and restores the desired running state after backup.
                   enum:
                     - RequireStopped
+                    - AutoStopStart
                 retention:
                   type: string
                   description: Velero TTL for the generated Backup artifact.

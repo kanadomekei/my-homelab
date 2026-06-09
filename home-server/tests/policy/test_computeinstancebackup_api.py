@@ -46,7 +46,7 @@ def test_computeinstancebackup_xrd_schema_is_minimal_and_safe():
     assert "name" in properties["targetRef"]["properties"]
 
     assert properties["mode"]["enum"] == ["StoppedSnapshot"]
-    assert properties["powerPolicy"]["enum"] == ["RequireStopped"]
+    assert properties["powerPolicy"]["enum"] == ["RequireStopped", "AutoStopStart"]
     assert properties["retention"]["enum"] == [
         "24h",
         "168h",
@@ -198,7 +198,7 @@ def test_computeinstancebackup_controller_rbac_allows_status_and_jobs():
     assert "jobs" in controller_resources
 
 
-def test_computeinstancebackup_controller_creates_require_stopped_runner_job():
+def test_computeinstancebackup_controller_supports_power_policies():
     script = (
         BACKUP_AUTOMATION / "scripts/computeinstance-backup-controller.sh"
     ).read_text()
@@ -207,12 +207,16 @@ def test_computeinstancebackup_controller_creates_require_stopped_runner_job():
         "ensure_finalizer",
         "set_phase \"$namespace\" \"$name\" Validating",
         "fail_backup \"$namespace\" \"$name\" TargetRunning",
+        '[[ -n "$vmi_phase" && "$power_policy" == "RequireStopped" ]]',
+        'if [[ "$power_policy" == "AutoStopStart" ]]; then',
+        'require_stopped="false"',
+        'restart_after="true"',
         "create_runner_job",
         "COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED",
         "COMPUTEINSTANCE_BACKUP_RETENTION",
-        "value: \"true\"",
+        'value: "${require_stopped}"',
         "COMPUTEINSTANCE_BACKUP_RESTART_AFTER",
-        "value: \"false\"",
+        'value: "${restart_after}"',
         "computeinstance-backup-scripts",
         'delete "job/${job}"',
         "backups.velero.io/${velero_backup}",

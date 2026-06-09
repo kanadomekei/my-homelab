@@ -168,9 +168,10 @@ ComputeInstance backup helper per VM. `manual` remains manual-only, while
 `daily`, `weekly`, and `monthly` are selected by matching CronJobs.
 
 The API path now has small controller MVPs. `ComputeInstanceBackup` represents
-one stopped-VM backup request. `ComputeInstanceRestore` represents one safe
-restore into a separate namespace with a stopped VM. Keep production restore
-flows away from in-place root PVC replacement. The controllers create
+one stopped-snapshot backup request and can either require the VM to already be
+stopped or stop/restart it during an explicit backup run. `ComputeInstanceRestore`
+represents one safe restore into a separate namespace with a stopped VM. Keep
+production restore flows away from in-place root PVC replacement. The controllers create
 short-lived Jobs and own status and safety checks. Backup status carries the
 minimal source VM read model needed by restore, and restore brings back only
 the root PVC, CSI snapshot metadata, and SSH public key Secret before creating

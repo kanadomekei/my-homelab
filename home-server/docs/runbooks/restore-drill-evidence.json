@@ -43,11 +43,11 @@
       "id": "kubevirt-vm-pvc-snapshot",
       "name": "KubeVirt VM PVC snapshot drill",
       "cadence_days": 100,
-      "last_success_at": "2026-06-08T15:41:41Z",
-      "backup": "manual-kubevirt-vm-pvc-20260609004037",
-      "restore": "manual-kubevirt-vm-pvc-20260609004037-restore",
-      "result": "Automated stopped test VM drill restored a ceph-block PVC and reader Pod verified kubevirt-vm-pvc-ok.",
-      "cleanup": "Source and restore namespaces deleted."
+      "last_success_at": "2026-06-09T02:16:11Z",
+      "backup": "manual-computeinstance-debian-12-lan-preenable-20260609021349",
+      "restore": "manual-computeinstance-debian-12-lan-preenable-20260609021349-restore",
+      "result": "Production ComputeInstance/debian-12-lan stopped-VM backup completed with one CSI snapshot, restored into vm-workloads-restore, and PVC/debian-12-lan-root bound for a read-only check Pod.",
+      "cleanup": "Restore namespace deleted; production VM restarted and SSH was verified."
     },
     {
       "id": "destructive-rebuild-tabletop",

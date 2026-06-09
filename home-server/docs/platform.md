@@ -44,6 +44,10 @@ such as `ComputeInstance/debian-12-lan` stay under `gitops/workloads`.
 `ComputeInstance` is the Crossplane-backed self-service VM API. It is a
 namespaced Crossplane v2 composite resource, not a legacy v1 claim.
 
+Next-phase design work for disk lifecycle status, backup/restore APIs, catalog
+growth, and UI integration is tracked in
+`design/computeinstance-next-phase.md`.
+
 | Item | Value |
 | --- | --- |
 | API | `platform.kanadome.com/v1alpha1` |

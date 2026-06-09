@@ -22,6 +22,7 @@ Read these first when you need orientation:
 | Current inventory | `current-state.md` | What is installed now, checked versions, nodes, and service URLs. |
 | Architecture | `architecture.md` | Stable platform shape and component relationships. |
 | GitOps layout | `architecture/gitops-layout.md` | Three-layer GitOps layout and YAML ownership boundaries. |
+| Design notes | `design/` | Active designs before they become durable decisions or implementation docs. |
 | Decisions | `decisions/` | Durable decisions that explain why the GitOps layout works this way. |
 | Operations | `operations.md` | Common health commands and expected results. |
 | Public access | `public-access.md` | Cloudflare Tunnel endpoints and Cloudflare/Git ownership boundary. |
@@ -51,6 +52,8 @@ Read these first when you need orientation:
 
 - `docs/*.md` explains the cluster and records current state.
 - `docs/architecture/*.md` records stable architecture guidance.
+- `docs/design/*.md` records active design work and staged implementation
+  plans.
 - `docs/decisions/*.md` records durable design decisions.
 - `docs/runbooks/*.md` gives step-by-step procedures.
 - `../bootstrap/` contains install and recovery inputs.

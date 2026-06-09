@@ -299,6 +299,32 @@ storage path.
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
 
+## Harbor
+
+Harbor provides the internal container registry for platform-owned images,
+including future controller and build output images.
+
+| Item | Value |
+| --- | --- |
+| Namespace | `harbor` |
+| Helm chart | `harbor/harbor` |
+| Chart version | `1.19.0` |
+| App version | `v2.15.0` |
+| GitOps path | `gitops/platform/services/registry/harbor` |
+| Exposure | `ClusterIP` |
+| Internal URL | `http://harbor.harbor.svc.cluster.local` |
+| Storage | registry `20Gi`, database `5Gi`, redis `1Gi`, job logs `1Gi` on `ceph-block` |
+| Trivy scanner | disabled for the first install |
+
+Harbor credentials and internal shared secrets are stored in Vault at
+`secret/data/harbor/config` and materialized by External Secrets Operator as
+`harbor/harbor-secrets`.
+
+The first install is intentionally not public. Before using Harbor from Talos
+nodes, KubeVirt guests, or external clients, define the TLS endpoint,
+Cloudflare or LAN exposure model, container runtime trust, and admin access
+policy.
+
 ## vCluster Platform
 
 vCluster Platform provides the UI and management plane for creating and

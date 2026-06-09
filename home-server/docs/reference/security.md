@@ -75,6 +75,7 @@ Current Vault-backed Secrets:
 | `monitoring/grafana-admin-credentials` | `secret/data/grafana/admin` |
 | `crossview/crossview-secrets` | `secret/data/crossview/config` |
 | `vcluster-platform/vcluster-platform-admin` | `secret/data/vcluster-platform/admin` |
+| `harbor/harbor-secrets` | `secret/data/harbor/config` |
 
 Secrets intentionally not backed by Vault:
 

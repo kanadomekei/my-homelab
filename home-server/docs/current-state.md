@@ -94,7 +94,8 @@ Checked on 2026-06-08.
 - Generated ComputeInstance root disks support explicit
   `spec.storage.deletionPolicy: Delete | Retain`; existing root PVCs are always
   retained.
-- ComputeInstance status exposes `rootPVC`, `diskDeletionPolicy`, `vmReady`,
+- ComputeInstance status exposes `rootPVC`, `diskDeletionPolicy`,
+  `rootDiskSource`, `rootDiskManaged`, `rootDiskRetainedOnDelete`, `vmReady`,
   `sshReady`, `restartRequired`, `backupEnabled`, `backupSchedule`, and
   `backupRetention` for future UI/API use.
 - ComputeInstance cloud-init includes explicit `enp1s0` DHCP network data for

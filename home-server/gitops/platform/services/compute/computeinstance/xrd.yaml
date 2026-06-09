@@ -34,6 +34,12 @@ spec:
         - name: RootPVC
           type: string
           jsonPath: .status.rootPVC
+        - name: DiskSrc
+          type: string
+          jsonPath: .status.rootDiskSource
+        - name: KeepDisk
+          type: boolean
+          jsonPath: .status.rootDiskRetainedOnDelete
         - name: VMReady
           type: boolean
           jsonPath: .status.vmReady
@@ -188,6 +194,18 @@ spec:
                   type: boolean
                 diskDeletionPolicy:
                   type: string
+                rootDiskSource:
+                  type: string
+                  description: Effective root disk source. Generated means ComputeInstance creates a DataVolume and PVC. ExistingPVC means ComputeInstance attaches an existing same-namespace PVC.
+                  enum:
+                    - Generated
+                    - ExistingPVC
+                rootDiskManaged:
+                  type: boolean
+                  description: Whether ComputeInstance creates and manages the root disk resource.
+                rootDiskRetainedOnDelete:
+                  type: boolean
+                  description: Whether deleting the ComputeInstance leaves the root disk behind.
                 backupEnabled:
                   type: boolean
                 backupSchedule:

@@ -10,12 +10,29 @@ rules:
   - apiGroups:
       - platform.kanadome.com
     resources:
+      - computeinstancebackups
       - computeinstances
     verbs:
       - get
       - list
       - watch
       - patch
+      - update
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstancebackups/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - computeinstancebackups/finalizers
+    verbs:
+      - patch
+      - update
   - apiGroups:
       - kubevirt.io
     resources:
@@ -59,6 +76,54 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: computeinstance-backup
+subjects:
+  - kind: ServiceAccount
+    name: computeinstance-backup
+    namespace: computeinstance-automation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: computeinstance-backup-controller
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup-controller
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+rules:
+  - apiGroups:
+      - batch
+    resources:
+      - jobs
+    verbs:
+      - create
+      - get
+      - list
+      - watch
+      - patch
+      - update
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - pods/log
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: computeinstance-backup-controller
+  namespace: computeinstance-automation
+  labels:
+    app.kubernetes.io/name: computeinstance-backup-controller
+    app.kubernetes.io/part-of: computeinstance-backup-automation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: computeinstance-backup-controller
 subjects:
   - kind: ServiceAccount
     name: computeinstance-backup

@@ -53,6 +53,10 @@ spec:
             {{- if ne $existingRootPVC "" -}}{{- $rootPVC = $existingRootPVC -}}{{- end -}}
             {{- $effectiveDeletionPolicy := $deletionPolicy -}}
             {{- if ne $existingRootPVC "" -}}{{- $effectiveDeletionPolicy = "Retain" -}}{{- end -}}
+            {{- $rootDiskSource := "Generated" -}}
+            {{- if ne $existingRootPVC "" -}}{{- $rootDiskSource = "ExistingPVC" -}}{{- end -}}
+            {{- $rootDiskManaged := eq $existingRootPVC "" -}}
+            {{- $rootDiskRetainedOnDelete := eq $effectiveDeletionPolicy "Retain" -}}
             {{- $cloudinitSecret := printf "%s-cloudinit" $name -}}
             {{- $sshService := printf "%s-ssh" $name -}}
             {{- $rootDataVolumeObject := printf "%s-datavolume" $rootPVC -}}
@@ -114,6 +118,9 @@ spec:
               vmName: {{ $name | quote }}
               rootPVC: {{ $rootPVC | quote }}
               diskDeletionPolicy: {{ $effectiveDeletionPolicy | quote }}
+              rootDiskSource: {{ $rootDiskSource | quote }}
+              rootDiskManaged: {{ $rootDiskManaged }}
+              rootDiskRetainedOnDelete: {{ $rootDiskRetainedOnDelete }}
               vmReady: false
               sshReady: false
               restartRequired: false
@@ -385,6 +392,9 @@ spec:
               vmName: {{ $name | quote }}
               rootPVC: {{ $rootPVC | quote }}
               diskDeletionPolicy: {{ $effectiveDeletionPolicy | quote }}
+              rootDiskSource: {{ $rootDiskSource | quote }}
+              rootDiskManaged: {{ $rootDiskManaged }}
+              rootDiskRetainedOnDelete: {{ $rootDiskRetainedOnDelete }}
               vmReady: {{ $vmReady }}
               sshReady: {{ $sshReady }}
               restartRequired: {{ $restartRequired }}

@@ -118,12 +118,13 @@ public HTTP qcow2 URL.
 
 For normal new VMs, omit `storage.existingRootPVC` and set `storage.root`.
 Crossplane then creates a new CDI `DataVolume` and root PVC from the selected
-catalog image. Set `storage.deletionPolicy` explicitly:
+catalog image. Choose the disk behavior explicitly:
 
-| Policy | Meaning |
+| User intent | API fields | Delete behavior | Status readback |
 | --- | --- |
-| `Delete` | Delete the generated `DataVolume` and root PVC when the `ComputeInstance` is deleted. Use this for disposable VMs and smoke tests. |
-| `Retain` | Leave the generated `DataVolume` and root PVC behind when the `ComputeInstance` is deleted. Use this before destructive API ownership changes or when the root disk should survive VM request deletion. |
+| Delete disk with VM | `storage.root`, `deletionPolicy: Delete` | Deletes the generated `DataVolume` and root PVC when the `ComputeInstance` is deleted. | `rootDiskSource=Generated`, `rootDiskManaged=true`, `rootDiskRetainedOnDelete=false` |
+| Keep disk after VM deletion | `storage.root`, `deletionPolicy: Retain` | Leaves the generated `DataVolume` and root PVC behind when the `ComputeInstance` is deleted. | `rootDiskSource=Generated`, `rootDiskManaged=true`, `rootDiskRetainedOnDelete=true` |
+| Use existing disk | `storage.existingRootPVC` | Always retains the referenced PVC because it was not created by this `ComputeInstance`. | `rootDiskSource=ExistingPVC`, `rootDiskManaged=false`, `rootDiskRetainedOnDelete=true` |
 
 For a controlled migration or recovery, `storage.existingRootPVC` can point at
 an existing PVC in the same namespace:
@@ -172,6 +173,9 @@ clearer.
 | `phase` | KubeVirt printable VM status. |
 | `rootPVC` | Root disk PVC name used by the generated VM. |
 | `diskDeletionPolicy` | Effective generated disk policy: `Delete` or `Retain`. Existing root PVCs report `Retain`. |
+| `rootDiskSource` | `Generated` when Crossplane creates the root disk from the image catalog, or `ExistingPVC` when `storage.existingRootPVC` is used. |
+| `rootDiskManaged` | Whether the root disk was created by this `ComputeInstance`. |
+| `rootDiskRetainedOnDelete` | Whether deleting the `ComputeInstance` leaves the root disk behind. |
 | `vmReady` | Generated KubeVirt VM reports `status.ready=true`. |
 | `sshReady` | LAN SSH Service has a LoadBalancer IP. This does not prove guest SSH login. |
 | `restartRequired` | KubeVirt reports that a non-live-updatable VM template field changed and a planned restart is needed. |

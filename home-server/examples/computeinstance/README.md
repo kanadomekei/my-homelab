@@ -21,28 +21,30 @@ kubectl -n vm-workloads get vm,svc,pvc
 
 Supported examples:
 
-| File | Image |
-| --- | --- |
-| `debian-12.example.yaml` | `debian-12` |
-| `ubuntu-24-04.example.yaml` | `ubuntu-24.04` |
-| `fedora-44.example.yaml` | `fedora-44` |
-| `nixos-26-05.example.yaml` | `nixos-26.05` |
+| File | Image | Disk behavior |
+| --- | --- | --- |
+| `debian-12.example.yaml` | `debian-12` | Delete the generated disk with the VM request. |
+| `debian-12-retain.example.yaml` | `debian-12` | Keep the generated disk after the VM request is deleted. |
+| `debian-12-existing-root-pvc.example.yaml` | `debian-12` | Use an existing root PVC and always retain it. |
+| `ubuntu-24-04.example.yaml` | `ubuntu-24.04` | Delete the generated disk with the VM request. |
+| `fedora-44.example.yaml` | `fedora-44` | Delete the generated disk with the VM request. |
+| `nixos-26-05.example.yaml` | `nixos-26.05` | Delete the generated disk with the VM request. |
 
-`storage.deletionPolicy: Delete` removes the generated root `DataVolume` and
-PVC when the `ComputeInstance` is deleted. Use `Retain` only when the generated
-root disk should survive request deletion.
+Disk lifecycle status answers what happens when the `ComputeInstance` is
+deleted:
+
+| Status | Delete disk with VM | Keep generated disk | Use existing disk |
+| --- | --- | --- | --- |
+| `rootDiskSource` | `Generated` | `Generated` | `ExistingPVC` |
+| `rootDiskManaged` | `true` | `true` | `false` |
+| `rootDiskRetainedOnDelete` | `false` | `true` | `true` |
 
 `backup.enabled`, `backup.schedule`, and `backup.retention` are policy inputs
 for Velero CSI snapshot runbooks and future automation. They do not create a
 Velero `Schedule` automatically yet.
 
-For migration or recovery testing with an existing bootable root PVC, review:
-
-```bash
-home-server/examples/computeinstance/debian-12-existing-root-pvc.example.yaml
-```
-
-Delete the claim to delete the generated KubeVirt resources:
+Delete the claim to delete the generated KubeVirt resources. Depending on the
+disk behavior above, the root disk may be deleted or retained:
 
 ```bash
 kubectl -n vm-workloads delete computeinstance debian-12-computeinstance-demo

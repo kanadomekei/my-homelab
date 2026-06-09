@@ -32,7 +32,8 @@ The current API supports:
 - LAN SSH exposure through Cilium L2 LoadBalancer IPAM;
 - backup selection metadata through `spec.backup`;
 - UI-oriented status fields such as `phase`, `rootPVC`, `diskDeletionPolicy`,
-  `vmReady`, `sshReady`, `lanIP`, `sshCommand`, and `restartRequired`.
+  `rootDiskSource`, `rootDiskManaged`, `rootDiskRetainedOnDelete`, `vmReady`,
+  `sshReady`, `lanIP`, `sshCommand`, and `restartRequired`.
 
 The current Composition creates these lower-level resources:
 
@@ -76,9 +77,8 @@ The current policy model is sound and should be kept.
 | Generated root disk with `deletionPolicy: Retain` | Retain the generated `DataVolume` and root PVC when the `ComputeInstance` is deleted. |
 | `existingRootPVC` set | Always retain the referenced PVC. |
 
-The next API pass should make this easier to reason about from UI and status.
-
-Recommended status additions:
+The API exposes derived status fields so UI and operators can reason about this
+without re-implementing the lifecycle rules:
 
 | Status field | Meaning |
 | --- | --- |
@@ -86,8 +86,8 @@ Recommended status additions:
 | `rootDiskManaged` | Whether Crossplane created the root disk resource. |
 | `rootDiskRetainedOnDelete` | Whether deleting the `ComputeInstance` will leave the root disk behind. |
 
-These fields should be derived from existing spec. They should not introduce a
-second source of truth.
+These fields are derived from existing spec. They do not introduce a second
+source of truth.
 
 UI wording should avoid Kubernetes internals where possible:
 
@@ -306,9 +306,9 @@ The future portal should create high-level platform resources such as
 Recommended order:
 
 1. Document next-phase design in this file.
-2. Add derived disk lifecycle status fields to `ComputeInstance`.
-3. Update docs and examples with UI-friendly disk lifecycle wording.
-4. Add focused tests for disk lifecycle rendering:
+2. Add derived disk lifecycle status fields to `ComputeInstance`. Done.
+3. Update docs and examples with UI-friendly disk lifecycle wording. Done.
+4. Add focused tests for disk lifecycle rendering. Done:
    - generated disk + `Delete`;
    - generated disk + `Retain`;
    - `existingRootPVC`.

@@ -118,9 +118,10 @@ same namespace as the `ComputeInstance`.
 
 For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
 catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle
-explicit. `Delete` removes the generated `DataVolume` and PVC when the
-`ComputeInstance` is deleted. `Retain` leaves them behind for recovery or
-ownership handoff work.
+explicit:
+
+- `Delete`: delete the generated root disk with the VM request;
+- `Retain`: keep the generated root disk after the VM request is deleted.
 
 For migrations or recovery, `storage.existingRootPVC` can attach an existing
 same-namespace bootable PVC instead:
@@ -139,10 +140,12 @@ with `persistentVolumeClaim.claimName`. That existing PVC is external to the
 deleted.
 
 The status fields intended for a future UI/API are `phase`, `rootPVC`,
-`diskDeletionPolicy`, `vmReady`, `sshReady`, `restartRequired`,
+`diskDeletionPolicy`, `rootDiskSource`, `rootDiskManaged`,
+`rootDiskRetainedOnDelete`, `vmReady`, `sshReady`, `restartRequired`,
 `backupEnabled`, `backupSchedule`, `backupRetention`, `lanIP`, and
-`sshCommand`. `sshReady` means the LAN Service has a LoadBalancer IP; it does
-not replace an actual SSH login test.
+`sshCommand`. `rootDiskRetainedOnDelete` is the operator-facing answer to
+"will this disk remain if I delete the VM request?". `sshReady` means the LAN
+Service has a LoadBalancer IP; it does not replace an actual SSH login test.
 
 Day-2 lifecycle operations use `spec.power` as the source of truth. The helper
 `../../scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,

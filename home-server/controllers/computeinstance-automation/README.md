@@ -9,6 +9,9 @@ Current scope:
 - model the `ComputeInstanceBackupSchedule` reconciliation contract in Go;
 - generate the same controller-owned CronJob shape as the shell schedule
   controller;
+- model the `ComputeInstanceRestore` reconciliation contract in Go;
+- generate the same restore runner Job shape as the shell restore controller,
+  including stopped-restore safety validation;
 - keep the shell controllers deployed until the Go controller has parity and a
   container image/publish path.
 

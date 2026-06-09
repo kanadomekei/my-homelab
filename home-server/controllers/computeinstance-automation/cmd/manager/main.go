@@ -12,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
+	"github.com/kanadome/my-cozystack/home-server/controllers/computeinstance-automation/internal/restore"
 	"github.com/kanadome/my-cozystack/home-server/controllers/computeinstance-automation/internal/schedule"
 )
 
@@ -41,12 +42,18 @@ func main() {
 	})
 	must(err)
 
-	reconciler := &schedule.Reconciler{
+	scheduleReconciler := &schedule.Reconciler{
 		Client:              mgr.GetClient(),
 		Scheme:              mgr.GetScheme(),
 		ControllerNamespace: controllerNamespace,
 	}
-	must(reconciler.SetupWithManager(mgr))
+	must(scheduleReconciler.SetupWithManager(mgr))
+	restoreReconciler := &restore.Reconciler{
+		Client:              mgr.GetClient(),
+		Scheme:              mgr.GetScheme(),
+		ControllerNamespace: controllerNamespace,
+	}
+	must(restoreReconciler.SetupWithManager(mgr))
 	must(mgr.AddHealthzCheck("healthz", healthz.Ping))
 	must(mgr.AddReadyzCheck("readyz", healthz.Ping))
 

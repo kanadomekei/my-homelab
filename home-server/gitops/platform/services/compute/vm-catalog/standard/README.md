@@ -21,7 +21,7 @@ configuration with the `nixos-26.05` nixpkgs branch and upload it to the
 catalog `DataVolume`:
 
 ```bash
-home-server/scripts/nixos-computeinstance-image-upload.sh
+home-server/scripts/build/nixos-computeinstance-image-upload.sh
 ```
 
 The `DataVolume` explicitly sets:

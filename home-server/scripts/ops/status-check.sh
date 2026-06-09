@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODE="${1:-daily}"
 
 export KUBECONFIG="${KUBECONFIG:-${ROOT_DIR}/.local/plain-talos-rebuild/kube/kubeconfig}"
@@ -751,7 +751,7 @@ if [[ "$failed" == false ]]; then
 		check_public_endpoints
 		check_r2_lifecycle
 		section "Cloudflare inventory"
-		if run_capture python "${ROOT_DIR}/home-server/scripts/cloudflare-inventory.py"; then
+		if run_capture python "${ROOT_DIR}/home-server/scripts/ops/cloudflare-inventory.py"; then
 			pass "Cloudflare inventory matches expected ingress"
 		else
 			fail "Cloudflare inventory check failed"

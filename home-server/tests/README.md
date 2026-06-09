@@ -18,5 +18,6 @@ Test scopes:
   resource boundaries;
 - `fixtures/`: future valid and invalid examples for policy tests.
 
-Live smoke tests and restore drills remain in `home-server/scripts/` because
-they are operator workflows, not repository-only tests.
+Live smoke tests remain in `home-server/scripts/smoke/`, and operational
+restore drills remain in `home-server/scripts/ops/`, because they act on a live
+cluster rather than repository fixtures.

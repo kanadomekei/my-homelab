@@ -58,7 +58,7 @@ public HTTP images repeatedly. Debian, Ubuntu, and Fedora are imported from
 public cloud image URLs. NixOS is generated with the `nixos-26.05` nixpkgs
 branch from
 `../nix/vm-images/nixos-26-05-computeinstance.nix` and uploaded to CDI with
-`../scripts/nixos-computeinstance-image-upload.sh`.
+`../scripts/build/nixos-computeinstance-image-upload.sh`.
 
 The current GitOps-managed standard VM workload is tracked as a
 `ComputeInstance` in:
@@ -145,7 +145,7 @@ The status fields intended for a future UI/API are `phase`, `rootPVC`,
 not replace an actual SSH login test.
 
 Day-2 lifecycle operations use `spec.power` as the source of truth. The helper
-`../scripts/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
+`../scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
 and stopped resize operations so operators do not need to hand-roll
 `kubectl patch` sequences. CPU/memory size changes are applied through
 `spec.size` and should be followed by a planned restart when KubeVirt reports

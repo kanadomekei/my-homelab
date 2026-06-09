@@ -45,7 +45,7 @@ The individual commands are:
 git diff --check
 kubectl kustomize home-server/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
 nix develop -c python home-server/scripts/ci/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
-nix develop -c python -m py_compile home-server/scripts/ci/*.py
+nix develop -c bash -lc "find home-server/scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
 nix develop -c python home-server/scripts/ci/restore-drill-status.py --offline
 nix develop -c python home-server/scripts/ci/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml

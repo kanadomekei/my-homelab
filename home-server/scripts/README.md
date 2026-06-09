@@ -20,4 +20,15 @@ backups, lifecycle actions, and recovery drills.
 
 `build/` scripts produce or upload artifacts such as VM images.
 
-`lib/` is reserved for reusable functions.
+`lib/` is reserved for reusable functions. It is created only when a shared
+helper is introduced.
+
+Current examples:
+
+- `ci/gitops-preflight.sh`: GitHub Actions and local GitOps validation.
+- `ops/status-check.sh`: daily, weekly, and quarterly operator checks.
+- `ops/computeinstance-*.sh`: ComputeInstance lifecycle, backup, and restore
+  operations.
+- `smoke/*-smoke-test.sh` and `smoke/*-canary.sh`: disposable validation
+  workflows.
+- `build/nixos-computeinstance-image-upload.sh`: VM image artifact upload.

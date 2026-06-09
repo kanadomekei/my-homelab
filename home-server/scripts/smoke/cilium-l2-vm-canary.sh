@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 ACTION="${1:-check}"
 
 NAMESPACE="${CILIUM_L2_CANARY_NAMESPACE:-vm-workloads}"
@@ -122,7 +122,7 @@ require_talos_kube_proxy_disabled() {
 	require_command talosctl
 	require_command yq
 
-	mode_output="$(home-server/scripts/talos-kube-proxy-mode.sh)"
+	mode_output="$(home-server/scripts/ops/talos-kube-proxy-mode.sh)"
 	bad_nodes="$(awk 'NR > 1 && $2 != "true" {print $1"="$2}' <<<"$mode_output")"
 	if [[ -n "$bad_nodes" ]]; then
 		printf '%s\n' "$mode_output" >&2

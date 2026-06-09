@@ -65,8 +65,8 @@ DHCP setting. The first GitOps-managed VM request is
 `vm-lan` pool.
 
 ```bash
-home-server/scripts/cilium-l2-vm-canary.sh check
-home-server/scripts/talos-kube-proxy-mode.sh
+home-server/scripts/smoke/cilium-l2-vm-canary.sh check
+home-server/scripts/ops/talos-kube-proxy-mode.sh
 
 VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
 ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
@@ -91,7 +91,7 @@ Use `wrangler` from the Nix dev shell for Cloudflare API checks:
 ```bash
 nix develop -c wrangler whoami
 nix develop -c wrangler tunnel list
-nix develop -c python home-server/scripts/cloudflare-inventory.py
+nix develop -c python home-server/scripts/ops/cloudflare-inventory.py
 ```
 
 Confirm the remote configuration before changing fallback rules, especially

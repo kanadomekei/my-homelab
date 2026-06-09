@@ -494,7 +494,7 @@ PVC can be snapshotted and restored.
 Run the automated drill:
 
 ```bash
-nix develop -c home-server/scripts/kubevirt-vm-restore-drill.sh
+nix develop -c home-server/scripts/ops/kubevirt-vm-restore-drill.sh
 ```
 
 The script creates a temporary namespace, writes a marker into a `ceph-block`

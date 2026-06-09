@@ -216,6 +216,17 @@ Latest ComputeInstance-specific drill:
 | Restored PVC check | `debian-12-lan-root` was `Bound` in `vm-workloads-restore-restore-online-smoke-20260609192045` |
 | Cleanup | Temporary API requests, runner Jobs, and restore namespace were deleted after evidence capture. Delete restored `ComputeInstance` resources before deleting restore namespaces to avoid Crossplane Object finalizer cleanup. |
 
+Latest ComputeInstance backup API smoke checks:
+
+| Item | Value |
+| --- | --- |
+| Auto stop/start request | `autostop-smoke-20260609193538` |
+| Auto stop/start result | `Completed`; `StoppedSnapshot` with `powerPolicy: AutoStopStart` produced `1` CSI snapshot and returned `debian-12-lan` to `Running` / `Ready=True`. |
+| Auto stop/start Velero Backup | `computeinstancebackup-vm-workloads-autostop-smoke-2026060919353` |
+| Schedule request | `schedule-smoke-20260609193812` |
+| Schedule result | `Ready`; created suspended CronJob `cibs-vm-workloads-schedule-smoke-20260609193812` with `10 19 * * 0` in `Asia/Tokyo`. |
+| Cleanup | Temporary backup and schedule API requests, generated CronJob, and runner Job were deleted after evidence capture. |
+
 ## Rebuild Recovery Order
 
 For a destructive rebuild, restore in this order:

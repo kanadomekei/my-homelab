@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - composition.yaml
   - providerconfig.yaml
+  - xrd-backup.yaml
   - xrd.yaml

@@ -9,6 +9,7 @@ GITOPS = ROOT / "home-server/gitops"
 
 WORKLOAD_REQUESTS = {
     ("platform.kanadome.com/v1alpha1", "ComputeInstance"),
+    ("platform.kanadome.com/v1alpha1", "ComputeInstanceBackup"),
     ("postgresql.cnpg.io/v1", "Cluster"),
 }
 

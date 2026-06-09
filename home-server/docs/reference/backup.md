@@ -1,6 +1,6 @@
 # Backup
 
-This page records the backup design. Use `runbooks/velero-restore-drill.md`
+This page records the backup design. Use `../runbooks/velero-restore-drill.md`
 for restore commands, drills, and evidence updates.
 
 ## Platform
@@ -69,7 +69,7 @@ safety net:
 
 Restore capability must be proven regularly, not assumed from successful backup
 creation. The evidence ledger is
-`runbooks/restore-drill-evidence.json`.
+`../runbooks/restore-drill-evidence.json`.
 
 Drill cadence:
 
@@ -82,7 +82,7 @@ Drill cadence:
 | KubeVirt VM PVC snapshot drill | Quarterly for `ComputeInstance/vm-workloads/debian-12-lan` |
 | Destructive rebuild tabletop | Twice a year |
 
-Run and record drills with `runbooks/velero-restore-drill.md`.
+Run and record drills with `../runbooks/velero-restore-drill.md`.
 
 ## VM Disks
 
@@ -106,7 +106,7 @@ Use `home-server/scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
 disposable stopped-VM restore drill before touching production VM disks.
 
 For VM-specific guidance, see `virtualization.md` and
-`runbooks/velero-restore-drill.md`.
+`../runbooks/velero-restore-drill.md`.
 
 ## ComputeInstance Backup Automation
 
@@ -121,7 +121,7 @@ state.
 The GitOps package is:
 
 ```text
-../gitops/platform/services/compute/backup-automation
+../../gitops/platform/services/compute/backup-automation
 ```
 
 The backup policy fields are interpreted as follows:
@@ -194,5 +194,5 @@ For a destructive rebuild, restore in this order:
 6. Restore application namespaces from Velero.
 7. Reconcile Flux and compare restored state with Git desired state.
 
-Use `runbooks/plain-k8s-destructive-rebuild.md` for the full destructive
+Use `../runbooks/plain-k8s-destructive-rebuild.md` for the full destructive
 rebuild procedure.

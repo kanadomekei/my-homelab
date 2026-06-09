@@ -9,5 +9,5 @@ change here can affect many workloads.
 Do not place concrete VM, database, app, or tenant requests here. Those belong
 under `gitops/workloads`.
 
-See `../../docs/gitops-architecture.md` for the full layer model and placement
+See `../../docs/architecture/gitops-architecture.md` for the full layer model and placement
 rules.

@@ -1,7 +1,7 @@
 # Virtualization
 
 This page records the virtualization design and current state. Use
-`runbooks/virtualization.md` for health checks, smoke tests, VM snapshot
+`../runbooks/virtualization.md` for health checks, smoke tests, VM snapshot
 operations, and vendored manifest updates.
 
 ## Components
@@ -41,7 +41,7 @@ immediately.
 The standard VM image catalog is managed in:
 
 ```text
-../gitops/platform/services/compute/vm-catalog/standard
+../../gitops/platform/services/compute/vm-catalog/standard
 ```
 
 The catalog images are exposed as CDI `DataSource` objects in `vm-images`:
@@ -57,14 +57,14 @@ New VMs should clone from those `DataSource` objects instead of importing
 public HTTP images repeatedly. Debian, Ubuntu, and Fedora are imported from
 public cloud image URLs. NixOS is generated with the `nixos-26.05` nixpkgs
 branch from
-`../scripts/build/nixos-26-05-computeinstance.nix` and uploaded to CDI with
-`../scripts/build/nixos-computeinstance-image-upload.sh`.
+`../../scripts/build/nixos-26-05-computeinstance.nix` and uploaded to CDI with
+`../../scripts/build/nixos-computeinstance-image-upload.sh`.
 
 The current GitOps-managed standard VM workload is tracked as a
 `ComputeInstance` in:
 
 ```text
-../gitops/workloads/vm
+../../gitops/workloads/vm
 ```
 
 Git stores the user-facing VM request and the input public SSH key Secret. Crossplane
@@ -72,20 +72,20 @@ generates the concrete KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 `Service`. Generated resources should not be committed back to Git.
 
 The production VM LAN pool is `192.168.11.240-192.168.11.249` and is tracked
-in `../gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
+in `../../gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
 exclude that range. `debian-12-lan` currently uses auto assignment from that
 pool.
 
 The disposable standard VM examples remain in:
 
 ```text
-../examples/standard-vm
+../../examples/standard-vm
 ```
 
 The Crossplane ComputeInstance API is tracked in:
 
 ```text
-../gitops/platform/services/compute/computeinstance
+../../gitops/platform/services/compute/computeinstance
 ```
 
 It exposes the first self-service VM abstraction:
@@ -145,7 +145,7 @@ The status fields intended for a future UI/API are `phase`, `rootPVC`,
 not replace an actual SSH login test.
 
 Day-2 lifecycle operations use `spec.power` as the source of truth. The helper
-`../scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
+`../../scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
 and stopped resize operations so operators do not need to hand-roll
 `kubectl patch` sequences. CPU/memory size changes are applied through
 `spec.size` and should be followed by a planned restart when KubeVirt reports
@@ -174,7 +174,7 @@ config through cloud-init, but each image must pass the ComputeInstance smoke
 test before being treated as production-ready. Existing migrated disks may have
 a cached NoCloud instance id and may not reapply cloud-init network data;
 repair those offline with `virtctl guestfs` as documented in
-`runbooks/virtualization.md`.
+`../runbooks/virtualization.md`.
 
 Current standard image validation:
 
@@ -211,7 +211,7 @@ system extension on every node. This is not a Kubernetes-only change.
 The schematic is tracked at:
 
 ```text
-../bootstrap/plain-talos/kata-containers-schematic.yaml
+../../bootstrap/plain-talos/kata-containers-schematic.yaml
 ```
 
 The Image Factory schematic ID is:
@@ -244,4 +244,4 @@ Tracked manifest areas:
 - `gitops/infrastructure/virtualization/kubevirt-manager`
 - `gitops/platform/services/compute/vm-catalog/standard`
 
-Use `runbooks/virtualization.md` when updating these manifests.
+Use `../runbooks/virtualization.md` when updating these manifests.

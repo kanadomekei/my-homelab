@@ -12,5 +12,5 @@ Do not commit controller outputs, execution results, or temporary test
 resources such as Velero `Backup`/`Restore`, CronJob `Job`/`Pod`, or helper
 Pods.
 
-See `../../docs/gitops-architecture.md` for the full layer model and placement
+See `../../docs/architecture/gitops-architecture.md` for the full layer model and placement
 rules.

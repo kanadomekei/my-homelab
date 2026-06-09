@@ -13,7 +13,8 @@ Read these first when you need orientation:
 2. `architecture.md`: hardware, networking, storage, GitOps, and platform
    layout.
 3. `operations.md`: daily command map and health-check entry points.
-4. `runbooks/README.md`: task-oriented procedures.
+4. `reference/README.md`: component and capability reference docs.
+5. `runbooks/README.md`: task-oriented procedures.
 
 ## Reference Docs
 
@@ -21,16 +22,11 @@ Read these first when you need orientation:
 | --- | --- | --- |
 | Current inventory | `current-state.md` | What is installed now, checked versions, nodes, and service URLs. |
 | Architecture | `architecture.md` | Stable platform shape and component relationships. |
-| GitOps layout | `architecture/gitops-layout.md` | Three-layer GitOps layout and YAML ownership boundaries. |
+| Architecture details | `architecture/` | GitOps layout, layer ownership, and generated-resource boundaries. |
+| Design notes | `design/` | Active designs before they become durable decisions or implementation docs. |
 | Decisions | `decisions/` | Durable decisions that explain why the GitOps layout works this way. |
 | Operations | `operations.md` | Common health commands and expected results. |
-| Public access | `public-access.md` | Cloudflare Tunnel endpoints and Cloudflare/Git ownership boundary. |
-| Backup | `backup.md` | Velero, R2, backup schedules, and restore design notes. |
-| Observability | `observability.md` | Monitoring stack, alerts, Grafana, and notification gap. |
-| Platform API | `platform.md` | Crossplane control plane and future self-service API direction. |
-| Recovery | `recovery.md` | Recovery entry points, PXE notes, and generated local file locations. |
-| Security | `security.md` | Vault, External Secrets, sensitive files, and secret-handling rules. |
-| Virtualization | `virtualization.md` | KubeVirt, CDI, KubeVirt Manager, VM backup notes, and Kata runtime. |
+| Reference | `reference/` | Component and capability references for backup, observability, platform APIs, public access, recovery, security, and virtualization. |
 
 ## Runbook Groups
 
@@ -51,6 +47,9 @@ Read these first when you need orientation:
 
 - `docs/*.md` explains the cluster and records current state.
 - `docs/architecture/*.md` records stable architecture guidance.
+- `docs/reference/*.md` records component and capability reference material.
+- `docs/design/*.md` records active design work and staged implementation
+  plans.
 - `docs/decisions/*.md` records durable design decisions.
 - `docs/runbooks/*.md` gives step-by-step procedures.
 - `../bootstrap/` contains install and recovery inputs.

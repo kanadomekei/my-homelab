@@ -1,7 +1,7 @@
 # Security
 
 This page records security boundaries and operating decisions. Use
-`runbooks/vault-manual-unseal.md` for Vault commands.
+`../runbooks/vault-manual-unseal.md` for Vault commands.
 
 ## Rules
 
@@ -24,7 +24,7 @@ Vault is deployed by Flux into the `vault` namespace.
 | PVC storage class | `ceph-block` |
 | Unseal model | Shamir manual unseal |
 | UI exposure | ClusterIP-only by default |
-| Routine procedure | `runbooks/vault-manual-unseal.md` |
+| Routine procedure | `../runbooks/vault-manual-unseal.md` |
 
 Manual unseal is an intentional operating decision. Do not add a Vault `seal`
 stanza for cloud KMS or Transit auto-unseal unless that decision changes.

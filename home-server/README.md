@@ -9,8 +9,9 @@ plain Talos/Kubernetes cluster.
 2. Current cluster summary: `docs/current-state.md`
 3. Architecture details: `docs/architecture.md`
 4. Daily operations: `docs/operations.md`
-5. Runbook index: `docs/runbooks/README.md`
-6. Development shell: `docs/runbooks/dev-shell.md`
+5. Component references: `docs/reference/README.md`
+6. Runbook index: `docs/runbooks/README.md`
+7. Development shell: `docs/runbooks/dev-shell.md`
 
 ## Current Scope
 
@@ -28,7 +29,7 @@ This documentation covers the current plain Talos/Kubernetes homelab:
 ## Layout
 
 - `bootstrap/`: Initial install, reinstall, and recovery inputs.
-- `docs/`: Reference documentation, current state, architecture, operations, recovery, security, public access, and virtualization notes.
+- `docs/`: Documentation entry points, architecture notes, reference docs, designs, decisions, and runbooks.
 - `gitops/infrastructure/`: Cluster-wide substrate such as networking, storage, security, backup, observability, serverless, and virtualization operators.
 - `gitops/platform/`: Self-service APIs, catalogs, platform UIs, Crossplane packages, and platform operators.
 - `gitops/workloads/`: ComputeInstances, database clusters, apps, and virtual cluster instances.

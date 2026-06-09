@@ -206,11 +206,15 @@ Latest ComputeInstance-specific drill:
 
 | Item | Value |
 | --- | --- |
-| Backup | `manual-computeinstance-debian-12-lan-preenable-20260609021349` |
-| Restore | `manual-computeinstance-debian-12-lan-preenable-20260609021349-restore` |
+| Backup API request | `restore-online-smoke-20260609192045-backup` |
+| Velero Backup | `computeinstancebackup-vm-workloads-restore-online-smoke-2026060` |
+| Restore API request | `restore-online-smoke-20260609192045` |
+| Velero Restore | `computeinstancerestore-vm-workloads-restore-online-smoke-202606` |
 | Velero CSI snapshots | `1/1` completed |
-| Restore result | `Completed`; restored VM object was stopped |
-| Restored PVC check | `debian-12-lan-root` bound for a read-only check Pod in `vm-workloads-restore` |
+| Backup mode | `OnlineSnapshot`; source `debian-12-lan` stayed `Running` and `Ready=True` |
+| Restore result | `Completed`; restored KubeVirt VM object was `Stopped` |
+| Restored PVC check | `debian-12-lan-root` was `Bound` in `vm-workloads-restore-restore-online-smoke-20260609192045` |
+| Cleanup | Temporary API requests, runner Jobs, and restore namespace were deleted after evidence capture. Delete restored `ComputeInstance` resources before deleting restore namespaces to avoid Crossplane Object finalizer cleanup. |
 
 ## Rebuild Recovery Order
 

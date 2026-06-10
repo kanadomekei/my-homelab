@@ -100,22 +100,33 @@ env:
 For pull requests, generate the branch request with:
 
 ```sh
-nix develop -c home-server/scripts/ops/databasebranch-preview-yaml.sh \
-  --namespace database-branch-smoke \
-  --source app-main \
+nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
   --pr 123 \
-  --database app \
-  --owner app \
   --ttl 72h
 ```
 
-Commit that YAML to the workload path or to a GitOps PR. Do not write directly
-to the Kubernetes API from GitHub Actions for the production path.
+The helper writes `preview/app-main-pr-123.yaml` and updates
+`preview/kustomization.yaml`. Commit that change manually, or use the
+`DatabaseBranch Preview GitOps PR` GitHub Actions workflow to open the GitOps
+PR automatically. That workflow calls the helper, validates the rendered
+preview kustomization, commits the YAML change to an automation branch, and
+opens a pull request.
+
+The workflow is intentionally Git-only. It does not write directly to the
+Kubernetes API.
 
 After the preview is no longer needed, remove the `DatabaseBranch` manifest
-from `preview/` and reconcile `database-branch-smoke-preview`. Flux prune then
-deletes the `DatabaseBranch` object itself. TTL cleanup remains a fallback that
-removes generated branch resources if PR-close cleanup is missed.
+from `preview/` and reconcile `database-branch-smoke-preview`. The helper can
+prepare that cleanup change:
+
+```sh
+nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh delete \
+  --pr 123
+```
+
+Flux prune then deletes the `DatabaseBranch` object itself. TTL cleanup remains
+a fallback that removes generated branch resources if PR-close cleanup is
+missed.
 
 ## Migration Rule
 
@@ -133,7 +144,8 @@ For preview environments, the first MVP rule is:
 1. lint migrations in CI with Atlas;
 2. create a schema-only branch from the current source DB;
 3. run preview app checks against the branch Secret;
-4. apply reviewed migrations to the durable source DB through the chosen future
+4. merge the generated GitOps PR so Flux creates or removes the branch;
+5. apply reviewed migrations to the durable source DB through the chosen future
    migration workflow.
 
 ## Cleanup

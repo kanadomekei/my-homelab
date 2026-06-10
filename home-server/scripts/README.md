@@ -31,6 +31,9 @@ Current examples:
   operations.
 - `ops/databasebranch-preview-yaml.sh`: generate a PR preview
   `DatabaseBranch` manifest.
+- `ops/databasebranch-preview-gitops.sh`: create or delete a preview
+  `DatabaseBranch` manifest under the GitOps preview path and update its
+  `kustomization.yaml`.
 - `smoke/*-smoke-test.sh` and `smoke/*-canary.sh`: disposable validation
   workflows.
 - `build/nixos-computeinstance-image-upload.sh`: VM image artifact upload.

@@ -9,7 +9,6 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -34,7 +33,6 @@ const (
 	DefaultStorageSize  = "1Gi"
 	DefaultStorageClass = "ceph-block"
 	DefaultSize         = "small"
-	DefaultImage        = "ghcr.io/cloudnative-pg/postgresql:17"
 
 	BranchNameLabel    = "platform.kanadome.com/databasebranch"
 	SourceNameLabel    = "platform.kanadome.com/source-databaseinstance"
@@ -54,11 +52,6 @@ var (
 		Group:   Group,
 		Version: Version,
 		Kind:    DatabaseInstance,
-	}
-	CloudNativePGClusterGVK = schema.GroupVersionKind{
-		Group:   "postgresql.cnpg.io",
-		Version: "v1",
-		Kind:    "Cluster",
 	}
 )
 
@@ -105,7 +98,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 
 	spec, err := SpecFromUnstructured(branch)
 	if err != nil {
-		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(spec, "Failed", "InvalidSpec", err.Error()))
+		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(defaultRuntimeAdapter(), spec, "Failed", "InvalidSpec", err.Error()))
 	}
 	if !branch.GetCreationTimestamp().Time.IsZero() {
 		spec.CreatedAt = branch.GetCreationTimestamp().Time.UTC()
@@ -113,7 +106,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	}
 
 	if !branch.GetDeletionTimestamp().IsZero() {
-		if err := r.cleanup(ctx, spec); err != nil {
+		if err := r.cleanup(ctx, spec, defaultRuntimeAdapter()); err != nil {
 			return ctrl.Result{}, err
 		}
 		if controllerutil.ContainsFinalizer(branch, Finalizer) {
@@ -141,10 +134,10 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	now := r.now()
 	expiresAt := spec.ExpiresAt
 	if !expiresAt.IsZero() && !now.Before(expiresAt) {
-		if err := r.cleanup(ctx, spec); err != nil {
+		if err := r.cleanup(ctx, spec, defaultRuntimeAdapter()); err != nil {
 			return ctrl.Result{}, err
 		}
-		if err := r.setStatus(ctx, branch, statusFor(spec, "Expired", "TTLExpired", "DatabaseBranch TTL has expired")); err != nil {
+		if err := r.setStatus(ctx, branch, statusFor(defaultRuntimeAdapter(), spec, "Expired", "TTLExpired", "DatabaseBranch TTL has expired")); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, r.removeFinalizer(ctx, req.NamespacedName)
@@ -153,11 +146,15 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	source := &unstructured.Unstructured{}
 	source.SetGroupVersionKind(DatabaseInstanceGVK)
 	if err := r.Get(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: spec.SourceName}, source); err != nil {
-		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(spec, "Failed", "SourceNotFound", fmt.Sprintf("DatabaseInstance/%s was not found", spec.SourceName)))
+		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(defaultRuntimeAdapter(), spec, "Failed", "SourceNotFound", fmt.Sprintf("DatabaseInstance/%s was not found", spec.SourceName)))
+	}
+	adapter, err := RuntimeAdapterForSource(source)
+	if err != nil {
+		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(defaultRuntimeAdapter(), spec, "Failed", "UnsupportedRuntime", err.Error()))
 	}
 	sourceStatus := SourceStatusFromUnstructured(source)
 	if !sourceStatus.Ready {
-		return ctrl.Result{RequeueAfter: 20 * time.Second}, r.setStatus(ctx, branch, statusFor(spec, "Pending", "SourceNotReady", fmt.Sprintf("DatabaseInstance/%s is not ready", spec.SourceName)))
+		return ctrl.Result{RequeueAfter: 20 * time.Second}, r.setStatus(ctx, branch, statusFor(adapter, spec, "Pending", "SourceNotReady", fmt.Sprintf("DatabaseInstance/%s is not ready", spec.SourceName)))
 	}
 	if spec.DatabaseName == "" {
 		spec.DatabaseName = sourceStatus.DatabaseName
@@ -166,27 +163,26 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		spec.Owner = sourceStatus.Owner
 	}
 	if sourceStatus.ConnectionSecretName == "" {
-		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(spec, "Failed", "SourceSecretMissing", "source DatabaseInstance status does not expose a connection Secret"))
+		return ctrl.Result{}, r.setStatus(ctx, branch, statusFor(adapter, spec, "Failed", "SourceSecretMissing", "source DatabaseInstance status does not expose a connection Secret"))
 	}
 
-	cluster := BuildCluster(spec, branch)
-	if err := r.reconcileCluster(ctx, cluster); err != nil {
+	if err := adapter.ReconcileRuntime(ctx, r.Client, spec, branch); err != nil {
 		return ctrl.Result{}, err
 	}
-	if ready, err := r.clusterReady(ctx, spec); err != nil {
+	if ready, err := adapter.RuntimeReady(ctx, r.Client, spec); err != nil {
 		return ctrl.Result{}, err
 	} else if !ready {
-		return ctrl.Result{RequeueAfter: 20 * time.Second}, r.setStatus(ctx, branch, statusFor(spec, "Provisioning", "ClusterProvisioning", "branch CloudNativePG cluster is not ready yet"))
+		return ctrl.Result{RequeueAfter: 20 * time.Second}, r.setStatus(ctx, branch, statusFor(adapter, spec, "Provisioning", "ClusterProvisioning", adapter.ProvisioningMessage(spec)))
 	}
 
-	if err := r.ensureSecretExists(ctx, spec.Namespace, ConnectionSecretName(spec)); err != nil {
+	if err := r.ensureSecretExists(ctx, spec.Namespace, adapter.ConnectionSecretName(spec)); err != nil {
 		if apierrors.IsNotFound(err) {
-			return ctrl.Result{RequeueAfter: 10 * time.Second}, r.setStatus(ctx, branch, statusFor(spec, "Provisioning", "TargetSecretMissing", "branch connection Secret is not ready yet"))
+			return ctrl.Result{RequeueAfter: 10 * time.Second}, r.setStatus(ctx, branch, statusFor(adapter, spec, "Provisioning", "TargetSecretMissing", "branch connection Secret is not ready yet"))
 		}
 		return ctrl.Result{}, err
 	}
 
-	job := BuildSchemaCopyJob(spec, sourceStatus.ConnectionSecretName, branch)
+	job := adapter.BuildSchemaCopyJob(spec, sourceStatus.ConnectionSecretName, branch)
 	if err := r.reconcileJob(ctx, job); err != nil {
 		return ctrl.Result{}, err
 	}
@@ -195,14 +191,14 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		return ctrl.Result{}, err
 	}
 	if phase != "Ready" {
-		return ctrl.Result{RequeueAfter: 10 * time.Second}, r.setStatus(ctx, branch, statusFor(spec, phase, reason, message))
+		return ctrl.Result{RequeueAfter: 10 * time.Second}, r.setStatus(ctx, branch, statusFor(adapter, spec, phase, reason, message))
 	}
 
 	requeueAfter := time.Until(expiresAt)
 	if requeueAfter < time.Second {
 		requeueAfter = time.Second
 	}
-	return ctrl.Result{RequeueAfter: requeueAfter}, r.setStatus(ctx, branch, statusFor(spec, "Ready", "SchemaCopied", "branch database is ready"))
+	return ctrl.Result{RequeueAfter: requeueAfter}, r.setStatus(ctx, branch, statusFor(adapter, spec, "Ready", "SchemaCopied", "branch database is ready"))
 }
 
 func SpecFromUnstructured(obj *unstructured.Unstructured) (BranchSpec, error) {
@@ -269,163 +265,8 @@ func SourceStatusFromUnstructured(obj *unstructured.Unstructured) SourceStatus {
 	}
 }
 
-func BuildCluster(spec BranchSpec, branch *unstructured.Unstructured) *unstructured.Unstructured {
-	cluster := &unstructured.Unstructured{}
-	cluster.SetGroupVersionKind(CloudNativePGClusterGVK)
-	cluster.SetName(ClusterName(spec))
-	cluster.SetNamespace(spec.Namespace)
-	cluster.SetLabels(childLabels(spec))
-	cluster.SetOwnerReferences(ownerRefs(branch))
-	podMonitor := false
-	if spec.PodMonitorSet {
-		podMonitor = spec.PodMonitor
-	}
-	cluster.Object["spec"] = map[string]any{
-		"instances": 1,
-		"imageName": DefaultImage,
-		"storage": map[string]any{
-			"storageClass": spec.StorageClass,
-			"size":         spec.StorageSize,
-		},
-		"monitoring": map[string]any{
-			"enablePodMonitor": podMonitor,
-		},
-		"bootstrap": map[string]any{
-			"initdb": map[string]any{
-				"database": spec.DatabaseName,
-				"owner":    spec.Owner,
-			},
-		},
-	}
-	return cluster
-}
-
-func BuildSchemaCopyJob(spec BranchSpec, sourceSecretName string, branch *unstructured.Unstructured) *batchv1.Job {
-	name := SchemaCopyJobName(spec)
-	labels := childLabels(spec)
-	labels[SchemaCopyJobLabel] = name
-	nonRoot := true
-	user := int64(26)
-	fsGroup := int64(26)
-	allowPrivilegeEscalation := false
-	readOnlyRootFilesystem := true
-	backoffLimit := int32(0)
-	ttlSeconds := int32(3600)
-
-	return &batchv1.Job{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:            name,
-			Namespace:       spec.Namespace,
-			Labels:          labels,
-			OwnerReferences: ownerRefs(branch),
-		},
-		Spec: batchv1.JobSpec{
-			BackoffLimit:            &backoffLimit,
-			TTLSecondsAfterFinished: &ttlSeconds,
-			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels},
-				Spec: corev1.PodSpec{
-					RestartPolicy:                corev1.RestartPolicyNever,
-					AutomountServiceAccountToken: ptr(false),
-					SecurityContext: &corev1.PodSecurityContext{
-						RunAsNonRoot: &nonRoot,
-						RunAsUser:    &user,
-						RunAsGroup:   &user,
-						FSGroup:      &fsGroup,
-						SeccompProfile: &corev1.SeccompProfile{
-							Type: corev1.SeccompProfileTypeRuntimeDefault,
-						},
-					},
-					Containers: []corev1.Container{
-						{
-							Name:            "schema-copy",
-							Image:           DefaultImage,
-							ImagePullPolicy: corev1.PullIfNotPresent,
-							Command: []string{
-								"/bin/sh",
-								"-ec",
-								`pg_dump --schema-only --no-owner --no-privileges "$SOURCE_DATABASE_URL" | psql "$TARGET_DATABASE_URL"`,
-							},
-							Env: []corev1.EnvVar{
-								{
-									Name: "SOURCE_DATABASE_URL",
-									ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
-										LocalObjectReference: corev1.LocalObjectReference{Name: sourceSecretName},
-										Key:                  "uri",
-									}},
-								},
-								{
-									Name: "TARGET_DATABASE_URL",
-									ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{
-										LocalObjectReference: corev1.LocalObjectReference{Name: ConnectionSecretName(spec)},
-										Key:                  "uri",
-									}},
-								},
-							},
-							SecurityContext: &corev1.SecurityContext{
-								AllowPrivilegeEscalation: &allowPrivilegeEscalation,
-								ReadOnlyRootFilesystem:   &readOnlyRootFilesystem,
-								Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
-							},
-							VolumeMounts: []corev1.VolumeMount{
-								{Name: "tmp", MountPath: "/tmp"},
-							},
-						},
-					},
-					Volumes: []corev1.Volume{
-						{Name: "tmp", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}},
-					},
-				},
-			},
-		},
-	}
-}
-
-func ClusterName(spec BranchSpec) string {
-	return boundedDNSLabel(fmt.Sprintf("%s-pg", spec.Name), 52)
-}
-
 func SchemaCopyJobName(spec BranchSpec) string {
 	return boundedDNSLabel(fmt.Sprintf("%s-schema-copy", spec.Name), 63)
-}
-
-func ConnectionSecretName(spec BranchSpec) string {
-	return boundedDNSLabel(fmt.Sprintf("%s-%s", ClusterName(spec), spec.Owner), 63)
-}
-
-func childLabels(spec BranchSpec) map[string]string {
-	return map[string]string{
-		"app.kubernetes.io/name":    AppNameLabel,
-		"app.kubernetes.io/part-of": AppPartOfLabel,
-		BranchNameLabel:             spec.Name,
-		SourceNameLabel:             spec.SourceName,
-		TemporaryLabel:              "true",
-	}
-}
-
-func ownerRefs(branch *unstructured.Unstructured) []metav1.OwnerReference {
-	blockOwnerDeletion := true
-	controller := true
-	return []metav1.OwnerReference{
-		{
-			APIVersion:         branch.GetAPIVersion(),
-			Kind:               branch.GetKind(),
-			Name:               branch.GetName(),
-			UID:                branch.GetUID(),
-			BlockOwnerDeletion: &blockOwnerDeletion,
-			Controller:         &controller,
-		},
-	}
-}
-
-func (r *Reconciler) reconcileCluster(ctx context.Context, desired *unstructured.Unstructured) error {
-	current := &unstructured.Unstructured{}
-	current.SetGroupVersionKind(CloudNativePGClusterGVK)
-	err := r.Get(ctx, types.NamespacedName{Namespace: desired.GetNamespace(), Name: desired.GetName()}, current)
-	if apierrors.IsNotFound(err) {
-		return r.Create(ctx, desired)
-	}
-	return err
 }
 
 func (r *Reconciler) reconcileJob(ctx context.Context, desired *batchv1.Job) error {
@@ -435,25 +276,6 @@ func (r *Reconciler) reconcileJob(ctx context.Context, desired *batchv1.Job) err
 		return r.Create(ctx, desired)
 	}
 	return err
-}
-
-func (r *Reconciler) clusterReady(ctx context.Context, spec BranchSpec) (bool, error) {
-	cluster := &unstructured.Unstructured{}
-	cluster.SetGroupVersionKind(CloudNativePGClusterGVK)
-	if err := r.Get(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: ClusterName(spec)}, cluster); err != nil {
-		return false, err
-	}
-	conditions, _, _ := unstructured.NestedSlice(cluster.Object, "status", "conditions")
-	for _, item := range conditions {
-		condition, ok := item.(map[string]any)
-		if !ok {
-			continue
-		}
-		if condition["type"] == "Ready" && condition["status"] == "True" {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 func (r *Reconciler) ensureSecretExists(ctx context.Context, namespace, name string) error {
@@ -477,7 +299,7 @@ func (r *Reconciler) jobPhase(ctx context.Context, job *batchv1.Job) (string, st
 	return "CopyingSchema", "SchemaCopyRunning", fmt.Sprintf("Job/%s is running", job.Name), nil
 }
 
-func (r *Reconciler) cleanup(ctx context.Context, spec BranchSpec) error {
+func (r *Reconciler) cleanup(ctx context.Context, spec BranchSpec, adapter RuntimeAdapter) error {
 	job := &batchv1.Job{}
 	if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: SchemaCopyJobName(spec)}, job); err != nil {
 		return err
@@ -485,39 +307,8 @@ func (r *Reconciler) cleanup(ctx context.Context, spec BranchSpec) error {
 	if err := r.deletePodsForBranch(ctx, spec); err != nil {
 		return err
 	}
-	cluster := &unstructured.Unstructured{}
-	cluster.SetGroupVersionKind(CloudNativePGClusterGVK)
-	if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: ClusterName(spec)}, cluster); err != nil {
-		return err
-	}
-	for _, name := range []string{
-		ConnectionSecretName(spec),
-		fmt.Sprintf("%s-ca", ClusterName(spec)),
-		fmt.Sprintf("%s-replication", ClusterName(spec)),
-		fmt.Sprintf("%s-server", ClusterName(spec)),
-	} {
-		secret := &corev1.Secret{}
-		if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: name}, secret); err != nil {
-			return err
-		}
-	}
-	for _, name := range []string{
-		fmt.Sprintf("%s-r", ClusterName(spec)),
-		fmt.Sprintf("%s-ro", ClusterName(spec)),
-		fmt.Sprintf("%s-rw", ClusterName(spec)),
-	} {
-		service := &corev1.Service{}
-		if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: name}, service); err != nil {
-			return err
-		}
-	}
-	for _, name := range []string{fmt.Sprintf("%s-1", ClusterName(spec))} {
-		pvc := &corev1.PersistentVolumeClaim{}
-		if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: name}, pvc); err != nil {
-			return err
-		}
-		pod := &corev1.Pod{}
-		if err := r.deleteIfExists(ctx, types.NamespacedName{Namespace: spec.Namespace, Name: name}, pod); err != nil {
+	for _, ref := range adapter.CleanupRefs(spec) {
+		if err := r.deleteIfExists(ctx, ref.Key, ref.Object); err != nil {
 			return err
 		}
 	}
@@ -563,7 +354,7 @@ func (r *Reconciler) deletePodsForBranch(ctx context.Context, spec BranchSpec) e
 	return nil
 }
 
-func statusFor(spec BranchSpec, phase, reason, message string) map[string]any {
+func statusFor(adapter RuntimeAdapter, spec BranchSpec, phase, reason, message string) map[string]any {
 	now := time.Now().UTC().Format(time.RFC3339)
 	expiresAt := ""
 	if !spec.ExpiresAt.IsZero() {
@@ -576,10 +367,6 @@ func statusFor(spec BranchSpec, phase, reason, message string) map[string]any {
 		"reason":                 reason,
 		"message":                message,
 		"sourceDatabaseInstance": spec.SourceName,
-		"clusterName":            ClusterName(spec),
-		"rwServiceName":          fmt.Sprintf("%s-rw", ClusterName(spec)),
-		"connectionSecretName":   ConnectionSecretName(spec),
-		"schemaCopyJobName":      SchemaCopyJobName(spec),
 		"observedTTL":            spec.TTL.String(),
 		"lastTransitionTime":     now,
 		"conditions": []any{
@@ -601,6 +388,9 @@ func statusFor(spec BranchSpec, phase, reason, message string) map[string]any {
 	}
 	if expiresAt != "" {
 		status["expiresAt"] = expiresAt
+	}
+	for key, value := range adapter.StatusFields(spec) {
+		status[key] = value
 	}
 	return status
 }

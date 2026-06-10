@@ -26,6 +26,17 @@ func testBranch() *unstructured.Unstructured {
 	return obj
 }
 
+func testSourceDatabaseInstance(engine string) *unstructured.Unstructured {
+	obj := &unstructured.Unstructured{}
+	obj.SetGroupVersionKind(DatabaseInstanceGVK)
+	obj.SetNamespace("app-dev")
+	obj.SetName("app-main")
+	obj.Object["spec"] = map[string]any{
+		"engine": engine,
+	}
+	return obj
+}
+
 func TestSpecFromUnstructured(t *testing.T) {
 	spec, err := SpecFromUnstructured(testBranch())
 	if err != nil {
@@ -81,6 +92,9 @@ func TestBuildCluster(t *testing.T) {
 	if got := cluster.GetLabels()[BranchNameLabel]; got != "app-pr-123" {
 		t.Fatalf("missing branch label: %s", got)
 	}
+	if got := cluster.GetLabels()[RuntimeLabel]; got != RuntimePostgresCloudNativePG {
+		t.Fatalf("missing runtime label: %s", got)
+	}
 	storageSize, _, _ := unstructured.NestedString(cluster.Object, "spec", "storage", "size")
 	if storageSize != "1Gi" {
 		t.Fatalf("unexpected storage size: %s", storageSize)
@@ -88,6 +102,46 @@ func TestBuildCluster(t *testing.T) {
 	database, _, _ := unstructured.NestedString(cluster.Object, "spec", "bootstrap", "initdb", "database")
 	if database != "app" {
 		t.Fatalf("unexpected database: %s", database)
+	}
+}
+
+func TestRuntimeAdapterForSourceDefaultsPostgresToCloudNativePG(t *testing.T) {
+	adapter, err := RuntimeAdapterForSource(testSourceDatabaseInstance("postgres"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if adapter.ID() != RuntimePostgresCloudNativePG {
+		t.Fatalf("unexpected runtime adapter: %s", adapter.ID())
+	}
+	if adapter.Engine() != EnginePostgres {
+		t.Fatalf("unexpected runtime engine: %s", adapter.Engine())
+	}
+}
+
+func TestRuntimeAdapterForSourceRejectsUnsupportedEngine(t *testing.T) {
+	if _, err := RuntimeAdapterForSource(testSourceDatabaseInstance("mysql")); err == nil {
+		t.Fatal("expected unsupported runtime error")
+	}
+}
+
+func TestPostgresCloudNativePGStatusFields(t *testing.T) {
+	branch := testBranch()
+	spec, err := SpecFromUnstructured(branch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := PostgresCloudNativePGRuntime{}.StatusFields(spec)
+	if fields["clusterName"] != "app-pr-123-pg" {
+		t.Fatalf("unexpected clusterName: %v", fields["clusterName"])
+	}
+	if fields["rwServiceName"] != "app-pr-123-pg-rw" {
+		t.Fatalf("unexpected rwServiceName: %v", fields["rwServiceName"])
+	}
+	if fields["connectionSecretName"] != "app-pr-123-pg-app" {
+		t.Fatalf("unexpected connectionSecretName: %v", fields["connectionSecretName"])
+	}
+	if fields["schemaCopyJobName"] != "app-pr-123-schema-copy" {
+		t.Fatalf("unexpected schemaCopyJobName: %v", fields["schemaCopyJobName"])
 	}
 }
 

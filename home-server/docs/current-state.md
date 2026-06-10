@@ -67,6 +67,9 @@ Checked on 2026-06-09.
 - CloudNativePG operator: `v1.29.1`
 - CloudNativePG namespace: `cnpg-system`
 - CloudNativePG scope: cluster-wide
+- Percona MySQL operator: `ps-operator` chart `1.1.0`
+- Percona MySQL namespace: `percona-mysql-system`
+- Percona MySQL scope: operator-only runtime candidate; no MySQL workload yet
 - PostgreSQL smoke cluster: `postgres-smoke/smoke-pg`, 1 instance, `1Gi` on
   `ceph-block`
 - vCluster Platform: `v4.9.1`

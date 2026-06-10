@@ -36,6 +36,7 @@ The platform layer is split by responsibility:
 | `computeinstance-backup` | `gitops/platform/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
 | `databaseinstance-service` | `gitops/platform/services/databases/databaseinstance` | DatabaseInstance XRD, Composition, and ProviderConfig |
 | `database-branch-service` | `gitops/platform/services/databases/database-branch` | DatabaseBranch CRD, RBAC, and controller Deployment |
+| `percona-mysql-operator` | `gitops/platform/services/databases/percona-mysql` | Percona Server for MySQL operator for the next MySQL runtime PoC |
 
 Keep `platform/control-plane` for engines and package runtime, and
 `platform/services` for capabilities exposed to workloads. Concrete requests
@@ -332,6 +333,33 @@ Operational rules for the MVP:
   should not directly write production preview resources to the Kubernetes API.
 
 See `../runbooks/database-branch.md` for the smoke procedure.
+
+## Percona MySQL
+
+Percona Operator for MySQL based on Percona Server for MySQL is the selected
+next MySQL runtime candidate. It is installed as an operator-only platform
+service; no MySQL database instance is created by this path yet.
+
+| Item | Value |
+| --- | --- |
+| Runtime name | `mysql-percona` |
+| Namespace | `percona-mysql-system` |
+| Helm chart | `percona/ps-operator` |
+| Chart version | `1.1.0` |
+| GitOps path | `gitops/platform/services/databases/percona-mysql` |
+| Flux Kustomization | `percona-mysql-operator` |
+
+The initial Helm release runs with `watchAllNamespaces: false`, so the operator
+watches its own namespace only. This limits blast radius while the first MySQL
+PoC is still being designed. The setting can be revisited before exposing
+`mysql-percona` through `DatabaseInstance`.
+
+The current public database APIs remain CloudNativePG-backed. Future work should
+first split the `DatabaseBranch` controller into runtime adapters, then add a
+disposable `mysql-percona` smoke path, and only then expose MySQL through
+`DatabaseInstance` or a future `DatabaseClass`.
+
+See `../design/database-multi-engine.md` for the staged multi-engine plan.
 
 ## Crossview
 

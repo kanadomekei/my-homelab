@@ -6,6 +6,7 @@ resources:
   - control-plane/kratix
   - flux-kustomizations.yaml
   - services/databases/cloudnative-pg
+  - services/databases/percona-mysql
   - services/registry/harbor
   - services/virtual-clusters/vcluster-platform
   - ui/crossview

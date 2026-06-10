@@ -1,0 +1,24 @@
+apiVersion: platform.kanadome.com/v1alpha1
+kind: DatabaseBranch
+metadata:
+  name: app-main-pr-123
+  namespace: database-branch-smoke
+  labels:
+    platform.kanadome.com/preview: "true"
+    platform.kanadome.com/pr-number: "123"
+  annotations:
+    platform.kanadome.com/source-databaseinstance: app-main
+    platform.kanadome.com/connection-secret: app-main-pr-123-pg-app
+spec:
+  sourceRef:
+    name: app-main
+  mode: SchemaOnly
+  ttl: 72h
+  storage:
+    size: 1Gi
+    storageClass: ceph-block
+  database:
+    name: app
+    owner: app
+  monitoring:
+    podMonitorEnabled: false

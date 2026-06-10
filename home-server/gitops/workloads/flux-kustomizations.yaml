@@ -1,6 +1,43 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: database-branch-smoke-source
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: databaseinstance-service
+    - name: database-branch-service
+  interval: 30m
+  path: ./home-server/gitops/workloads/databases/database-branch-smoke/source
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 20m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: database-branch-smoke-preview
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: database-branch-smoke-source
+  interval: 30m
+  path: ./home-server/gitops/workloads/databases/database-branch-smoke/preview
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 20m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: vm-workloads
   namespace: flux-system
 spec:

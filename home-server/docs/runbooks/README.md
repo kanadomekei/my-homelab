@@ -12,6 +12,7 @@ Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 | `alerting.md` | Checking Prometheus, Alertmanager, alert rules, and manual checks behind alerts. |
 | `cloudflare-access-inventory.md` | Auditing public endpoints, Cloudflare Tunnel rules, Access policies, and DNS/Tunnel drift. |
 | `cilium-lb-ipam-l2.md` | Checking or rolling back Cilium L2 VM LAN exposure. |
+| `database-branch.md` | Checking DatabaseInstance, schema-only DatabaseBranch, preview Secret, and TTL cleanup behavior. |
 | `virtualization.md` | Checking KubeVirt, CDI, Kata, VM disk snapshot flow, and vendored manifest updates. |
 
 ## Change Management
@@ -46,6 +47,7 @@ Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 | A backup schedule, restore, or snapshot needs validation | `velero-restore-drill.md` |
 | A public URL is down or Access behavior changed | `cloudflare-access-inventory.md` |
 | VM LAN LoadBalancer IP or L2 announcement behavior changed | `cilium-lb-ipam-l2.md` |
+| Database branch or preview DB behavior changed | `database-branch.md` |
 | Alerts are firing or not firing as expected | `alerting.md` |
 | KubeVirt, CDI, Kata, or VM snapshot behavior needs checking | `virtualization.md` |
 | Local tools are missing from PATH | `dev-shell.md` |

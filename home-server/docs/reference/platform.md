@@ -254,6 +254,13 @@ readiness, service names, database name, owner, and connection Secret name in
 status. It is intended to be the source object for temporary
 `DatabaseBranch` resources.
 
+The first GitOps-managed smoke workload lives at
+`gitops/workloads/databases/database-branch-smoke`. Flux applies
+`database-branch-smoke-source` first to request `DatabaseInstance/app-main` and
+seed a small source schema, then applies `database-branch-smoke-preview` to
+create `DatabaseBranch/app-main-pr-1` and verify that a preview-style Job can
+read the branch Secret's `uri` key as `DATABASE_URL`.
+
 ## DatabaseBranch
 
 `DatabaseBranch` is the schema-only temporary database branch API for PR and
@@ -304,6 +311,21 @@ should read `DATABASE_URL` from the generated branch Secret's `uri` key.
 Atlas is used for migration linting and validation, not for creating
 `DatabaseBranch` resources. Future in-cluster migration execution should be a
 separate API or Bytebase/Atlas workflow.
+
+Operational rules for the MVP:
+
+- commit desired `DatabaseInstance` and `DatabaseBranch` resources under
+  `gitops/workloads`, not under `gitops/platform`;
+- do not commit generated CloudNativePG clusters, Pods, PVCs, Services, Jobs,
+  or generated connection Secrets;
+- keep branch mode `SchemaOnly` until masked or data-bearing branch modes are
+  designed;
+- preview workloads read the generated branch Secret's `uri` key as
+  `DATABASE_URL`;
+- GitHub Actions should generate or validate GitOps YAML and open PRs; it
+  should not directly write production preview resources to the Kubernetes API.
+
+See `../runbooks/database-branch.md` for the smoke procedure.
 
 ## Crossview
 

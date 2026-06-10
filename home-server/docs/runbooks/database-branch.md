@@ -23,7 +23,8 @@ Flux splits it into two ordered Kustomizations:
 - `database-branch-smoke-source` applies `source/`, then waits for
   `DatabaseInstance/app-main` and `Job/app-main-source-schema`;
 - `database-branch-smoke-preview` applies `preview/` only after the source
-  phase is ready.
+  phase is ready. The preview path is normally empty after the smoke branch is
+  closed.
 
 Flux manages it with:
 
@@ -40,7 +41,7 @@ nix develop -c kubectl -n database-branch-smoke get clusters.postgresql.cnpg.io
 nix develop -c kubectl -n database-branch-smoke get job,pod,secret,pvc
 ```
 
-Expected behavior:
+Expected behavior while a preview manifest is present:
 
 - `DatabaseInstance/app-main` becomes ready.
 - source Secret `app-main-app` exposes the source connection `uri`.
@@ -54,7 +55,8 @@ Expected behavior:
   Service resources are removed by the controller.
 
 The source `DatabaseInstance` is intentionally durable for repeated smoke
-checks. The branch is intentionally temporary.
+checks. The branch is intentionally temporary and should be removed from
+`preview/` after validation, just like a PR-close cleanup.
 
 ## Reconcile
 
@@ -110,6 +112,11 @@ nix develop -c home-server/scripts/ops/databasebranch-preview-yaml.sh \
 Commit that YAML to the workload path or to a GitOps PR. Do not write directly
 to the Kubernetes API from GitHub Actions for the production path.
 
+After the preview is no longer needed, remove the `DatabaseBranch` manifest
+from `preview/` and reconcile `database-branch-smoke-preview`. Flux prune then
+deletes the `DatabaseBranch` object itself. TTL cleanup remains a fallback that
+removes generated branch resources if PR-close cleanup is missed.
+
 ## Migration Rule
 
 Atlas is the migration verifier in the MVP.
@@ -131,7 +138,8 @@ For preview environments, the first MVP rule is:
 
 ## Cleanup
 
-Normal branch cleanup is either PR-close GitOps deletion or TTL expiry.
+Normal branch cleanup is PR-close GitOps deletion, with TTL expiry as the
+fallback.
 
 For manual cleanup:
 

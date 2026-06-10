@@ -257,9 +257,11 @@ status. It is intended to be the source object for temporary
 The first GitOps-managed smoke workload lives at
 `gitops/workloads/databases/database-branch-smoke`. Flux applies
 `database-branch-smoke-source` first to request `DatabaseInstance/app-main` and
-seed a small source schema, then applies `database-branch-smoke-preview` to
-create `DatabaseBranch/app-main-pr-1` and verify that a preview-style Job can
-read the branch Secret's `uri` key as `DATABASE_URL`.
+seed a small source schema. The `database-branch-smoke-preview` Kustomization is
+the PR-like preview slot: add a temporary `DatabaseBranch` manifest there while
+a preview is open, then remove it so Flux prunes the branch object. During the
+validated smoke run, a preview-style Job read the branch Secret's `uri` key as
+`DATABASE_URL`.
 
 ## DatabaseBranch
 

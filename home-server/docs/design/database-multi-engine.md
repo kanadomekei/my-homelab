@@ -122,9 +122,11 @@ uri
 ```
 
 PostgreSQL currently gets this from CloudNativePG's application Secret. The
-first `mysql-percona` MVP reports the Percona-generated `<name>-secrets` Secret
-in status, but it is not normalized yet. Application-facing MySQL examples
-should wait until the normalized Secret is added.
+`mysql-percona` runtime creates an internal app password Secret, runs a
+bootstrap Job to create the requested database and owner user, and then exposes
+a normalized application Secret named `<instance>-<owner>`. The
+Percona-generated `<name>-secrets` Secret remains an implementation detail for
+runtime administration.
 
 ## DatabaseBranch Adapter Boundary
 
@@ -151,7 +153,7 @@ Runtime adapter responsibilities:
 | Branch database resource | CloudNativePG `Cluster` | PerconaServerMySQL or temporary MySQL resource |
 | Readiness check | CloudNativePG status | Percona status |
 | Schema copy | `pg_dump --schema-only | psql` | `mysqldump --no-data | mysql` |
-| Connection Secret | CloudNativePG app Secret | normalized Secret derived from Percona Secret |
+| Connection Secret | CloudNativePG app Secret | normalized app Secret after bootstrap Job |
 | Cleanup selector | platform branch labels | platform branch labels |
 
 The first refactor should not change the CRD shape or user-visible behavior. It
@@ -185,7 +187,7 @@ Do not assume all engines support the same branch behavior.
 6. Design `DatabaseClass` before adding more runtime-specific defaults to
    `DatabaseInstance`.
 7. Add `mysql-percona` schema-only branch support only after the normalized
-   connection Secret contract is tested.
+   connection Secret and MySQL schema-copy workflow are tested together.
 
 ## Non-Goals
 

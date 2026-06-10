@@ -58,7 +58,10 @@ def test_databaseinstance_xrd_exposes_mvp_fields_and_status():
     assert spec_properties["storage"]["properties"]["storageClass"]["enum"] == [
         "ceph-block"
     ]
-    assert any("self.engine == 'mysql' && self.version == '8.4'" in rule for rule in validations)
+    assert any(
+        "self.engine == 'mysql' && self.version == '8.4'" in rule
+        for rule in validations
+    )
     assert any("self.runtime == 'mysql-percona'" in rule for rule in validations)
     assert any("self.instances == 1" in rule for rule in validations)
     assert status_properties["rwServiceName"]["type"] == "string"
@@ -107,10 +110,17 @@ def test_databaseinstance_composition_renders_percona_mysql_cluster():
 
     expected_snippets = [
         'if eq $runtime "mysql-percona"',
+        "kind: ExtraResources",
+        "mysql-app-password:",
+        "mysql-runtime-secret:",
         'setResourceNameAnnotation "mysql-cluster"',
+        'setResourceNameAnnotation "mysql-app-password-secret"',
+        'setResourceNameAnnotation "mysql-init-job"',
+        'setResourceNameAnnotation "connection-secret"',
         "apiVersion: ps.percona.com/v1",
         "kind: PerconaServerMySQL",
         "crVersion: 1.1.0",
+        "secretsName: {{ $runtimeSecretName }}",
         "clusterType: group-replication",
         "image: {{ $imageName }}",
         "percona/percona-server:8.4.8-8.1",
@@ -120,6 +130,15 @@ def test_databaseinstance_composition_renders_percona_mysql_cluster():
         "pitr:",
         "policy: DeriveFromCelQuery",
         "object.status.state == 'ready'",
+        "apiVersion: batch/v1",
+        "kind: Job",
+        "CREATE DATABASE IF NOT EXISTS",
+        "CREATE USER IF NOT EXISTS",
+        "host:",
+        "port: \"3306\"",
+        "username:",
+        "password:",
+        "uri:",
         "name: database-in-cluster",
     ]
 
@@ -145,3 +164,4 @@ def test_provider_kubernetes_can_manage_database_runtime_crds():
 
     assert has_rule("postgresql.cnpg.io", "clusters")
     assert has_rule("ps.percona.com", "perconaservermysqls")
+    assert has_rule("batch", "jobs")

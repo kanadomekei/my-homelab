@@ -26,7 +26,7 @@ go test ./...
 Publish a candidate controller image:
 
 ```sh
-nix develop -c scripts/build/computeinstance-automation-image-publish.sh
+nix develop -c dev/scripts/build/computeinstance-automation-image-publish.sh
 ```
 
 The helper uses `ko` and writes the digest-pinned image reference to
@@ -38,7 +38,7 @@ project. If the local Docker config is not already logged in, set
 `HARBOR_USERNAME` and `HARBOR_PASSWORD`.
 
 The GitOps package still keeps the shell controller Deployments from
-`platform/gitops/control-plane/services/compute/backup-automation`, but they are
+`k8s/control-plane/services/compute/backup-automation`, but they are
 scaled to `replicas: 0`. The active production controller is
 `computeinstance-automation-controller-candidate` with a digest-pinned Harbor
 image. Roll back by scaling the Go Deployment to zero and the relevant shell

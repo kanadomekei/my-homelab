@@ -4,7 +4,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKLOADS = ROOT / "platform/gitops/resources"
+WORKLOADS = ROOT / "k8s/resources"
 SMOKE = WORKLOADS / "databases/smoke/percona-mysql-smoke"
 
 
@@ -29,7 +29,7 @@ def test_percona_mysql_smoke_has_flux_kustomization():
 
     assert smoke["metadata"]["namespace"] == "flux-system"
     assert smoke["spec"]["path"] == (
-        "./platform/gitops/resources/databases/smoke/percona-mysql-smoke"
+        "./k8s/resources/databases/smoke/percona-mysql-smoke"
     )
     assert smoke["spec"]["dependsOn"] == [{"name": "percona-mysql-operator"}]
     assert smoke["spec"]["prune"] is True

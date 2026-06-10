@@ -76,8 +76,8 @@ use Cloudflare DNS-01 for Let's Encrypt certificates. It points at a private
 LAN address and should not be proxied through Cloudflare.
 
 ```bash
-scripts/smoke/cilium-l2-vm-canary.sh check
-scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/smoke/cilium-l2-vm-canary.sh check
+dev/scripts/ops/talos-kube-proxy-mode.sh
 
 VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
 ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
@@ -102,7 +102,7 @@ Use `wrangler` from the Nix dev shell for Cloudflare API checks:
 ```bash
 nix develop -c wrangler whoami
 nix develop -c wrangler tunnel list
-nix develop -c python scripts/ops/cloudflare-inventory.py
+nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 
 Confirm the remote configuration before changing fallback rules, especially

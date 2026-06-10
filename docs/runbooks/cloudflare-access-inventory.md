@@ -30,7 +30,7 @@ Expected:
 ```bash
 nix develop -c wrangler whoami
 nix develop -c wrangler tunnel list
-nix develop -c python scripts/ops/cloudflare-inventory.py
+nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 
 Expected Home-lab tunnel:

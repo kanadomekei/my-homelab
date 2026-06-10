@@ -1,0 +1,163 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: crossplane-packages
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./k8s/control-plane/crossplane/packages
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 15m
+  wait: true
+  healthChecks:
+    - apiVersion: pkg.crossplane.io/v1
+      kind: Provider
+      name: provider-kubernetes
+    - apiVersion: pkg.crossplane.io/v1
+      kind: Function
+      name: function-go-templating
+    - apiVersion: pkg.crossplane.io/v1
+      kind: Function
+      name: function-auto-ready
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: compute-vm-catalog
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./k8s/control-plane/services/compute/vm-catalog/standard
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 20m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: computeinstance-service
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: crossplane-packages
+    - name: compute-vm-catalog
+  interval: 30m
+  path: ./k8s/control-plane/services/compute/computeinstance
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: computeinstance-backup
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: computeinstance-service
+    - name: vm-workloads
+  interval: 30m
+  path: ./k8s/control-plane/services/compute/backup-automation
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-manager
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./k8s/control-plane/ui/kubevirt-manager
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 5m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: percona-mysql-operator
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./k8s/control-plane/services/databases/percona-mysql
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: true
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: percona-mysql-operator
+      namespace: percona-mysql-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: databaseinstance-service
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: crossplane-packages
+  interval: 30m
+  path: ./k8s/control-plane/services/databases/databaseinstance
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: database-branch-service
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: databaseinstance-service
+  interval: 30m
+  path: ./k8s/control-plane/services/databases/database-branch
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: false

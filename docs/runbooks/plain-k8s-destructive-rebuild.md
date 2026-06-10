@@ -13,7 +13,7 @@ Plain Talos Linux
 ```
 
 This rebuild covers the base cluster first. After the base is healthy, Flux
-reconciles the installed add-ons from `platform/gitops/clusters/plain-talos`.
+reconciles the installed add-ons from `k8s/clusters/plain-talos`.
 
 Do not use this as the first restore drill. Practice the non-destructive
 tabletop section first, and run namespace/PVC restore drills from
@@ -57,7 +57,7 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 After the base Talos/Kubernetes/Rook/Ceph layer is healthy, recover the
 GitOps-managed platform and application data in this order:
 
-1. Bootstrap Flux from Git at `platform/gitops/clusters/plain-talos`.
+1. Bootstrap Flux from Git at `k8s/clusters/plain-talos`.
 2. Confirm Flux controllers, Cilium, Rook/Ceph, Vault, External Secrets, and
    Velero are healthy.
 3. Manually unseal Vault.

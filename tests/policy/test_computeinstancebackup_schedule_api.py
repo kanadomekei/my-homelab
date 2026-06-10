@@ -5,10 +5,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPUTEINSTANCE = (
-    ROOT / "platform/gitops/control-plane/services/compute/computeinstance"
+    ROOT / "k8s/control-plane/services/compute/computeinstance"
 )
 BACKUP_AUTOMATION = (
-    ROOT / "platform/gitops/control-plane/services/compute/backup-automation"
+    ROOT / "k8s/control-plane/services/compute/backup-automation"
 )
 
 

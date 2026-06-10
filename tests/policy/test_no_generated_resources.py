@@ -5,7 +5,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GITOPS = ROOT / "platform/gitops"
+GITOPS = ROOT / "k8s"
 
 WORKLOAD_REQUESTS = {
     ("platform.kanadome.com/v1alpha1", "ComputeInstance"),

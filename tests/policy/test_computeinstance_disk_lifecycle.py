@@ -5,9 +5,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPUTEINSTANCE = (
-    ROOT / "platform/gitops/control-plane/services/compute/computeinstance"
+    ROOT / "k8s/control-plane/services/compute/computeinstance"
 )
-EXAMPLES = ROOT / "examples/computeinstance"
+EXAMPLES = ROOT / "docs/examples/computeinstance"
 
 
 def load_document(path: Path):

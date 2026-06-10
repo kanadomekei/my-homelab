@@ -32,10 +32,10 @@ jobs:
 
       - name: GitOps offline preflight
         run: |
-          nix develop -c scripts/ci/gitops-preflight.sh offline
+          nix develop -c dev/scripts/ci/gitops-preflight.sh offline
 
       - name: Atlas migration lint
         env:
           ATLAS_DEV_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable&search_path=public
         run: |
-          nix develop -c scripts/ci/atlas-migrate-lint.sh
+          nix develop -c dev/scripts/ci/atlas-migrate-lint.sh

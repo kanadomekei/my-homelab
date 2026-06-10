@@ -33,21 +33,22 @@ The current deployed cluster is a plain Talos/Kubernetes homelab:
 - `platform/api/`: Future Go Platform API.
 - `platform/portal/`: Future SvelteKit portal.
 - `platform/controllers/`: Platform-owned Kubernetes controllers.
-- `platform/gitops/infrastructure/`: Cluster-wide substrate such as networking,
+- `k8s/infrastructure/`: Cluster-wide substrate such as networking,
   storage, security, backup, observability, serverless, and virtualization
   operators.
-- `platform/gitops/control-plane/`: Platform APIs, catalogs, platform UIs,
+- `k8s/control-plane/`: Platform APIs, catalogs, platform UIs,
   Crossplane packages, database operators, registry, and virtual-cluster
   services.
-- `platform/gitops/resources/`: Concrete ComputeInstances, database clusters,
+- `k8s/resources/`: Concrete ComputeInstances, database clusters,
   apps, virtual cluster instances, smoke resources, and production resources.
-- `bootstrap/`: Initial install, reinstall, and recovery inputs.
+- `dev/bootstrap/`: Initial install, reinstall, and recovery inputs.
+- `dev/nix/`: Nix-related helper notes and future Nix modules.
+- `dev/scripts/`: Local, CI, build, smoke, and operational helper scripts.
 - `docs/`: Documentation entry points, architecture notes, reference docs, designs, decisions, and runbooks.
+- `docs/examples/`: User-facing example manifests.
 - `docs/runbooks/`: Step-by-step operational procedures.
-- `scripts/`: Local helper scripts.
+- `platform/database/`: Database migration inputs validated by CI.
 - `tests/`: Repository policy tests.
-- `database/`: Database migration inputs validated by CI.
-- `examples/`: User-facing example manifests.
 
 ## Sensitive Local Files
 

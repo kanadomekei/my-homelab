@@ -4,8 +4,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CILIUM_L2 = ROOT / "platform/gitops/infrastructure/network/cilium-l2"
-CERT_MANAGER = ROOT / "platform/gitops/infrastructure/security/cert-manager"
+CILIUM_L2 = ROOT / "k8s/infrastructure/network/cilium-l2"
+CERT_MANAGER = ROOT / "k8s/infrastructure/security/cert-manager"
 
 
 def load_yaml(path: Path):

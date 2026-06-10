@@ -33,7 +33,7 @@ Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 ## Evidence
 
 - `restore-drill-evidence.json` records the latest restore/tabletop drill
-  evidence consumed by `scripts/ci/restore-drill-status.py`.
+  evidence consumed by `dev/scripts/ci/restore-drill-status.py`.
 - Keep evidence factual and concise. Do not paste secrets, kubeconfigs, Vault
   tokens, R2 credentials, or private keys.
 

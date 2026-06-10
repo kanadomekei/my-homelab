@@ -16,8 +16,8 @@ workflow controller.
 | API | `platform.kanadome.com/v1alpha1` |
 | Kind | `ComputeInstance` |
 | Composition | `standard-computeinstance` |
-| GitOps path | `platform/gitops/control-plane/services/compute/computeinstance` |
-| Workload path | `platform/gitops/resources/vms/production` |
+| GitOps path | `k8s/control-plane/services/compute/computeinstance` |
+| Workload path | `k8s/resources/vms/production` |
 
 The current API supports:
 
@@ -245,7 +245,7 @@ Implementation direction:
   models the safe stopped-restore runner Job path. Keep the shell controllers
   deployed until the Go controller image has been published, wired into GitOps,
   and live parity evidence exists. Use
-  `scripts/build/computeinstance-automation-image-publish.sh` to
+  `dev/scripts/build/computeinstance-automation-image-publish.sh` to
   publish the candidate image to Harbor.
 - future: move the long-running backup and restore workflow execution to
   Temporal when the platform needs durable retries, richer history, and
@@ -621,7 +621,7 @@ cluster directly.
 Portal form
   -> render ComputeInstance / ComputeInstanceBackup / ComputeInstanceRestore YAML
   -> create Git branch
-  -> commit the generated manifest under platform/gitops/resources
+  -> commit the generated manifest under k8s/resources
   -> open GitHub pull request
   -> GitHub Actions validate the YAML and policy rules
   -> operator reviews and merges

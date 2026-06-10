@@ -53,6 +53,6 @@ Read these first when you need orientation:
   plans.
 - `docs/decisions/*.md` records durable design decisions.
 - `docs/runbooks/*.md` gives step-by-step procedures.
-- `../bootstrap/` contains install and recovery inputs.
+- `../dev/bootstrap/` contains install and recovery inputs.
 - `.local/` and root-level kubeconfig/talosconfig files may contain sensitive
   material and must stay out of Git.

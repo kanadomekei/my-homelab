@@ -5,11 +5,11 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DATABASEINSTANCE = (
-    ROOT / "platform/gitops/control-plane/services/databases/databaseinstance"
+    ROOT / "k8s/control-plane/services/databases/databaseinstance"
 )
 PROVIDER_KUBERNETES = (
     ROOT
-    / "platform/gitops/control-plane/crossplane/packages/provider-kubernetes.yaml"
+    / "k8s/control-plane/crossplane/packages/provider-kubernetes.yaml"
 )
 
 

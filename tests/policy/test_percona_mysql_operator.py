@@ -4,8 +4,8 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PERCONA = ROOT / "platform/gitops/control-plane/services/databases/percona-mysql"
-PLATFORM_FLUX = ROOT / "platform/gitops/control-plane/flux-kustomizations.yaml"
+PERCONA = ROOT / "k8s/control-plane/services/databases/percona-mysql"
+PLATFORM_FLUX = ROOT / "k8s/control-plane/flux-kustomizations.yaml"
 
 
 def load_document(path: Path):
@@ -60,7 +60,7 @@ def test_percona_mysql_operator_flux_kustomization_waits_for_helmrelease():
     )
 
     assert kustomization["spec"]["path"] == (
-        "./platform/gitops/control-plane/services/databases/percona-mysql"
+        "./k8s/control-plane/services/databases/percona-mysql"
     )
     assert kustomization["spec"]["prune"] is True
     assert kustomization["spec"]["wait"] is True

@@ -9,7 +9,7 @@ namespace.
 GitOps path:
 
 ```text
-platform/gitops/infrastructure/observability/monitoring
+k8s/infrastructure/observability/monitoring
 ```
 
 The chart is pinned to `kube-prometheus-stack` `86.0.0`.
@@ -82,7 +82,7 @@ Vault metrics require both:
 - top-level telemetry with `prometheus_retention_time = "30s"` and
   `disable_hostname = true`.
 
-These are configured in `platform/gitops/infrastructure/security/vault/helmrelease.yaml`.
+These are configured in `k8s/infrastructure/security/vault/helmrelease.yaml`.
 Vault still uses manual unseal; metrics only provide visibility and alerting.
 
 ## Next Notification Step

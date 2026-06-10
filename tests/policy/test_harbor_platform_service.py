@@ -4,7 +4,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-HARBOR = ROOT / "platform/gitops/control-plane/services/registry/harbor"
+HARBOR = ROOT / "k8s/control-plane/services/registry/harbor"
 
 
 def load_yaml(name: str):

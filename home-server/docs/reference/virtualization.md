@@ -64,7 +64,7 @@ The current GitOps-managed standard VM workload is tracked as a
 `ComputeInstance` in:
 
 ```text
-../../gitops/workloads/vm
+../../gitops/workloads/vms/production
 ```
 
 Git stores the user-facing VM request and the input public SSH key Secret. Crossplane
@@ -249,7 +249,7 @@ Tracked manifest areas:
 - `gitops/infrastructure/virtualization/kubevirt/instance`
 - `gitops/infrastructure/virtualization/cdi/operator`
 - `gitops/infrastructure/virtualization/cdi/instance`
-- `gitops/infrastructure/virtualization/kubevirt-manager`
+- `gitops/platform/ui/kubevirt-manager`
 - `gitops/platform/services/compute/vm-catalog/standard`
 
 Use `../runbooks/virtualization.md` when updating these manifests.

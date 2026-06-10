@@ -17,7 +17,7 @@ workflow controller.
 | Kind | `ComputeInstance` |
 | Composition | `standard-computeinstance` |
 | GitOps path | `home-server/gitops/platform/services/compute/computeinstance` |
-| Workload path | `home-server/gitops/workloads/vm` |
+| Workload path | `home-server/gitops/workloads/vms/production` |
 
 The current API supports:
 

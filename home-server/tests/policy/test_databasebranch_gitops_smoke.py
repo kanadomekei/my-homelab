@@ -6,7 +6,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKLOADS = ROOT / "home-server/gitops/workloads"
-SMOKE = WORKLOADS / "databases/database-branch-smoke"
+SMOKE = WORKLOADS / "databases/smoke/database-branch-smoke"
 SOURCE = SMOKE / "source"
 PREVIEW = SMOKE / "preview"
 GITOPS_HELPER = ROOT / "home-server/scripts/ops/databasebranch-preview-gitops.sh"
@@ -40,7 +40,7 @@ def test_databasebranch_smoke_has_ordered_flux_kustomizations():
 
     assert source["metadata"]["namespace"] == "flux-system"
     assert source["spec"]["path"] == (
-        "./home-server/gitops/workloads/databases/database-branch-smoke/source"
+        "./home-server/gitops/workloads/databases/smoke/database-branch-smoke/source"
     )
     assert source["spec"]["prune"] is True
     assert source["spec"]["wait"] is True
@@ -50,7 +50,7 @@ def test_databasebranch_smoke_has_ordered_flux_kustomizations():
     }
     assert preview["metadata"]["namespace"] == "flux-system"
     assert preview["spec"]["path"] == (
-        "./home-server/gitops/workloads/databases/database-branch-smoke/preview"
+        "./home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview"
     )
     assert preview["spec"]["prune"] is True
     assert preview["spec"]["wait"] is False

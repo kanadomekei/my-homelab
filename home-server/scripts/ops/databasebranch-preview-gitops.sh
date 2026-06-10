@@ -15,7 +15,7 @@ DATABASE_OWNER="app"
 TTL="72h"
 STORAGE_SIZE="1Gi"
 STORAGE_CLASS="ceph-block"
-PREVIEW_DIR="${ROOT_DIR}/home-server/gitops/workloads/databases/database-branch-smoke/preview"
+PREVIEW_DIR="${ROOT_DIR}/home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview"
 ALLOWED_SOURCES="${DATABASEBRANCH_PREVIEW_ALLOWED_SOURCES:-app-main}"
 
 usage() {

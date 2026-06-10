@@ -69,6 +69,16 @@ belong under `gitops/workloads`.
 `gitops/workloads` contains concrete desired state requested by users or
 operators.
 
+Workloads are grouped by resource type, then by environment:
+
+```text
+workloads/
+  apps/production/
+  databases/smoke/
+  virtual-clusters/dev/
+  vms/production/
+```
+
 Use this layer for:
 
 - actual ComputeInstances;

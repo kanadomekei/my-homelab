@@ -219,8 +219,8 @@ Use a reserved IP that is not already assigned to a persistent VM.
 For manual debugging, start with a single demo VM and the same reserved LAN IP:
 
 ```bash
-kubectl apply -f docs/examples/standard-vm/debian-12-cloudinit.example.yaml
-kubectl apply -f docs/examples/standard-vm/debian-12.yaml
+kubectl apply -f docs/archive/examples/standard-vm/debian-12-cloudinit.example.yaml
+kubectl apply -f docs/archive/examples/standard-vm/debian-12.yaml
 virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 

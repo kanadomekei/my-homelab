@@ -33,5 +33,5 @@ seed Job. The `preview/` path is populated only while a temporary branch preview
 is open, then emptied so Flux prunes the branch object. It does not store
 generated CloudNativePG Pods, PVCs, Services, or connection Secrets.
 
-See `../../../docs/architecture/gitops-architecture.md` for the full layer model and placement
+See `../../../docs/archive/architecture/gitops-architecture.md` for the full layer model and placement
 rules.

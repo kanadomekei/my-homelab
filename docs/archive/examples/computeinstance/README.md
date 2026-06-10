@@ -14,7 +14,7 @@ kubectl -n vm-workloads create secret generic kanadome-ssh-public-key \
 Then apply the example claim:
 
 ```bash
-kubectl apply -f docs/examples/computeinstance/debian-12.example.yaml
+kubectl apply -f docs/archive/examples/computeinstance/debian-12.example.yaml
 kubectl -n vm-workloads get computeinstances.platform.kanadome.com
 kubectl -n vm-workloads get vm,svc,pvc
 ```

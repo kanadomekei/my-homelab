@@ -8,12 +8,12 @@ AI-assisted operations.
 ## Start Here
 
 1. Documentation map: `docs/README.md`
-2. Current cluster summary: `docs/current-state.md`
-3. Architecture details: `docs/architecture.md`
-4. Daily operations: `docs/operations.md`
-5. Component references: `docs/reference/README.md`
-6. Runbook index: `docs/runbooks/README.md`
-7. Development shell: `docs/runbooks/dev-shell.md`
+2. Current cluster summary: `docs/archive/current-state.md`
+3. Architecture details: `docs/archive/architecture.md`
+4. Daily operations: `docs/archive/operations.md`
+5. Component references: `docs/archive/reference/README.md`
+6. Runbook index: `docs/archive/runbooks/README.md`
+7. Development shell: `docs/archive/runbooks/dev-shell.md`
 
 ## Current Scope
 
@@ -44,9 +44,10 @@ The current deployed cluster is a plain Talos/Kubernetes homelab:
 - `dev/bootstrap/`: Initial install, reinstall, and recovery inputs.
 - `dev/nix/`: Nix-related helper notes and future Nix modules.
 - `dev/scripts/`: Local, CI, build, smoke, and operational helper scripts.
-- `docs/`: Documentation entry points, architecture notes, reference docs, designs, decisions, and runbooks.
-- `docs/examples/`: User-facing example manifests.
-- `docs/runbooks/`: Step-by-step operational procedures.
+- `docs/`: Documentation entry point.
+- `docs/design/`: Active platform architecture and API design notes.
+- `docs/archive/`: Older architecture notes, references, runbooks, examples,
+  decisions, and current-state snapshots.
 - `platform/database/`: Database migration inputs validated by CI.
 - `tests/`: Repository policy tests.
 

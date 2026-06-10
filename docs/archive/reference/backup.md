@@ -117,7 +117,7 @@ create the temporary read-only snapshot source Pod, create the Velero CSI
 Backup, verify that a CSI snapshot completed, remove the helper Pod, and
 restore the original power state.
 
-API direction is tracked in `../design/computeinstance-next-phase.md`. The
+API direction is tracked in `../../design/compute/computeinstance-next-phase.md`. The
 current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;

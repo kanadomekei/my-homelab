@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: manager
-          image: harbor.lan.kanadome.com/platform/database-branch-controller@sha256:774eb7c24004710a876243f885905e578d55ac1f2655d64d9944bb4e148ca0ef
+          image: harbor.lan.kanadome.com/platform/database-branch-controller@sha256:013c7c7bb42d19017733bab4b4a94b5b33a25abe2bee50eb2093cc45d0e73f8a
           imagePullPolicy: IfNotPresent
           args:
             - --metrics-bind-address=:8080

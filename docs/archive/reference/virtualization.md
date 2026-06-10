@@ -79,7 +79,7 @@ pool.
 The disposable standard VM examples remain in:
 
 ```text
-../../docs/examples/standard-vm
+../../docs/archive/examples/standard-vm
 ```
 
 The Crossplane ComputeInstance API is tracked in:
@@ -119,7 +119,7 @@ same namespace as the `ComputeInstance`.
 Future Kairos, bootable-container, and App VM ideas are intentionally kept out
 of the current production API until their artifact and lifecycle behavior is
 validated. The deferred design and validation plan is tracked in
-`../design/vm-future-directions.md`.
+`../../design/compute/vm-future-directions.md`.
 
 For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
 catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle

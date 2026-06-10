@@ -59,9 +59,9 @@ different VM.
 Manual resource apply path:
 
 ```bash
-kubectl apply -f docs/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml
-kubectl apply -f docs/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml
-kubectl apply -f docs/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml
+kubectl apply -f docs/archive/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml
+kubectl apply -f docs/archive/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml
+kubectl apply -f docs/archive/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml
 
 kubectl -n vm-workloads get svc debian-12-demo-ssh-lb -o wide
 kubectl get ciliumloadbalancerippool,ciliuml2announcementpolicy
@@ -73,9 +73,9 @@ Rollback:
 ```bash
 dev/scripts/smoke/cilium-l2-vm-canary.sh delete
 
-kubectl delete -f docs/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml --ignore-not-found
-kubectl delete -f docs/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml --ignore-not-found
-kubectl delete -f docs/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml --ignore-not-found
+kubectl delete -f docs/archive/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml --ignore-not-found
+kubectl delete -f docs/archive/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml --ignore-not-found
+kubectl delete -f docs/archive/examples/cilium-lb-ipam-l2/cilium-lb-ip-pool.yaml --ignore-not-found
 ```
 
 Keep `externalTrafficPolicy: Cluster` for canaries. Cilium L2 announcements can

@@ -9,7 +9,7 @@ platform source code.
 - Keep custom platform software under `platform/`.
 - Keep Flux and Kubernetes desired state under `k8s/`.
 - Keep development, bootstrap, CI, and operational helpers under `dev/`.
-- Keep examples with the rest of the documentation under `docs/examples/`.
+- Keep examples with the rest of the documentation under `docs/archive/examples/`.
 - Keep the top-level directory list short and easy to scan.
 - Avoid changing Kubernetes namespace names, resource names, CRD names, or
   Flux `Kustomization.metadata.name` values as part of layout cleanup.
@@ -36,7 +36,8 @@ my-cozystack/
     nix/
 
   docs/
-    examples/
+    design/
+    archive/
 
   tests/
 ```
@@ -56,8 +57,8 @@ my-cozystack/
 | `dev/scripts` | CI, operational, build, smoke, and developer helper scripts. |
 | `dev/bootstrap` | Cluster bootstrap, reinstall, PXE, and disaster-recovery inputs. |
 | `dev/nix` | Nix helper notes and future Nix modules or package definitions. |
-| `docs` | Architecture, design, reference, decisions, and runbooks. |
-| `docs/examples` | User-facing examples and sample resource requests. |
+| `docs/design` | Active platform design notes and staged implementation plans. |
+| `docs/archive` | Older references, runbooks, examples, decisions, and current-state notes. |
 | `tests` | Repository policy tests and future smoke test harnesses. |
 
 ## Mapping
@@ -79,7 +80,7 @@ database
   -> platform/database
 
 examples
-  -> docs/examples
+  -> docs/archive/examples
 ```
 
 The existing `platform/api`, `platform/portal`, and `platform/controllers`

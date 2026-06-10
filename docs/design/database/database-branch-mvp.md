@@ -700,7 +700,7 @@ Initial implementation path:
 - `.github/workflows/databasebranch-preview-gitops-pr.yaml` opens the GitOps
   PR from either `workflow_dispatch` or `repository_dispatch` without writing
   to the Kubernetes API;
-- examples live in `docs/examples/database-branch`;
+- examples live in `docs/archive/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.
 

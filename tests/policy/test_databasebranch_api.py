@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATABASE_BRANCH = (
     ROOT / "k8s/control-plane/services/databases/database-branch"
 )
-EXAMPLES = ROOT / "docs/examples/database-branch"
+EXAMPLES = ROOT / "docs/archive/examples/database-branch"
 GENERATOR = ROOT / "dev/scripts/ops/databasebranch-preview-yaml.sh"
 
 

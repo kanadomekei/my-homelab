@@ -12,6 +12,11 @@ Keep this smoke cluster small and unsafe-only for validation:
 - `unsafeFlags.proxySize: true`;
 - `2Gi` Ceph-backed PVC.
 
+Keep `spec.backup.pitr.enabled: false` explicit even though backup is disabled.
+Percona Operator for MySQL 1.1.0 reads that field while updating status, and a
+missing `backup` block can make the reconciler panic before HAProxy and status
+are fully reconciled.
+
 This is not a production MySQL shape. It exists to validate the operator,
 status fields, generated Services, and Secret format before exposing MySQL
 through `DatabaseInstance`.

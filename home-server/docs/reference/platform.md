@@ -365,7 +365,10 @@ The first smoke workload is tracked separately under
 `gitops/workloads/databases/smoke/percona-mysql-smoke`. It creates a small
 single-node `PerconaServerMySQL/mysql-smoke` in `percona-mysql-system` because
 the operator currently watches only its own namespace. This smoke shape uses
-unsafe single-node flags and is not a production MySQL topology.
+unsafe single-node flags and is not a production MySQL topology. The smoke
+manifest keeps the disabled `backup.pitr.enabled: false` block explicit because
+the 1.1.0 operator status reconciler reads that field even when backups are not
+used.
 
 ## Crossview
 

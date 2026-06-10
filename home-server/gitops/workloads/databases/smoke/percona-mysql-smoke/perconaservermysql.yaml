@@ -55,3 +55,7 @@ spec:
       enabled: false
   pmm:
     enabled: false
+  backup:
+    enabled: false
+    pitr:
+      enabled: false

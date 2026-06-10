@@ -22,8 +22,8 @@ Current notes:
   GitOps PR, and future portal boundary for preview DatabaseBranch creation.
 - `home-cloud-platform-vision.md`: target multi-tenant, AI-native developer
   platform architecture before detailed Platform API design.
-- `repository-layout-migration.md`: one-shot repository migration from the
-  `home-server/` layout to `platform/`, top-level docs, scripts, tests, and nix.
+- `repository-layout-migration.md`: repository layout migration to
+  `platform/`, `k8s/`, `dev/`, top-level `docs/`, and `tests/`.
 - `vm-future-directions.md`: deferred Kairos, bootable-container, NixOS, and
   App VM design and validation plan.
 

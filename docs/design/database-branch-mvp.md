@@ -67,17 +67,17 @@ production application database.
 Phase 1 and Phase 2 are implemented in Git:
 
 - Atlas CLI is available from the Nix dev shell.
-- GitHub Actions runs `scripts/ci/atlas-migrate-lint.sh`.
-- migrations start in `database/migrations/postgres`.
+- GitHub Actions runs `dev/scripts/ci/atlas-migrate-lint.sh`.
+- migrations start in `platform/database/migrations/postgres`.
 - `DatabaseInstance` is a Crossplane-backed namespaced API under
-  `platform/gitops/control-plane/services/databases/databaseinstance`.
+  `k8s/control-plane/services/databases/databaseinstance`.
 
 Phase 3 is partially implemented:
 
 - the `DatabaseBranch` Go controller source exists under
   `platform/controllers/database-branch`;
 - the `DatabaseBranch` CRD, RBAC, and controller Deployment live under
-  `platform/gitops/control-plane/services/databases/database-branch`;
+  `k8s/control-plane/services/databases/database-branch`;
 - the Deployment uses a digest-pinned Harbor image.
 
 The first live schema-only branch smoke test passed on 2026-06-10:
@@ -125,7 +125,7 @@ DatabaseBranch
 ```
 
 The first GitOps-managed connection point is
-`platform/gitops/resources/databases/smoke/database-branch-smoke`. It is split
+`k8s/resources/databases/smoke/database-branch-smoke`. It is split
 into `source/` and `preview/` Flux Kustomizations so source schema seeding
 finishes before branch creation starts. The `source/` path remains durable; the
 `preview/` path is populated only while a branch preview is open:
@@ -533,7 +533,7 @@ The first Phase 5 bridge is a YAML generator plus a GitOps PR workflow, not a
 direct cluster-writing GitHub Action:
 
 ```sh
-nix develop -c scripts/ops/databasebranch-preview-gitops.sh create \
+nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
   --app-repo kanadomekei/example-app \
   --pr 123 \
   --ttl 72h
@@ -562,8 +562,8 @@ Keep the first PR automation GitOps-oriented:
 
 Atlas remains a verifier, not the branch lifecycle engine:
 
-- migration files live under `database/migrations/postgres`;
-- CI runs `scripts/ci/atlas-migrate-lint.sh` against a disposable
+- migration files live under `platform/database/migrations/postgres`;
+- CI runs `dev/scripts/ci/atlas-migrate-lint.sh` against a disposable
   PostgreSQL dev database supplied by `ATLAS_DEV_URL`;
 - `DatabaseBranch` copies the current source schema and does not apply pending
   migrations itself;
@@ -622,8 +622,8 @@ Atlas remains a verifier, not the branch lifecycle engine:
 Initial implementation path:
 
 - Atlas CLI lives in the repository dev shell;
-- migrations start in `database/migrations/postgres`;
-- CI runs `scripts/ci/atlas-migrate-lint.sh`;
+- migrations start in `platform/database/migrations/postgres`;
+- CI runs `dev/scripts/ci/atlas-migrate-lint.sh`;
 - GitHub Actions provides a disposable PostgreSQL service and passes it through
   `ATLAS_DEV_URL`.
 
@@ -680,7 +680,7 @@ Initial verification:
 - branch deletion cleanup was verified for generated resources;
 - live TTL expiry cleanup passed on 2026-06-10 with `ttl-pr-1`.
 - GitOps-managed smoke resources are tracked under
-  `platform/gitops/resources/databases/smoke/database-branch-smoke` and reconcile through
+  `k8s/resources/databases/smoke/database-branch-smoke` and reconcile through
   `Kustomization/database-branch-smoke-source` and
   `Kustomization/database-branch-smoke-preview`.
 
@@ -693,14 +693,14 @@ Initial verification:
 
 Initial implementation path:
 
-- `scripts/ops/databasebranch-preview-yaml.sh` generates PR
+- `dev/scripts/ops/databasebranch-preview-yaml.sh` generates PR
   preview `DatabaseBranch` YAML;
-- `scripts/ops/databasebranch-preview-gitops.sh` manages the
+- `dev/scripts/ops/databasebranch-preview-gitops.sh` manages the
   GitOps preview path for create/delete changes;
 - `.github/workflows/databasebranch-preview-gitops-pr.yaml` opens the GitOps
   PR from either `workflow_dispatch` or `repository_dispatch` without writing
   to the Kubernetes API;
-- examples live in `examples/database-branch`;
+- examples live in `docs/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.
 

@@ -4,7 +4,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
-GITOPS = ROOT / "platform/gitops"
+GITOPS = ROOT / "k8s"
 
 
 def load_documents(path: Path):
@@ -111,7 +111,7 @@ def test_kubevirt_manager_is_platform_ui_kustomization():
 
     assert infrastructure_matches == []
     assert platform_kustomization["spec"]["path"] == (
-        "./platform/gitops/control-plane/ui/kubevirt-manager"
+        "./k8s/control-plane/ui/kubevirt-manager"
     )
     assert {item["name"] for item in platform_kustomization["spec"]["dependsOn"]} == {
         "cdi-instance",

@@ -39,7 +39,7 @@ Checked on 2026-06-09.
 
 ## GitOps
 
-- Flux manages the cluster from `platform/gitops/clusters/plain-talos`.
+- Flux manages the cluster from `k8s/clusters/plain-talos`.
 - The main reconciliation source is the `main` branch of this repository.
 - GitOps is organized into three layers:
   - `infrastructure`: cluster-wide substrate such as networking, storage,

@@ -30,7 +30,7 @@ go test ./...
 Publish a controller image:
 
 ```sh
-nix develop -c scripts/build/database-branch-controller-image-publish.sh
+nix develop -c dev/scripts/build/database-branch-controller-image-publish.sh
 ```
 
 The helper uses `ko` and writes the digest-pinned image reference to

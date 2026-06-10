@@ -25,7 +25,7 @@ Result:
   announcements;
 - Talos `cluster.proxy.disabled: true` was applied on all three nodes;
 - kube-proxy DaemonSet was removed during the rollout;
-- `scripts/smoke/cilium-l2-vm-smoke-test.sh` passed with
+- `dev/scripts/smoke/cilium-l2-vm-smoke-test.sh` passed with
   `CILIUM_L2_CANARY_IP=192.168.11.240`;
 - Cilium assigned `192.168.11.240` to the VM SSH LoadBalancer Service;
 - L2 leader election created
@@ -35,7 +35,7 @@ Result:
 - VM stop/start preserved root disk data and SSH through the same
   LoadBalancer IP continued to work;
 - canary resources and namespace were cleaned up;
-- `scripts/ops/status-check.sh daily` passed after the permanent
+- `dev/scripts/ops/status-check.sh daily` passed after the permanent
   rollout.
 
 The canary proved the design works and the Cilium HelmRelease has been promoted
@@ -44,8 +44,8 @@ to the permanent GitOps baseline.
 ## Pre-Migration Baseline
 
 ```bash
-scripts/smoke/cilium-l2-vm-canary.sh check
-scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/smoke/cilium-l2-vm-canary.sh check
+dev/scripts/ops/talos-kube-proxy-mode.sh
 kubectl -n kube-system get ds cilium cilium-envoy kube-proxy
 kubectl -n kube-system get cm cilium-config \
   -o jsonpath='{.data.kube-proxy-replacement}{"\n"}{.data.enable-l2-announcements}{"\n"}{.data.enable-lb-ipam}{"\n"}'
@@ -87,7 +87,7 @@ confirming it is outside DHCP and unused on the LAN.
 - Standard VM smoke test passes with NodePort:
 
   ```bash
-  scripts/smoke/standard-vm-smoke-test.sh
+  dev/scripts/smoke/standard-vm-smoke-test.sh
   ```
 
 - A single LAN IP is reserved outside DHCP and not assigned to any node or
@@ -100,7 +100,7 @@ confirming it is outside DHCP and unused on the LAN.
 ## Permanent Cilium Values
 
 The permanent rollout uses these values in
-`platform/gitops/infrastructure/network/cilium/helmrelease.yaml`:
+`k8s/infrastructure/network/cilium/helmrelease.yaml`:
 
 ```yaml
 k8sServiceHost: localhost
@@ -125,7 +125,7 @@ flux -n flux-system suspend kustomization flux-system
 
 kubectl -n kube-system patch helmrelease.helm.toolkit.fluxcd.io cilium \
   --type merge \
-  --patch-file platform/gitops/infrastructure/network/cilium/manual-l2-migration-merge-patch.yaml
+  --patch-file k8s/infrastructure/network/cilium/manual-l2-migration-merge-patch.yaml
 
 flux -n kube-system reconcile helmrelease cilium --with-source
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
@@ -139,14 +139,14 @@ the rollback or promotion step.
 
 After Cilium is running with kube-proxy replacement, patch Talos machine
 configuration so kube-proxy is disabled. The non-secret patch is tracked at
-`bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml`.
+`dev/bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml`.
 
 Dry-run first:
 
 ```bash
 talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   patch machineconfig \
-  --patch @bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
+  --patch @dev/bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
   --dry-run
 ```
 
@@ -156,11 +156,11 @@ is not confirmed within the timeout:
 ```bash
 talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   patch machineconfig \
-  --patch @bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
+  --patch @dev/bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
   --mode try \
   --timeout 5m
 
-scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 If the cluster remains healthy during the try window, persist the same change:
@@ -168,10 +168,10 @@ If the cluster remains healthy during the try window, persist the same change:
 ```bash
 talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   patch machineconfig \
-  --patch @bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
+  --patch @dev/bootstrap/plain-talos/patches/cilium-no-kube-proxy.yaml \
   --mode no-reboot
 
-scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 After that change is active, remove any remaining kube-proxy DaemonSet if Talos
@@ -187,9 +187,9 @@ kubectl -n kube-system delete ds kube-proxy --ignore-not-found
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
 kubectl -n kube-system rollout status ds/cilium-envoy --timeout=10m
 cilium status --wait
-scripts/ops/talos-kube-proxy-mode.sh
-scripts/ops/status-check.sh daily
-scripts/smoke/cilium-l2-vm-canary.sh check
+dev/scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/ops/status-check.sh daily
+dev/scripts/smoke/cilium-l2-vm-canary.sh check
 ```
 
 Expected after migration:
@@ -211,7 +211,7 @@ cleans up.
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-scripts/smoke/cilium-l2-vm-smoke-test.sh
+dev/scripts/smoke/cilium-l2-vm-smoke-test.sh
 ```
 
 Use a reserved IP that is not already assigned to a persistent VM.
@@ -219,14 +219,14 @@ Use a reserved IP that is not already assigned to a persistent VM.
 For manual debugging, start with a single demo VM and the same reserved LAN IP:
 
 ```bash
-kubectl apply -f examples/standard-vm/debian-12-cloudinit.example.yaml
-kubectl apply -f examples/standard-vm/debian-12.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12-cloudinit.example.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12.yaml
 virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 
 export CILIUM_L2_CANARY_IP=192.168.11.239
-scripts/smoke/cilium-l2-vm-canary.sh apply
-scripts/smoke/cilium-l2-vm-canary.sh ssh
+dev/scripts/smoke/cilium-l2-vm-canary.sh apply
+dev/scripts/smoke/cilium-l2-vm-canary.sh ssh
 ```
 
 Confirm the assigned IP and L2 leader:
@@ -240,7 +240,7 @@ kubectl -n kube-system get lease | grep cilium-l2announce
 ## Rollback Canary Resources
 
 ```bash
-scripts/smoke/cilium-l2-vm-canary.sh delete
+dev/scripts/smoke/cilium-l2-vm-canary.sh delete
 ```
 
 ## Rollback Cilium Migration
@@ -250,17 +250,17 @@ If Service networking breaks, restore the previous Cilium values:
 ```bash
 kubectl -n kube-system patch helmrelease.helm.toolkit.fluxcd.io cilium \
   --type merge \
-  --patch-file platform/gitops/infrastructure/network/cilium/manual-kube-proxy-retained-merge-patch.yaml
+  --patch-file k8s/infrastructure/network/cilium/manual-kube-proxy-retained-merge-patch.yaml
 
 talosctl --nodes 192.168.11.10,192.168.11.3,192.168.11.11 \
   patch machineconfig \
-  --patch @bootstrap/plain-talos/patches/cilium-with-kube-proxy.yaml \
+  --patch @dev/bootstrap/plain-talos/patches/cilium-with-kube-proxy.yaml \
   --mode no-reboot
 
 flux -n kube-system reconcile helmrelease cilium --with-source
 kubectl -n kube-system rollout status ds/cilium --timeout=10m
 kubectl -n kube-system rollout status ds/cilium-envoy --timeout=10m
-scripts/ops/talos-kube-proxy-mode.sh
+dev/scripts/ops/talos-kube-proxy-mode.sh
 flux -n flux-system resume kustomization flux-system
 ```
 

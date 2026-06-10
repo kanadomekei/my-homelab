@@ -3,7 +3,7 @@
 This repository uses a three-layer GitOps model:
 
 ```text
-platform/gitops/
+k8s/
   infrastructure/
   control-plane/
   resources/
@@ -15,7 +15,7 @@ who consumes it.
 
 ## Infrastructure
 
-`platform/gitops/infrastructure` is the shared Kubernetes substrate. A broken change in
+`k8s/infrastructure` is the shared Kubernetes substrate. A broken change in
 this layer can affect many workloads.
 
 Use this layer for cluster-wide foundations:
@@ -30,7 +30,7 @@ Do not place concrete VM, database, app, or tenant requests in this layer.
 
 ## Control Plane
 
-`platform/gitops/control-plane` is the self-service and PaaS layer. It defines the services
+`k8s/control-plane` is the self-service and PaaS layer. It defines the services
 the home cloud can offer, not the concrete things users have requested.
 
 The target organization is:
@@ -61,11 +61,11 @@ Crossplane providers/functions and Kratix.
 
 Do not place concrete workload instances here. For example,
 `ComputeInstance/debian-12-lan`, a PostgreSQL smoke cluster, or a dev vCluster
-belong under `platform/gitops/resources`.
+belong under `k8s/resources`.
 
 ## Resources
 
-`platform/gitops/resources` contains concrete desired state requested by users or
+`k8s/resources` contains concrete desired state requested by users or
 operators.
 
 Resources are grouped by resource type, then by environment:
@@ -141,7 +141,7 @@ Smoke  -> proves the cluster can create resources.
 Drill  -> proves backup and restore work.
 ```
 
-CI runs from `scripts/ci/gitops-preflight.sh`. It should stay fast and
+CI runs from `dev/scripts/ci/gitops-preflight.sh`. It should stay fast and
 repository-focused:
 
 - render GitOps with Kustomize;

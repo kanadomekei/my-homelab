@@ -9,9 +9,9 @@ export TALOSCONFIG=.local/plain-talos-rebuild/talosconfig
 Use the scripted checks for routine operation:
 
 ```bash
-scripts/ops/status-check.sh daily
-scripts/ops/status-check.sh weekly
-scripts/ops/status-check.sh quarterly
+dev/scripts/ops/status-check.sh daily
+dev/scripts/ops/status-check.sh weekly
+dev/scripts/ops/status-check.sh quarterly
 ```
 
 The script exits non-zero on failed health checks. The sections below document
@@ -230,7 +230,7 @@ Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
 ```bash
 nix develop -c wrangler r2 bucket lifecycle list home-lab-backup
 nix develop -c wrangler tunnel list
-nix develop -c python scripts/ops/cloudflare-inventory.py
+nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 
 Expected R2 lifecycle:
@@ -262,7 +262,7 @@ docs/runbooks/velero-restore-drill.md
 Then verify the restore drill evidence ledger:
 
 ```bash
-scripts/ci/restore-drill-status.py
+dev/scripts/ci/restore-drill-status.py
 ```
 
 ## Quarterly Checks
@@ -278,8 +278,8 @@ Run and record these larger drills:
 For the destructive rebuild tabletop, verify:
 
 ```bash
-scripts/ops/status-check.sh quarterly
-scripts/ci/vault-material-status.py
+dev/scripts/ops/status-check.sh quarterly
+dev/scripts/ci/vault-material-status.py
 test -f .local/plain-talos-rebuild/kube/kubeconfig
 test -f .local/plain-talos-rebuild/talosconfig
 test -f .local/vault-init.json

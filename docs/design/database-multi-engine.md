@@ -52,7 +52,7 @@ Reasons:
 The operator is installed as a platform service in:
 
 ```text
-platform/gitops/control-plane/services/databases/percona-mysql
+k8s/control-plane/services/databases/percona-mysql
 ```
 
 The first install uses chart `ps-operator` version `1.1.0` and runs in

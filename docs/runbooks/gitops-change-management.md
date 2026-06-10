@@ -26,14 +26,14 @@ changes should use PRs.
 Run the offline preflight before opening a PR:
 
 ```bash
-nix develop -c scripts/ci/gitops-preflight.sh offline
+nix develop -c dev/scripts/ci/gitops-preflight.sh offline
 ```
 
 Run the live preflight before merging or applying risky changes when the
 cluster is reachable:
 
 ```bash
-nix develop -c scripts/ci/gitops-preflight.sh live
+nix develop -c dev/scripts/ci/gitops-preflight.sh live
 ```
 
 The live preflight includes server dry-run, ExternalSecret readiness checks,
@@ -43,26 +43,26 @@ The individual commands are:
 
 ```bash
 git diff --check
-kubectl kustomize platform/gitops/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
-nix develop -c python scripts/ci/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
-nix develop -c bash -lc "find scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
-nix develop -c python scripts/ci/restore-drill-status.py --offline
-nix develop -c python scripts/ci/vault-material-status.py --ci
+kubectl kustomize k8s/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
+nix develop -c python dev/scripts/ci/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
+nix develop -c bash -lc "find dev/scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
+nix develop -c python dev/scripts/ci/restore-drill-status.py --offline
+nix develop -c python dev/scripts/ci/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
 ```
 
 For one layer:
 
 ```bash
-kubectl kustomize platform/gitops/infrastructure >/tmp/infrastructure-rendered.yaml
-kubectl kustomize platform/gitops/control-plane >/tmp/platform-rendered.yaml
-kubectl kustomize platform/gitops/resources >/tmp/workloads-rendered.yaml
+kubectl kustomize k8s/infrastructure >/tmp/infrastructure-rendered.yaml
+kubectl kustomize k8s/control-plane >/tmp/platform-rendered.yaml
+kubectl kustomize k8s/resources >/tmp/workloads-rendered.yaml
 ```
 
 For a single component:
 
 ```bash
-kubectl kustomize platform/gitops/infrastructure/backup/velero >/tmp/velero-rendered.yaml
+kubectl kustomize k8s/infrastructure/backup/velero >/tmp/velero-rendered.yaml
 kubectl apply --dry-run=server -f /tmp/velero-rendered.yaml
 ```
 
@@ -75,7 +75,7 @@ validate the root kustomization after Flux has created it.
 Before applying a risky change:
 
 ```bash
-nix develop -c scripts/ci/gitops-preflight.sh live
+nix develop -c dev/scripts/ci/gitops-preflight.sh live
 ```
 
 After merge:
@@ -207,7 +207,7 @@ than committing a long-lived suspended state.
 CI also compiles repository Python scripts and validates
 `restore-drill-evidence.json` offline so broken restore evidence updates fail
 before merge. Live Velero Backup/Restore checks still require running
-`scripts/ci/restore-drill-status.py` against the cluster.
+`dev/scripts/ci/restore-drill-status.py` against the cluster.
 
 CI also validates Vault recovery material handling in repository-safe mode:
 `.local/vault-init.json` and `.local/vault-snapshots/` must be ignored by Git

@@ -9,7 +9,7 @@ Run them with:
 nix develop -c pytest tests
 ```
 
-`scripts/ci/gitops-preflight.sh` is the CI entrypoint and calls this
+`dev/scripts/ci/gitops-preflight.sh` is the CI entrypoint and calls this
 test suite.
 
 Test scopes:
@@ -18,6 +18,6 @@ Test scopes:
   resource boundaries;
 - `fixtures/`: future valid and invalid examples for policy tests.
 
-Live smoke tests remain in `scripts/smoke/`, and operational
-restore drills remain in `scripts/ops/`, because they act on a live
+Live smoke tests remain in `dev/scripts/smoke/`, and operational
+restore drills remain in `dev/scripts/ops/`, because they act on a live
 cluster rather than repository fixtures.

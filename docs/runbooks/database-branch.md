@@ -16,7 +16,7 @@ DatabaseInstance/app-main
 ## GitOps Smoke
 
 The smoke workload is tracked at
-`platform/gitops/resources/databases/smoke/database-branch-smoke`.
+`k8s/resources/databases/smoke/database-branch-smoke`.
 
 Flux splits it into two ordered Kustomizations:
 
@@ -100,7 +100,7 @@ env:
 For pull requests, generate the branch request with:
 
 ```sh
-nix develop -c scripts/ops/databasebranch-preview-gitops.sh create \
+nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
   --app-repo kanadomekei/example-app \
   --pr 123 \
   --ttl 72h
@@ -126,7 +126,7 @@ from `preview/` and reconcile `database-branch-smoke-preview`. The helper can
 prepare that cleanup change:
 
 ```sh
-nix develop -c scripts/ops/databasebranch-preview-gitops.sh delete \
+nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh delete \
   --app-repo kanadomekei/example-app \
   --pr 123
 ```
@@ -139,8 +139,8 @@ missed.
 
 Atlas is the migration verifier in the MVP.
 
-- migration files live under `database/migrations/postgres`;
-- GitHub Actions runs `scripts/ci/atlas-migrate-lint.sh`;
+- migration files live under `platform/database/migrations/postgres`;
+- GitHub Actions runs `dev/scripts/ci/atlas-migrate-lint.sh`;
 - `ATLAS_DEV_URL` points to a disposable PostgreSQL dev database;
 - `DatabaseBranch` does not apply migrations itself;
 - main DB migration execution is still manual or future `DatabaseMigration` /

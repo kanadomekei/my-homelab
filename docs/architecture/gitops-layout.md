@@ -3,7 +3,7 @@
 ## Layers
 
 ```text
-platform/gitops/
+k8s/
   infrastructure/
   control-plane/
   resources/
@@ -56,6 +56,6 @@ Git
 ```
 
 The live persistent VM request is
-`platform/gitops/resources/vms/production/debian-12-lan/computeinstance.yaml`. The old direct
+`k8s/resources/vms/production/debian-12-lan/computeinstance.yaml`. The old direct
 KubeVirt YAML is kept only as an example under
-`examples/standard-vm/debian-12-lan-gitops/`.
+`docs/examples/standard-vm/debian-12-lan-gitops/`.

@@ -110,7 +110,7 @@
               ++ operationsTools;
 
             shellHook = ''
-              export PATH="$PWD/scripts:$PATH"
+              export PATH="$PWD/dev/scripts:$PATH"
 
               if [ -f "$PWD/.local/plain-talos-rebuild/kube/kubeconfig" ]; then
                 export KUBECONFIG="$PWD/.local/plain-talos-rebuild/kube/kubeconfig"

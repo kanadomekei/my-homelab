@@ -6,10 +6,10 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 DATABASE_BRANCH = (
-    ROOT / "platform/gitops/control-plane/services/databases/database-branch"
+    ROOT / "k8s/control-plane/services/databases/database-branch"
 )
-EXAMPLES = ROOT / "examples/database-branch"
-GENERATOR = ROOT / "scripts/ops/databasebranch-preview-yaml.sh"
+EXAMPLES = ROOT / "docs/examples/database-branch"
+GENERATOR = ROOT / "dev/scripts/ops/databasebranch-preview-yaml.sh"
 
 
 def load_document(path: Path):

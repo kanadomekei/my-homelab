@@ -41,7 +41,7 @@ Expected:
 After each drill, update `restore-drill-evidence.json` and validate it:
 
 ```bash
-scripts/ci/restore-drill-status.py
+dev/scripts/ci/restore-drill-status.py
 ```
 
 This checks drill cadence, live Velero Backup/Restore phases when applicable,
@@ -494,7 +494,7 @@ PVC can be snapshotted and restored.
 Run the automated drill:
 
 ```bash
-nix develop -c scripts/ops/kubevirt-vm-restore-drill.sh
+nix develop -c dev/scripts/ops/kubevirt-vm-restore-drill.sh
 ```
 
 The script creates a temporary namespace, writes a marker into a `ceph-block`
@@ -698,5 +698,5 @@ Follow-up:
 Run the ledger check after updating the evidence:
 
 ```bash
-scripts/ci/restore-drill-status.py
+dev/scripts/ci/restore-drill-status.py
 ```

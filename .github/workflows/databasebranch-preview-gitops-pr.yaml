@@ -121,7 +121,7 @@ jobs:
           branch_name="${safe_source}-pr-${pr_number}"
           git_branch="automation/databasebranch-${action}-${branch_name}-${GITHUB_RUN_ID}"
 
-          nix develop -c scripts/ops/databasebranch-preview-gitops.sh "$action" \
+          nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh "$action" \
             --namespace "$PREVIEW_NAMESPACE" \
             --source "$source" \
             --pr "$pr_number" \
@@ -142,7 +142,7 @@ jobs:
 
       - name: Validate generated change
         run: |
-          nix develop -c kubectl kustomize platform/gitops/resources/databases/smoke/database-branch-smoke/preview >/tmp/databasebranch-preview.yaml
+          nix develop -c kubectl kustomize k8s/resources/databases/smoke/database-branch-smoke/preview >/tmp/databasebranch-preview.yaml
 
       - name: Create pull request
         shell: bash
@@ -157,7 +157,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "${{ steps.preview.outputs.git-branch }}"
-          git add platform/gitops/resources/databases/smoke/database-branch-smoke/preview
+          git add k8s/resources/databases/smoke/database-branch-smoke/preview
           git commit -m "${{ steps.preview.outputs.action }} database branch preview ${{ steps.preview.outputs.branch-name }}"
           git push -u origin "${{ steps.preview.outputs.git-branch }}"
 
@@ -174,7 +174,7 @@ jobs:
 
           ## Validation
 
-          - \`nix develop -c kubectl kustomize platform/gitops/resources/databases/smoke/database-branch-smoke/preview\`
+          - \`nix develop -c kubectl kustomize k8s/resources/databases/smoke/database-branch-smoke/preview\`
           EOF
 
           gh pr create \

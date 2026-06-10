@@ -11,7 +11,7 @@ It is installed as a Flux-managed Helm release in `crossplane-system`.
 | Helm chart | `crossplane-stable/crossplane` |
 | Chart version | `2.3.1` |
 | App version | `2.3.1` |
-| GitOps path | `platform/gitops/control-plane/crossplane/operator` |
+| GitOps path | `k8s/control-plane/crossplane/operator` |
 | Metrics | enabled |
 
 Crossplane packages are managed separately from the Helm release:
@@ -22,7 +22,7 @@ Crossplane packages are managed separately from the Helm release:
 | `function-go-templating` | `v0.12.1` | Render composed resources from ComputeInstance templates |
 | `function-auto-ready` | `v0.6.5` | Mark composite resources ready when composed resources are ready |
 
-Package manifests are tracked in `platform/gitops/control-plane/crossplane/packages`.
+Package manifests are tracked in `k8s/control-plane/crossplane/packages`.
 
 ## Platform GitOps Kustomizations
 
@@ -30,18 +30,18 @@ The platform layer is split by responsibility:
 
 | Flux Kustomization | GitOps path | Purpose |
 | --- | --- | --- |
-| `crossplane-packages` | `platform/gitops/control-plane/crossplane/packages` | Crossplane provider and function packages |
-| `compute-vm-catalog` | `platform/gitops/control-plane/services/compute/vm-catalog/standard` | Standard VM images and instance types |
-| `computeinstance-service` | `platform/gitops/control-plane/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
-| `computeinstance-backup` | `platform/gitops/control-plane/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
-| `databaseinstance-service` | `platform/gitops/control-plane/services/databases/databaseinstance` | DatabaseInstance XRD, Composition, and ProviderConfig |
-| `database-branch-service` | `platform/gitops/control-plane/services/databases/database-branch` | DatabaseBranch CRD, RBAC, and controller Deployment |
-| `percona-mysql-operator` | `platform/gitops/control-plane/services/databases/percona-mysql` | Percona Server for MySQL operator for the `mysql-percona` runtime |
+| `crossplane-packages` | `k8s/control-plane/crossplane/packages` | Crossplane provider and function packages |
+| `compute-vm-catalog` | `k8s/control-plane/services/compute/vm-catalog/standard` | Standard VM images and instance types |
+| `computeinstance-service` | `k8s/control-plane/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
+| `computeinstance-backup` | `k8s/control-plane/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
+| `databaseinstance-service` | `k8s/control-plane/services/databases/databaseinstance` | DatabaseInstance XRD, Composition, and ProviderConfig |
+| `database-branch-service` | `k8s/control-plane/services/databases/database-branch` | DatabaseBranch CRD, RBAC, and controller Deployment |
+| `percona-mysql-operator` | `k8s/control-plane/services/databases/percona-mysql` | Percona Server for MySQL operator for the `mysql-percona` runtime |
 
-Keep `platform/gitops/control-plane/crossplane` for engines and package
-runtime, and `platform/gitops/control-plane/services` for capabilities exposed
+Keep `k8s/control-plane/crossplane` for engines and package
+runtime, and `k8s/control-plane/services` for capabilities exposed
 to workloads. Concrete requests such as `ComputeInstance/debian-12-lan` stay
-under `platform/gitops/resources`.
+under `k8s/resources`.
 
 ## ComputeInstance
 
@@ -58,7 +58,7 @@ growth, and UI integration is tracked in
 | Kind | `ComputeInstance` |
 | XRD | `computeinstances.platform.kanadome.com` |
 | Composition | `standard-computeinstance` |
-| GitOps path | `platform/gitops/control-plane/services/compute/computeinstance` |
+| GitOps path | `k8s/control-plane/services/compute/computeinstance` |
 | Flux Kustomization | `computeinstance-service` |
 | ProviderConfig | `ClusterProviderConfig/in-cluster` |
 
@@ -116,7 +116,7 @@ Supported catalog images:
 | `nixos-26.05` | `vm-images/nixos-26-05-cloudinit-amd64` |
 
 The NixOS catalog image is generated from
-`scripts/build/nixos-26-05-computeinstance.nix` with
+`dev/scripts/build/nixos-26-05-computeinstance.nix` with
 `nixos-generators -f kubevirt` and uploaded to CDI. It is not fetched from a
 public HTTP qcow2 URL.
 
@@ -219,7 +219,7 @@ MVP limits:
 - no arbitrary cloud-init passthrough;
 - no Kairos, App VM, GPU, multiple NIC, or multiple disk support yet.
 
-Examples are in `examples/computeinstance`.
+Examples are in `docs/examples/computeinstance`.
 
 The older VM request API has been removed. Persistent VM workloads should use
 `ComputeInstance` only. The shared provider-kubernetes
@@ -247,7 +247,7 @@ runtime-specific operator YAML behind a smaller namespaced platform resource.
 | Kind | `DatabaseInstance` |
 | XRD | `databaseinstances.platform.kanadome.com` |
 | Composition | `cloudnativepg-databaseinstance` |
-| GitOps path | `platform/gitops/control-plane/services/databases/databaseinstance` |
+| GitOps path | `k8s/control-plane/services/databases/databaseinstance` |
 | Flux Kustomization | `databaseinstance-service` |
 | ProviderConfig | `ClusterProviderConfig/database-in-cluster` |
 
@@ -272,7 +272,7 @@ owner user before `status.ready` becomes true. For now, `DatabaseBranch`
 should only target PostgreSQL `DatabaseInstance` resources.
 
 The first GitOps-managed smoke workload lives at
-`platform/gitops/resources/databases/smoke/database-branch-smoke`. Flux applies
+`k8s/resources/databases/smoke/database-branch-smoke`. Flux applies
 `database-branch-smoke-source` first to request `DatabaseInstance/app-main` and
 seed a small source schema. The `database-branch-smoke-preview` Kustomization is
 the PR-like preview slot: add a temporary `DatabaseBranch` manifest there while
@@ -293,7 +293,7 @@ Job, status updates, finalizers, and TTL cleanup.
 | Kind | `DatabaseBranch` |
 | CRD | `databasebranches.platform.kanadome.com` |
 | Controller source | `controllers/database-branch` |
-| GitOps path | `platform/gitops/control-plane/services/databases/database-branch` |
+| GitOps path | `k8s/control-plane/services/databases/database-branch` |
 | Flux Kustomization | `database-branch-service` |
 
 Current implementation state:
@@ -318,12 +318,12 @@ Current implementation state:
 Generate a PR preview branch manifest with:
 
 ```sh
-nix develop -c scripts/ops/databasebranch-preview-gitops.sh create \
+nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
   --app-repo kanadomekei/example-app \
   --pr 123
 ```
 
-Preview app examples are in `examples/database-branch`. The app
+Preview app examples are in `docs/examples/database-branch`. The app
 should read `DATABASE_URL` from the generated branch Secret's `uri` key.
 For GitHub-driven operation, use the `DatabaseBranch Preview GitOps PR`
 workflow. It creates or removes the preview manifest in Git and opens a PR;
@@ -338,7 +338,7 @@ separate API or Bytebase/Atlas workflow.
 Operational rules for the MVP:
 
 - commit desired `DatabaseInstance` and `DatabaseBranch` resources under
-  `platform/gitops/resources`, not under `platform/gitops/control-plane`;
+  `k8s/resources`, not under `k8s/control-plane`;
 - do not commit generated CloudNativePG clusters, Pods, PVCs, Services, Jobs,
   or generated connection Secrets;
 - keep branch mode `SchemaOnly` until masked or data-bearing branch modes are
@@ -362,7 +362,7 @@ runtime: mysql-percona)`.
 | Namespace | `percona-mysql-system` |
 | Helm chart | `percona/ps-operator` |
 | Chart version | `1.1.0` |
-| GitOps path | `platform/gitops/control-plane/services/databases/percona-mysql` |
+| GitOps path | `k8s/control-plane/services/databases/percona-mysql` |
 | Flux Kustomization | `percona-mysql-operator` |
 
 The Helm release runs with `watchAllNamespaces: true` so the operator can
@@ -376,7 +376,7 @@ DatabaseBranch adapter or a future `DatabaseClass`.
 See `../design/database-multi-engine.md` for the staged multi-engine plan.
 
 The first smoke workload is tracked separately under
-`platform/gitops/resources/databases/smoke/percona-mysql-smoke`. It creates a small
+`k8s/resources/databases/smoke/percona-mysql-smoke`. It creates a small
 single-node `PerconaServerMySQL/mysql-smoke` in `percona-mysql-system`. This
 smoke shape uses unsafe single-node flags and is not a production MySQL
 topology. The smoke
@@ -395,7 +395,7 @@ Crossview provides a dashboard for Crossplane resources.
 | Helm chart | `crossview/crossview` |
 | Chart version | `4.4.0` |
 | App version | `v4.4.0` |
-| GitOps path | `platform/gitops/control-plane/ui/crossview` |
+| GitOps path | `k8s/control-plane/ui/crossview` |
 | URL | `https://crossview.kanadome.com` |
 | Origin service | `http://crossview-service.crossview.svc.cluster.local:80` |
 
@@ -424,7 +424,7 @@ self-service APIs.
 | Helm chart | `cnpg/cloudnative-pg` |
 | Chart version | `0.28.2` |
 | App version | `1.29.1` |
-| GitOps path | `platform/gitops/control-plane/services/databases/cloudnative-pg` |
+| GitOps path | `k8s/control-plane/services/databases/cloudnative-pg` |
 | Scope | cluster-wide |
 | PodMonitor | enabled |
 | Grafana dashboard | installed in `monitoring` |
@@ -452,7 +452,7 @@ storage path.
 | Storage | `1Gi` on `ceph-block` |
 | Database | `app` |
 | Owner | `app` |
-| GitOps path | `platform/gitops/resources/databases/smoke/postgres-smoke` |
+| GitOps path | `k8s/resources/databases/smoke/postgres-smoke` |
 
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
@@ -468,7 +468,7 @@ including future controller and build output images.
 | Helm chart | `harbor/harbor` |
 | Chart version | `1.19.0` |
 | App version | `v2.15.0` |
-| GitOps path | `platform/gitops/control-plane/services/registry/harbor` |
+| GitOps path | `k8s/control-plane/services/registry/harbor` |
 | Exposure | LAN-only Cilium `LoadBalancer` |
 | URL | `https://harbor.lan.kanadome.com` |
 | LAN IP | `192.168.11.230` |
@@ -514,7 +514,7 @@ operating virtual Kubernetes clusters.
 | Namespace | `vcluster-platform` |
 | Helm chart | `loft/vcluster-platform` |
 | Chart version | `4.9.1` |
-| GitOps path | `platform/gitops/control-plane/services/virtual-clusters/vcluster-platform` |
+| GitOps path | `k8s/control-plane/services/virtual-clusters/vcluster-platform` |
 | URL | `https://vcluster.kanadome.com` |
 | Origin service | `http://loft.vcluster-platform.svc.cluster.local:80` |
 | Storage | `10Gi` on `ceph-block` |
@@ -543,7 +543,7 @@ self-service templates.
 | Helm chart | `loft/vcluster` |
 | Chart version | `0.34.1` |
 | Release | `dev-vcluster` |
-| GitOps path | `platform/gitops/resources/virtual-clusters/dev/dev-vcluster` |
+| GitOps path | `k8s/resources/virtual-clusters/dev/dev-vcluster` |
 | Storage | `5Gi` on `ceph-block` |
 
 This virtual cluster is for platform validation and development workflows. Do
@@ -560,7 +560,7 @@ Promises. It is installed as a GitOps-managed upstream release manifest.
 | Namespace | `kratix-platform-system` |
 | Release | `latest` |
 | Manifest digest | `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a` |
-| GitOps path | `platform/gitops/control-plane/kratix` |
+| GitOps path | `k8s/control-plane/kratix` |
 | Controller | `kratix-platform-controller-manager` |
 | Certificate dependency | `cert-manager` |
 

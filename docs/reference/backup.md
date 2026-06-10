@@ -102,7 +102,7 @@ ComputeInstance backup helper creates a temporary read-only helper Pod for the
 stopped root PVC, then verifies that the Velero Backup reports completed CSI
 snapshots.
 
-Use `scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
+Use `dev/scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
 disposable stopped-VM restore drill before touching production VM disks.
 
 For VM-specific guidance, see `virtualization.md` and
@@ -151,7 +151,7 @@ durable cross-resource workflow history.
 The GitOps package is:
 
 ```text
-../../platform/gitops/control-plane/services/compute/backup-automation
+../../k8s/control-plane/services/compute/backup-automation
 ```
 
 The backup policy fields are interpreted as follows:

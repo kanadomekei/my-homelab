@@ -5,7 +5,7 @@ from the current CloudNativePG-only MVP into a multi-engine database platform.
 
 ## Current Runtime
 
-The current durable database runtime is:
+The first durable database runtime is:
 
 ```text
 postgres-cloudnativepg
@@ -19,9 +19,16 @@ It is implemented by:
 - `DatabaseBranch` controller logic that creates temporary CloudNativePG
   clusters and runs `pg_dump --schema-only | psql`.
 
-This is intentionally PostgreSQL-only today. The public API already uses
-platform kinds, but the implementation still has CloudNativePG and PostgreSQL
-details inside the controller and Composition.
+`DatabaseInstance` now also exposes a first MySQL runtime:
+
+```text
+mysql-percona
+```
+
+The API surface is intentionally still small. PostgreSQL remains the only
+runtime that supports `DatabaseBranch`; MySQL is limited to durable instance
+creation until normalized connection Secrets and schema-copy behavior are
+tested.
 
 ## Next Runtime Choice
 
@@ -48,9 +55,11 @@ The operator is installed as a platform service in:
 gitops/platform/services/databases/percona-mysql
 ```
 
-The first install is operator-only. It does not create a MySQL database
-instance yet. The Helm release uses chart `ps-operator` version `1.1.0` and
-runs in `percona-mysql-system`.
+The first install uses chart `ps-operator` version `1.1.0` and runs in
+`percona-mysql-system`. The operator watches all namespaces so
+`DatabaseInstance(engine: mysql, runtime: mysql-percona)` can create
+`PerconaServerMySQL` objects next to workload-owned `DatabaseInstance`
+resources.
 
 ## Runtime Names
 
@@ -59,7 +68,7 @@ Use stable runtime identifiers in docs, tests, labels, and future status:
 | Runtime | Engine | Operator | Purpose |
 | --- | --- | --- | --- |
 | `postgres-cloudnativepg` | `postgres` | CloudNativePG | Current durable PostgreSQL and branch MVP |
-| `mysql-percona` | `mysql` | Percona Server for MySQL Operator | Next MySQL runtime PoC |
+| `mysql-percona` | `mysql` | Percona Server for MySQL Operator | Durable MySQL instance MVP |
 | `mysql-vitess` | `mysql` | Vitess Operator | Future PlanetScale-like exploration |
 
 Do not add TiDB, CockroachDB, or YugabyteDB to the API before the runtime
@@ -70,17 +79,21 @@ adapter boundary exists and a concrete PoC is selected.
 Keep `DatabaseInstance` and `DatabaseBranch` as platform APIs. Do not expose raw
 operator CRDs to workload users.
 
-The current API can stay mostly unchanged while there is only one production
-runtime. Before adding MySQL instances to the user-facing API, introduce one of
-these selection models:
+The current API supports explicit runtime selection:
 
 ```yaml
 spec:
   engine: mysql
   runtime: mysql-percona
+  version: "8.4"
+  instances: 1
 ```
 
-or the preferred longer-term model:
+The first `mysql-percona` exposure is deliberately single-node only because
+the validated smoke shape uses Percona's unsafe size flags for one MySQL pod
+and one HAProxy pod. Multi-instance MySQL should be designed separately.
+
+The preferred longer-term model is still a class-based API:
 
 ```yaml
 spec:
@@ -88,14 +101,14 @@ spec:
     name: mysql-percona-small
 ```
 
-`DatabaseClass` is the preferred stable direction because it can own defaults
-for engine, runtime, version, storage, backup policy, monitoring, and size
-without growing the user-facing `DatabaseInstance` spec too quickly.
+`DatabaseClass` can own defaults for engine, runtime, version, storage, backup
+policy, monitoring, and size without growing the user-facing
+`DatabaseInstance` spec too quickly.
 
 ## Standard Connection Contract
 
-Every runtime should expose a platform-normalized connection Secret. Runtime
-specific operator Secrets should be treated as implementation details.
+Every runtime should eventually expose a platform-normalized connection Secret.
+Runtime-specific operator Secrets should be treated as implementation details.
 
 Required keys:
 
@@ -108,9 +121,10 @@ password
 uri
 ```
 
-PostgreSQL runtimes may additionally expose PostgreSQL-specific keys, and MySQL
-runtimes may expose MySQL-specific keys, but application examples should prefer
-`uri` or the normalized key set.
+PostgreSQL currently gets this from CloudNativePG's application Secret. The
+first `mysql-percona` MVP reports the Percona-generated `<name>-secrets` Secret
+in status, but it is not normalized yet. Application-facing MySQL examples
+should wait until the normalized Secret is added.
 
 ## DatabaseBranch Adapter Boundary
 
@@ -150,7 +164,7 @@ Do not assume all engines support the same branch behavior.
 
 | Capability | `postgres-cloudnativepg` | `mysql-percona` | `mysql-vitess` |
 | --- | --- | --- | --- |
-| Durable instance | yes | planned | future |
+| Durable instance | yes | yes, MVP | future |
 | Schema-only branch | yes | planned PoC | future |
 | Data branch | no | no | possible but separate design |
 | Online backup | future | operator-backed candidate | future |
@@ -159,16 +173,18 @@ Do not assume all engines support the same branch behavior.
 
 ## Implementation Order
 
-1. Keep CloudNativePG as the only active `DatabaseInstance` and
-   `DatabaseBranch` runtime.
+1. Keep CloudNativePG as the production `DatabaseBranch` runtime.
 2. Install the Percona Server for MySQL operator as a platform service.
 3. Refactor the `DatabaseBranch` controller internally to use runtime adapters.
    The first internal adapter boundary is now in place for
    `postgres-cloudnativepg`; the public CRD behavior is unchanged.
 4. Add a disposable `mysql-percona` smoke namespace and one manually managed
    MySQL runtime object.
-5. Design `DatabaseClass` before exposing MySQL through `DatabaseInstance`.
-6. Add `mysql-percona` schema-only branch support only after the normalized
+5. Expose `mysql-percona` through `DatabaseInstance(engine: mysql,
+   runtime: mysql-percona)` as a durable instance MVP.
+6. Design `DatabaseClass` before adding more runtime-specific defaults to
+   `DatabaseInstance`.
+7. Add `mysql-percona` schema-only branch support only after the normalized
    connection Secret contract is tested.
 
 ## Non-Goals

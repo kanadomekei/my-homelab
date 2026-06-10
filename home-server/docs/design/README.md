@@ -16,7 +16,7 @@ Current notes:
 - `database-branch-mvp.md`: CloudNativePG, schema-only DatabaseBranch, Atlas
   lint, and TTL cleanup design for the first database branching MVP.
 - `database-multi-engine.md`: staged plan for keeping CloudNativePG as
-  `postgres-cloudnativepg` while adding Percona Server for MySQL as the next
+  `postgres-cloudnativepg` while exposing Percona Server for MySQL as the
   `mysql-percona` runtime.
 - `databasebranch-preview-integration.md`: GitHub Actions, repository dispatch,
   GitOps PR, and future portal boundary for preview DatabaseBranch creation.

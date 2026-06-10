@@ -33,7 +33,7 @@ def test_percona_mysql_operator_is_operator_only_runtime_candidate():
     assert "databaseinstance.yaml" not in rendered_files
 
 
-def test_percona_mysql_operator_helmrelease_is_namespace_scoped():
+def test_percona_mysql_operator_helmrelease_watches_databaseinstance_namespaces():
     namespace = load_document(PERCONA / "namespace.yaml")
     repository = load_document(PERCONA / "helmrepository.yaml")
     release = load_document(PERCONA / "helmrelease.yaml")
@@ -46,7 +46,7 @@ def test_percona_mysql_operator_helmrelease_is_namespace_scoped():
     assert release["metadata"]["namespace"] == "percona-mysql-system"
     assert release["spec"]["chart"]["spec"]["chart"] == "ps-operator"
     assert release["spec"]["chart"]["spec"]["version"] == "1.1.0"
-    assert release["spec"]["values"]["watchAllNamespaces"] is False
+    assert release["spec"]["values"]["watchAllNamespaces"] is True
     assert release["spec"]["values"]["disableTelemetry"] is True
 
 

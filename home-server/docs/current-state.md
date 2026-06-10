@@ -69,8 +69,9 @@ Checked on 2026-06-09.
 - CloudNativePG scope: cluster-wide
 - Percona MySQL operator: `ps-operator` chart `1.1.0`
 - Percona MySQL namespace: `percona-mysql-system`
-- Percona MySQL scope: namespace-scoped operator with a small
-  `mysql-smoke` workload for runtime validation
+- Percona MySQL scope: watches all namespaces for `DatabaseInstance`
+  generated MySQL runtimes, with a small `mysql-smoke` workload for runtime
+  validation
 - PostgreSQL smoke cluster: `postgres-smoke/smoke-pg`, 1 instance, `1Gi` on
   `ceph-block`
 - vCluster Platform: `v4.9.1`

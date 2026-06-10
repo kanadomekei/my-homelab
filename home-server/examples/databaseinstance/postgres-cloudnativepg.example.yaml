@@ -1,0 +1,17 @@
+apiVersion: platform.kanadome.com/v1alpha1
+kind: DatabaseInstance
+metadata:
+  name: app-main
+  namespace: database-branch-smoke
+spec:
+  engine: postgres
+  runtime: postgres-cloudnativepg
+  version: "17"
+  size: small
+  instances: 1
+  storage:
+    size: 5Gi
+    storageClass: ceph-block
+  database:
+    name: app
+    owner: app

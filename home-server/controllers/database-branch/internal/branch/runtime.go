@@ -13,7 +13,9 @@ import (
 
 const (
 	EnginePostgres               = "postgres"
+	EngineMySQL                  = "mysql"
 	RuntimePostgresCloudNativePG = "postgres-cloudnativepg"
+	RuntimeMySQLPercona          = "mysql-percona"
 	RuntimeLabel                 = "platform.kanadome.com/database-runtime"
 )
 
@@ -43,6 +45,8 @@ func RuntimeAdapterForSource(source *unstructured.Unstructured) (RuntimeAdapter,
 		switch engine {
 		case "", EnginePostgres:
 			runtimeID = RuntimePostgresCloudNativePG
+		case EngineMySQL:
+			runtimeID = RuntimeMySQLPercona
 		default:
 			return nil, fmt.Errorf("no default database runtime for engine %q", engine)
 		}
@@ -50,6 +54,8 @@ func RuntimeAdapterForSource(source *unstructured.Unstructured) (RuntimeAdapter,
 	switch runtimeID {
 	case RuntimePostgresCloudNativePG:
 		return PostgresCloudNativePGRuntime{}, nil
+	case RuntimeMySQLPercona:
+		return nil, fmt.Errorf("database runtime %q does not support DatabaseBranch yet", runtimeID)
 	default:
 		return nil, fmt.Errorf("unsupported database runtime %q", runtimeID)
 	}

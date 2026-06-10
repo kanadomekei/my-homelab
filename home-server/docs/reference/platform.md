@@ -264,9 +264,11 @@ The API currently supports:
 PostgreSQL exposes CloudNativePG readiness, service names, database name,
 owner, and application connection Secret name in status. MySQL is intentionally
 limited to `instances: 1` in the first MVP. It exposes the Percona HAProxy
-Service name and Percona-generated `<name>-secrets` Secret in status, but the
-normalized application connection Secret is not implemented yet. For now,
-`DatabaseBranch` should only target PostgreSQL `DatabaseInstance` resources.
+Service name in status and creates a normalized application Secret named
+`<instance>-<owner>` with `host`, `port`, `database`, `username`, `password`,
+and `uri`. A generated bootstrap Job creates the requested MySQL database and
+owner user before `status.ready` becomes true. For now, `DatabaseBranch`
+should only target PostgreSQL `DatabaseInstance` resources.
 
 The first GitOps-managed smoke workload lives at
 `gitops/workloads/databases/smoke/database-branch-smoke`. Flux applies

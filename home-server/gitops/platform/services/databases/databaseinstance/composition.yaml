@@ -47,6 +47,9 @@ spec:
             {{- $backup := dig "backup" (dict) $spec -}}
             {{- $backupEnabled := dig "enabled" false $backup -}}
             {{- $clusterName := $name -}}
+            {{- $runtimeSecretName := printf "%s-secrets" $clusterName -}}
+            {{- $appPasswordSecretName := printf "%s-app-password" $clusterName -}}
+            {{- $mysqlInitJobName := printf "%s-mysql-init" $clusterName | trunc 63 | trimSuffix "-" -}}
             {{- $imageName := printf "ghcr.io/cloudnative-pg/postgresql:%s" $version -}}
             {{- $connectionSecretName := printf "%s-%s" $clusterName $owner -}}
             {{- $rwServiceName := printf "%s-rw" $clusterName -}}
@@ -70,7 +73,6 @@ spec:
             {{- end -}}
             {{- if eq $runtime "mysql-percona" -}}
             {{- $imageName = "percona/percona-server:8.4.8-8.1" -}}
-            {{- $connectionSecretName = printf "%s-secrets" $clusterName -}}
             {{- $rwServiceName = printf "%s-haproxy" $clusterName -}}
             {{- $roServiceName = "" -}}
             {{- $readServiceName = "" -}}
@@ -97,6 +99,25 @@ spec:
             {{- if eq $runtime "mysql-percona" -}}
             {{- $resourceName = "mysql-cluster" -}}
             {{- end -}}
+            {{- $mysqlAppPasswordObserved := false -}}
+            {{- $mysqlAppPassword := "" -}}
+            {{- $mysqlAppPasswordResources := getExtraResources . "mysql-app-password" -}}
+            {{- if gt (len (default (list) $mysqlAppPasswordResources)) 0 -}}
+            {{- $mysqlAppPasswordObserved = true -}}
+            {{- $mysqlAppPasswordSecret := (index $mysqlAppPasswordResources 0).resource -}}
+            {{- $mysqlAppPasswordData := dig "data" (dict) $mysqlAppPasswordSecret -}}
+            {{- $mysqlAppPassword = (dig "password" "" $mysqlAppPasswordData | b64dec | trim) -}}
+            {{- end -}}
+            {{- if and (eq $runtime "mysql-percona") (eq $mysqlAppPassword "") -}}
+            {{- $mysqlAppPassword = randAlphaNum 32 -}}
+            {{- end -}}
+            {{- $mysqlRootPassword := "" -}}
+            {{- $mysqlRuntimeSecretResources := getExtraResources . "mysql-runtime-secret" -}}
+            {{- if gt (len (default (list) $mysqlRuntimeSecretResources)) 0 -}}
+            {{- $mysqlRuntimeSecret := (index $mysqlRuntimeSecretResources 0).resource -}}
+            {{- $mysqlRuntimeSecretData := dig "data" (dict) $mysqlRuntimeSecret -}}
+            {{- $mysqlRootPassword = (dig "root" "" $mysqlRuntimeSecretData | b64dec | trim) -}}
+            {{- end -}}
             {{- if and $observed (hasKey $observed $resourceName) -}}
             {{- $clusterObj = (index $observed $resourceName).resource -}}
             {{- end -}}
@@ -116,6 +137,43 @@ spec:
             {{- $ready = eq $phase "ready" -}}
             {{- $readyInstances = dig "mysql" "ready" 0 $clusterStatus -}}
             {{- $currentPrimary = dig "host" "" $clusterStatus -}}
+            {{- $mysqlRuntimeReady := $ready -}}
+            {{- $mysqlInitObj := dict -}}
+            {{- if and $observed (hasKey $observed "mysql-init-job") -}}
+            {{- $mysqlInitObj = (index $observed "mysql-init-job").resource -}}
+            {{- end -}}
+            {{- $mysqlInitStatus := dig "status" "atProvider" "manifest" "status" (dict) $mysqlInitObj -}}
+            {{- $mysqlInitComplete := false -}}
+            {{- $mysqlInitConditions := dig "conditions" (list) $mysqlInitStatus -}}
+            {{- range $condition := $mysqlInitConditions -}}
+            {{- if and (eq (dig "type" "" $condition) "Complete") (eq (dig "status" "" $condition) "True") -}}
+            {{- $mysqlInitComplete = true -}}
+            {{- end -}}
+            {{- end -}}
+            {{- if not $mysqlAppPasswordObserved -}}
+            {{- $phase = "WaitingForMySQLAppPasswordSecret" -}}
+            {{- else if eq $mysqlRootPassword "" -}}
+            {{- $phase = "WaitingForMySQLRuntimeSecret" -}}
+            {{- else if and $mysqlRuntimeReady (not $mysqlInitComplete) -}}
+            {{- $phase = "InitializingDatabase" -}}
+            {{- end -}}
+            {{- $ready = and $mysqlRuntimeReady $mysqlAppPasswordObserved (ne $mysqlRootPassword "") $mysqlInitComplete -}}
+            {{- end -}}
+            {{- if eq $runtime "mysql-percona" }}
+            ---
+            apiVersion: meta.gotemplating.fn.crossplane.io/v1alpha1
+            kind: ExtraResources
+            requirements:
+              mysql-app-password:
+                apiVersion: v1
+                kind: Secret
+                matchName: {{ $appPasswordSecretName }}
+                namespace: {{ $namespace }}
+              mysql-runtime-secret:
+                apiVersion: v1
+                kind: Secret
+                matchName: {{ $runtimeSecretName }}
+                namespace: {{ $namespace }}
             {{- end -}}
             {{- if eq $runtime "postgres-cloudnativepg" }}
             ---
@@ -174,6 +232,40 @@ spec:
             apiVersion: kubernetes.m.crossplane.io/v1alpha1
             kind: Object
             metadata:
+              name: {{ printf "%s-mysql-app-password" $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "mysql-app-password-secret" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: databaseinstance-api
+            spec:
+              managementPolicies:
+                - Observe
+                - Create
+                - LateInitialize
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: Secret
+                  metadata:
+                    name: {{ $appPasswordSecretName }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: databaseinstance-api
+                      platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/database-runtime: {{ $runtime }}
+                  type: Opaque
+                  stringData:
+                    password: {{ $mysqlAppPassword | quote }}
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: database-in-cluster
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
               name: {{ printf "%s-percona-mysql" $name }}
               namespace: {{ $namespace }}
               annotations:
@@ -203,6 +295,7 @@ spec:
                       - percona.com/delete-mysql-pvc
                   spec:
                     crVersion: 1.1.0
+                    secretsName: {{ $runtimeSecretName }}
                     updateStrategy: SmartUpdate
                     unsafeFlags:
                       mysqlSize: true
@@ -253,6 +346,137 @@ spec:
               providerConfigRef:
                 kind: ClusterProviderConfig
                 name: database-in-cluster
+            {{- if and $mysqlAppPasswordObserved (ne $mysqlRootPassword "") }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ printf "%s-mysql-init-job" $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "mysql-init-job" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: databaseinstance-api
+            spec:
+              readiness:
+                policy: DeriveFromCelQuery
+                celQuery: has(object.status) && has(object.status.conditions) && object.status.conditions.exists(c, c.type == 'Complete' && c.status == 'True')
+              references:
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ printf "%s-percona-mysql" $name }}
+                    namespace: {{ $namespace }}
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ printf "%s-mysql-app-password" $name }}
+                    namespace: {{ $namespace }}
+              forProvider:
+                manifest:
+                  apiVersion: batch/v1
+                  kind: Job
+                  metadata:
+                    name: {{ $mysqlInitJobName }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: databaseinstance-api
+                      platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/database-runtime: {{ $runtime }}
+                  spec:
+                    backoffLimit: 3
+                    ttlSecondsAfterFinished: 3600
+                    template:
+                      metadata:
+                        labels:
+                          app.kubernetes.io/name: {{ $name }}
+                          app.kubernetes.io/part-of: databaseinstance-api
+                          platform.kanadome.com/databaseinstance: {{ $name }}
+                          platform.kanadome.com/database-runtime: {{ $runtime }}
+                      spec:
+                        restartPolicy: Never
+                        automountServiceAccountToken: false
+                        containers:
+                          - name: mysql-init
+                            image: {{ $imageName }}
+                            imagePullPolicy: IfNotPresent
+                            command:
+                              - /bin/bash
+                              - -ec
+                              - |
+                                for i in $(seq 1 120); do
+                                  if mysql -h "$MYSQL_HOST" -uroot -p"$ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1; then
+                                    break
+                                  fi
+                                  sleep 5
+                                done
+                                mysql -h "$MYSQL_HOST" -uroot -p"$ROOT_PASSWORD" <<SQL
+                                CREATE DATABASE IF NOT EXISTS `{{ $databaseName }}`;
+                                CREATE USER IF NOT EXISTS '{{ $owner }}'@'%' IDENTIFIED BY '${APP_PASSWORD}';
+                                ALTER USER '{{ $owner }}'@'%' IDENTIFIED BY '${APP_PASSWORD}';
+                                GRANT ALL PRIVILEGES ON `{{ $databaseName }}`.* TO '{{ $owner }}'@'%';
+                                FLUSH PRIVILEGES;
+                                SQL
+                            env:
+                              - name: MYSQL_HOST
+                                value: {{ $rwServiceName | quote }}
+                              - name: ROOT_PASSWORD
+                                valueFrom:
+                                  secretKeyRef:
+                                    name: {{ $runtimeSecretName }}
+                                    key: root
+                              - name: APP_PASSWORD
+                                valueFrom:
+                                  secretKeyRef:
+                                    name: {{ $appPasswordSecretName }}
+                                    key: password
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: database-in-cluster
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ printf "%s-mysql-connection-secret" $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "connection-secret" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: databaseinstance-api
+            spec:
+              references:
+                - dependsOn:
+                    apiVersion: kubernetes.m.crossplane.io/v1alpha1
+                    kind: Object
+                    name: {{ printf "%s-mysql-init-job" $name }}
+                    namespace: {{ $namespace }}
+              forProvider:
+                manifest:
+                  apiVersion: v1
+                  kind: Secret
+                  metadata:
+                    name: {{ $connectionSecretName }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: databaseinstance-api
+                      platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/database-runtime: {{ $runtime }}
+                  type: Opaque
+                  stringData:
+                    host: {{ printf "%s.%s.svc.cluster.local" $rwServiceName $namespace | quote }}
+                    port: "3306"
+                    database: {{ $databaseName | quote }}
+                    username: {{ $owner | quote }}
+                    password: {{ $mysqlAppPassword | quote }}
+                    uri: {{ printf "mysql://%s:%s@%s.%s.svc.cluster.local:3306/%s" $owner $mysqlAppPassword $rwServiceName $namespace $databaseName | quote }}
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: database-in-cluster
+            {{- end }}
             {{- end }}
             ---
             apiVersion: {{ $xr.apiVersion }}

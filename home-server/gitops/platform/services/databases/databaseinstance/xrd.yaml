@@ -19,6 +19,9 @@ spec:
         - name: Engine
           type: string
           jsonPath: .spec.engine
+        - name: Runtime
+          type: string
+          jsonPath: .status.runtime
         - name: Version
           type: string
           jsonPath: .spec.version
@@ -43,7 +46,7 @@ spec:
       schema:
         openAPIV3Schema:
           type: object
-          description: DatabaseInstance requests a durable PostgreSQL database backed by CloudNativePG.
+          description: DatabaseInstance requests a durable database backed by a platform-managed runtime.
           properties:
             spec:
               type: object
@@ -51,17 +54,32 @@ spec:
                 - database
                 - engine
                 - version
+              x-kubernetes-validations:
+                - rule: (self.engine == 'postgres' && self.version == '17') || (self.engine == 'mysql' && self.version == '8.4')
+                  message: engine and version must be a supported pair.
+                - rule: "!has(self.runtime) || (self.engine == 'postgres' && self.runtime == 'postgres-cloudnativepg') || (self.engine == 'mysql' && self.runtime == 'mysql-percona')"
+                  message: runtime must match engine.
+                - rule: self.engine != 'mysql' || !has(self.instances) || self.instances == 1
+                  message: mysql-percona MVP supports instances=1 only.
               properties:
                 engine:
                   type: string
-                  description: Database engine. The MVP supports PostgreSQL only.
+                  description: Database engine.
                   enum:
                     - postgres
+                    - mysql
+                runtime:
+                  type: string
+                  description: Runtime implementation. If omitted, the platform defaults by engine.
+                  enum:
+                    - postgres-cloudnativepg
+                    - mysql-percona
                 version:
                   type: string
-                  description: PostgreSQL major version.
+                  description: Engine version. PostgreSQL uses major versions; MySQL uses the selected Percona major.minor stream.
                   enum:
                     - "17"
+                    - "8.4"
                 size:
                   type: string
                   description: Database compute size preset.
@@ -72,7 +90,7 @@ spec:
                     - large
                 instances:
                   type: integer
-                  description: CloudNativePG instance count. The MVP defaults to a single instance.
+                  description: Runtime instance count. The MVP defaults to a single instance.
                   default: 1
                   enum:
                     - 1
@@ -80,19 +98,19 @@ spec:
                     - 3
                 storage:
                   type: object
-                  description: PostgreSQL data volume settings.
+                  description: Runtime data volume settings.
                   default:
                     size: 5Gi
                     storageClass: ceph-block
                   properties:
                     size:
                       type: string
-                      description: PostgreSQL data PVC size.
+                      description: Data PVC size.
                       default: 5Gi
                       pattern: ^([1-9][0-9]?|100)Gi$
                     storageClass:
                       type: string
-                      description: StorageClass for PostgreSQL data PVCs.
+                      description: StorageClass for runtime data PVCs.
                       default: ceph-block
                       enum:
                         - ceph-block
@@ -113,7 +131,7 @@ spec:
                       pattern: ^[a-z][a-z0-9_]{0,62}$
                 monitoring:
                   type: object
-                  description: Monitoring integration for the generated CloudNativePG cluster.
+                  description: Monitoring integration for the generated runtime.
                   default:
                     podMonitorEnabled: true
                   properties:
@@ -132,6 +150,8 @@ spec:
             status:
               type: object
               properties:
+                runtime:
+                  type: string
                 phase:
                   type: string
                 ready:

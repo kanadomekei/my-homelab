@@ -26,7 +26,7 @@ spec:
       retries: 3
   values:
     replicaCount: 1
-    watchAllNamespaces: false
+    watchAllNamespaces: true
     disableTelemetry: true
     env:
       logStructured: true

@@ -37,6 +37,12 @@ func testSourceDatabaseInstance(engine string) *unstructured.Unstructured {
 	return obj
 }
 
+func testSourceDatabaseInstanceWithRuntime(engine, runtime string) *unstructured.Unstructured {
+	obj := testSourceDatabaseInstance(engine)
+	_ = unstructured.SetNestedField(obj.Object, runtime, "spec", "runtime")
+	return obj
+}
+
 func TestSpecFromUnstructured(t *testing.T) {
 	spec, err := SpecFromUnstructured(testBranch())
 	if err != nil {
@@ -118,9 +124,21 @@ func TestRuntimeAdapterForSourceDefaultsPostgresToCloudNativePG(t *testing.T) {
 	}
 }
 
-func TestRuntimeAdapterForSourceRejectsUnsupportedEngine(t *testing.T) {
+func TestRuntimeAdapterForSourceDefaultsMySQLToUnsupportedPerconaBranchRuntime(t *testing.T) {
 	if _, err := RuntimeAdapterForSource(testSourceDatabaseInstance("mysql")); err == nil {
-		t.Fatal("expected unsupported runtime error")
+		t.Fatal("expected unsupported mysql branch runtime error")
+	}
+}
+
+func TestRuntimeAdapterForSourceRejectsExplicitMySQLPerconaBranchRuntime(t *testing.T) {
+	if _, err := RuntimeAdapterForSource(testSourceDatabaseInstanceWithRuntime("mysql", RuntimeMySQLPercona)); err == nil {
+		t.Fatal("expected unsupported mysql branch runtime error")
+	}
+}
+
+func TestRuntimeAdapterForSourceRejectsUnknownEngine(t *testing.T) {
+	if _, err := RuntimeAdapterForSource(testSourceDatabaseInstance("sqlite")); err == nil {
+		t.Fatal("expected unsupported engine error")
 	}
 }
 

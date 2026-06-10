@@ -2,9 +2,11 @@
 
 This path creates the first disposable `mysql-percona` runtime smoke cluster.
 
-The Percona operator currently runs with `watchAllNamespaces: false`, so the
-`PerconaServerMySQL` object is intentionally created in `percona-mysql-system`.
-Keep this smoke cluster small and unsafe-only for validation:
+The `PerconaServerMySQL` object is intentionally kept in
+`percona-mysql-system` as an operator smoke workload. `DatabaseInstance`
+MySQL resources can create runtime objects in workload namespaces because the
+operator watches all namespaces. Keep this smoke cluster small and unsafe-only
+for validation:
 
 - one MySQL pod;
 - one HAProxy pod;
@@ -20,5 +22,5 @@ missing `backup` block can make the reconciler panic before HAProxy and status
 are fully reconciled.
 
 This is not a production MySQL shape. It exists to validate the operator,
-status fields, generated Services, and Secret format before exposing MySQL
-through `DatabaseInstance`.
+status fields, generated Services, and Secret format independently from the
+Crossplane-backed `DatabaseInstance` API.

@@ -90,12 +90,11 @@ committed back to Git.
 The older VM request API has been removed, so `ComputeInstance` is the only
 supported VM platform API.
 
-For databases, `DatabaseInstance` currently provides a durable PostgreSQL API
-backed by CloudNativePG, while `DatabaseBranch` is the temporary schema-only
-branch API for PR and preview workflows. Percona Operator for MySQL based on
-Percona Server for MySQL is installed as the next MySQL runtime candidate, but
-MySQL is not yet exposed through `DatabaseInstance`. Atlas validates migrations
-in CI; it does not create branch databases.
+For databases, `DatabaseInstance` provides durable PostgreSQL through
+CloudNativePG and durable MySQL through Percona Operator for MySQL based on
+Percona Server for MySQL. `DatabaseBranch` is still PostgreSQL-only and
+provides temporary schema-only branches for PR and preview workflows. Atlas
+validates migrations in CI; it does not create branch databases.
 
 ## Serverless
 

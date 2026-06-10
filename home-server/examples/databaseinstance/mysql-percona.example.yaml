@@ -1,0 +1,17 @@
+apiVersion: platform.kanadome.com/v1alpha1
+kind: DatabaseInstance
+metadata:
+  name: mysql-app
+  namespace: mysql-app-dev
+spec:
+  engine: mysql
+  runtime: mysql-percona
+  version: "8.4"
+  size: small
+  instances: 1
+  storage:
+    size: 5Gi
+    storageClass: ceph-block
+  database:
+    name: app
+    owner: app

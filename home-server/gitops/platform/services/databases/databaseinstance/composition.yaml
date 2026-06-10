@@ -11,7 +11,7 @@ spec:
     kind: DatabaseInstance
   mode: Pipeline
   pipeline:
-    - step: render-cloudnativepg-cluster
+    - step: render-database-runtime
       functionRef:
         name: function-go-templating
       input:
@@ -24,6 +24,15 @@ spec:
             {{- $name := $xr.metadata.name -}}
             {{- $namespace := $xr.metadata.namespace -}}
             {{- $spec := $xr.spec -}}
+            {{- $engine := dig "engine" "postgres" $spec -}}
+            {{- $runtime := dig "runtime" "" $spec -}}
+            {{- if eq $runtime "" -}}
+            {{- if eq $engine "mysql" -}}
+            {{- $runtime = "mysql-percona" -}}
+            {{- else -}}
+            {{- $runtime = "postgres-cloudnativepg" -}}
+            {{- end -}}
+            {{- end -}}
             {{- $version := dig "version" "17" $spec -}}
             {{- $size := dig "size" "small" $spec -}}
             {{- $instances := dig "instances" 1 $spec -}}
@@ -37,8 +46,8 @@ spec:
             {{- $podMonitorEnabled := dig "podMonitorEnabled" true $monitoring -}}
             {{- $backup := dig "backup" (dict) $spec -}}
             {{- $backupEnabled := dig "enabled" false $backup -}}
-            {{- $imageName := printf "ghcr.io/cloudnative-pg/postgresql:%s" $version -}}
             {{- $clusterName := $name -}}
+            {{- $imageName := printf "ghcr.io/cloudnative-pg/postgresql:%s" $version -}}
             {{- $connectionSecretName := printf "%s-%s" $clusterName $owner -}}
             {{- $rwServiceName := printf "%s-rw" $clusterName -}}
             {{- $roServiceName := printf "%s-ro" $clusterName -}}
@@ -59,10 +68,37 @@ spec:
             {{- $cpuLimit = "2000m" -}}
             {{- $memoryLimit = "2Gi" -}}
             {{- end -}}
+            {{- if eq $runtime "mysql-percona" -}}
+            {{- $imageName = "percona/percona-server:8.4.8-8.1" -}}
+            {{- $connectionSecretName = printf "%s-secrets" $clusterName -}}
+            {{- $rwServiceName = printf "%s-haproxy" $clusterName -}}
+            {{- $roServiceName = "" -}}
+            {{- $readServiceName = "" -}}
+            {{- $cpuRequest = "250m" -}}
+            {{- $memoryRequest = "512Mi" -}}
+            {{- $cpuLimit = "1" -}}
+            {{- $memoryLimit = "4Gi" -}}
+            {{- if eq $size "medium" -}}
+            {{- $cpuRequest = "500m" -}}
+            {{- $memoryRequest = "1Gi" -}}
+            {{- $cpuLimit = "2" -}}
+            {{- $memoryLimit = "6Gi" -}}
+            {{- end -}}
+            {{- if eq $size "large" -}}
+            {{- $cpuRequest = "1000m" -}}
+            {{- $memoryRequest = "2Gi" -}}
+            {{- $cpuLimit = "4" -}}
+            {{- $memoryLimit = "8Gi" -}}
+            {{- end -}}
+            {{- end -}}
             {{- $observed := .observed.resources -}}
             {{- $clusterObj := dict -}}
-            {{- if and $observed (hasKey $observed "postgresql-cluster") -}}
-            {{- $clusterObj = (index $observed "postgresql-cluster").resource -}}
+            {{- $resourceName := "postgresql-cluster" -}}
+            {{- if eq $runtime "mysql-percona" -}}
+            {{- $resourceName = "mysql-cluster" -}}
+            {{- end -}}
+            {{- if and $observed (hasKey $observed $resourceName) -}}
+            {{- $clusterObj = (index $observed $resourceName).resource -}}
             {{- end -}}
             {{- $clusterStatus := dig "status" "atProvider" "manifest" "status" (dict) $clusterObj -}}
             {{- $phase := dig "phase" "Pending" $clusterStatus -}}
@@ -75,6 +111,13 @@ spec:
             {{- end -}}
             {{- $readyInstances := dig "readyInstances" 0 $clusterStatus -}}
             {{- $currentPrimary := dig "currentPrimary" "" $clusterStatus -}}
+            {{- if eq $runtime "mysql-percona" -}}
+            {{- $phase = dig "state" "Pending" $clusterStatus -}}
+            {{- $ready = eq $phase "ready" -}}
+            {{- $readyInstances = dig "mysql" "ready" 0 $clusterStatus -}}
+            {{- $currentPrimary = dig "host" "" $clusterStatus -}}
+            {{- end -}}
+            {{- if eq $runtime "postgres-cloudnativepg" }}
             ---
             apiVersion: kubernetes.m.crossplane.io/v1alpha1
             kind: Object
@@ -101,6 +144,7 @@ spec:
                       app.kubernetes.io/name: {{ $name }}
                       app.kubernetes.io/part-of: databaseinstance-api
                       platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/database-runtime: {{ $runtime }}
                       platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
                   spec:
                     instances: {{ $instances }}
@@ -124,10 +168,97 @@ spec:
               providerConfigRef:
                 kind: ClusterProviderConfig
                 name: database-in-cluster
+            {{- end }}
+            {{- if eq $runtime "mysql-percona" }}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ printf "%s-percona-mysql" $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "mysql-cluster" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: databaseinstance-api
+            spec:
+              readiness:
+                policy: DeriveFromCelQuery
+                celQuery: has(object.status) && has(object.status.state) && object.status.state == 'ready'
+              forProvider:
+                manifest:
+                  apiVersion: ps.percona.com/v1
+                  kind: PerconaServerMySQL
+                  metadata:
+                    name: {{ $clusterName }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: databaseinstance-api
+                      platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/database-runtime: {{ $runtime }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                    finalizers:
+                      - percona.com/delete-mysql-pods-in-order
+                      - percona.com/delete-mysql-pvc
+                  spec:
+                    crVersion: 1.1.0
+                    updateStrategy: SmartUpdate
+                    unsafeFlags:
+                      mysqlSize: true
+                      proxySize: true
+                    mysql:
+                      clusterType: group-replication
+                      autoRecovery: true
+                      size: {{ $instances }}
+                      image: {{ $imageName }}
+                      imagePullPolicy: IfNotPresent
+                      gracePeriod: 60
+                      resources:
+                        requests:
+                          cpu: {{ $cpuRequest | quote }}
+                          memory: {{ $memoryRequest | quote }}
+                        limits:
+                          cpu: {{ $cpuLimit | quote }}
+                          memory: {{ $memoryLimit | quote }}
+                      exposePrimary:
+                        enabled: true
+                      volumeSpec:
+                        persistentVolumeClaim:
+                          storageClassName: {{ $storageClass }}
+                          resources:
+                            requests:
+                              storage: {{ $storageSize }}
+                    proxy:
+                      haproxy:
+                        enabled: true
+                        size: 1
+                        image: percona/haproxy:2.8.18-1
+                        imagePullPolicy: IfNotPresent
+                        resources:
+                          requests:
+                            cpu: 100m
+                            memory: 128Mi
+                          limits:
+                            cpu: 500m
+                            memory: 512Mi
+                      router:
+                        enabled: false
+                    pmm:
+                      enabled: false
+                    backup:
+                      enabled: false
+                      pitr:
+                        enabled: false
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: database-in-cluster
+            {{- end }}
             ---
             apiVersion: {{ $xr.apiVersion }}
             kind: {{ $xr.kind }}
             status:
+              runtime: {{ $runtime | quote }}
               phase: {{ $phase | quote }}
               ready: {{ $ready }}
               clusterName: {{ $clusterName | quote }}

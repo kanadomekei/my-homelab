@@ -58,6 +58,15 @@ rules:
       - list
       - watch
   - apiGroups:
+      - cert-manager.io
+    resources:
+      - certificates
+    verbs:
+      - delete
+      - get
+      - list
+      - watch
+  - apiGroups:
       - batch
     resources:
       - jobs

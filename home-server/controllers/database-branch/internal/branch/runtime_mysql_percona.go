@@ -28,6 +28,12 @@ var PerconaServerMySQLGVK = schema.GroupVersionKind{
 	Kind:    "PerconaServerMySQL",
 }
 
+var CertificateGVK = schema.GroupVersionKind{
+	Group:   "cert-manager.io",
+	Version: "v1",
+	Kind:    "Certificate",
+}
+
 type MySQLPerconaRuntime struct{}
 
 func (MySQLPerconaRuntime) ID() string {
@@ -272,6 +278,27 @@ func (adapter MySQLPerconaRuntime) CleanupRefs(spec BranchSpec) []ObjectRef {
 			Key:    types.NamespacedName{Namespace: spec.Namespace, Name: adapter.RuntimeResourceName(spec)},
 			Object: cluster,
 		},
+	}
+	for _, name := range []string{
+		fmt.Sprintf("%s-ca-cert", adapter.RuntimeResourceName(spec)),
+		fmt.Sprintf("%s-ssl", adapter.RuntimeResourceName(spec)),
+	} {
+		certificate := &unstructured.Unstructured{}
+		certificate.SetGroupVersionKind(CertificateGVK)
+		refs = append(refs, ObjectRef{
+			Key:    types.NamespacedName{Namespace: spec.Namespace, Name: name},
+			Object: certificate,
+		})
+	}
+	for _, prefix := range []string{
+		fmt.Sprintf("%s-ca-cert-", adapter.RuntimeResourceName(spec)),
+		fmt.Sprintf("%s-ssl-", adapter.RuntimeResourceName(spec)),
+	} {
+		refs = append(refs, ObjectRef{
+			Key:        types.NamespacedName{Namespace: spec.Namespace},
+			Object:     &corev1.Secret{},
+			NamePrefix: prefix,
+		})
 	}
 	for _, name := range []string{
 		adapter.AppPasswordSecretName(spec),

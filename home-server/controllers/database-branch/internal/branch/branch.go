@@ -310,6 +310,12 @@ func (r *Reconciler) cleanup(ctx context.Context, spec BranchSpec, adapter Runti
 		return err
 	}
 	for _, ref := range adapter.CleanupRefs(spec) {
+		if ref.NamePrefix != "" {
+			if err := r.deleteSecretsWithPrefix(ctx, ref.Key.Namespace, ref.NamePrefix); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := r.deleteIfExists(ctx, ref.Key, ref.Object); err != nil {
 			return err
 		}
@@ -322,6 +328,23 @@ func (r *Reconciler) deleteIfExists(ctx context.Context, key types.NamespacedNam
 		return client.IgnoreNotFound(err)
 	}
 	return client.IgnoreNotFound(r.Delete(ctx, obj))
+}
+
+func (r *Reconciler) deleteSecretsWithPrefix(ctx context.Context, namespace, prefix string) error {
+	secrets := &corev1.SecretList{}
+	if err := r.List(ctx, secrets, client.InNamespace(namespace)); err != nil {
+		return err
+	}
+	for i := range secrets.Items {
+		secret := &secrets.Items[i]
+		if !strings.HasPrefix(secret.Name, prefix) {
+			continue
+		}
+		if err := r.Delete(ctx, secret); err != nil {
+			return client.IgnoreNotFound(err)
+		}
+	}
+	return nil
 }
 
 func (r *Reconciler) removeFinalizer(ctx context.Context, key types.NamespacedName) error {

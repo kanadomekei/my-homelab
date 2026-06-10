@@ -43,7 +43,7 @@ spec:
       schema:
         openAPIV3Schema:
           type: object
-          description: DatabaseBranch requests a temporary schema-only PostgreSQL branch database.
+          description: DatabaseBranch requests a temporary schema-only branch database.
           properties:
             spec:
               type: object
@@ -114,6 +114,10 @@ spec:
               type: object
               properties:
                 phase:
+                  type: string
+                engine:
+                  type: string
+                runtime:
                   type: string
                 reason:
                   type: string

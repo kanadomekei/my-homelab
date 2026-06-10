@@ -51,11 +51,15 @@ func RuntimeAdapterForSource(source *unstructured.Unstructured) (RuntimeAdapter,
 			return nil, fmt.Errorf("no default database runtime for engine %q", engine)
 		}
 	}
+	return RuntimeAdapterForID(runtimeID)
+}
+
+func RuntimeAdapterForID(runtimeID string) (RuntimeAdapter, error) {
 	switch runtimeID {
 	case RuntimePostgresCloudNativePG:
 		return PostgresCloudNativePGRuntime{}, nil
 	case RuntimeMySQLPercona:
-		return nil, fmt.Errorf("database runtime %q does not support DatabaseBranch yet", runtimeID)
+		return MySQLPerconaRuntime{}, nil
 	default:
 		return nil, fmt.Errorf("unsupported database runtime %q", runtimeID)
 	}

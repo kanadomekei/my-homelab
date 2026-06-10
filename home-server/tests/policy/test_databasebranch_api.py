@@ -49,6 +49,8 @@ def test_databasebranch_crd_exposes_schema_only_ttl_api_and_status():
         "ceph-block"
     ]
     assert status_properties["phase"]["type"] == "string"
+    assert status_properties["engine"]["type"] == "string"
+    assert status_properties["runtime"]["type"] == "string"
     assert status_properties["connectionSecretName"]["type"] == "string"
     assert status_properties["schemaCopyJobName"]["type"] == "string"
     assert status_properties["expiresAt"]["format"] == "date-time"
@@ -95,8 +97,9 @@ def test_databasebranch_controller_has_required_runtime_permissions():
     assert has_rule("platform.kanadome.com", "databasebranches/status", ["patch", "update"])
     assert has_rule("platform.kanadome.com", "databaseinstances", ["get", "list", "watch"])
     assert has_rule("postgresql.cnpg.io", "clusters", ["create", "delete", "get"])
+    assert has_rule("ps.percona.com", "perconaservermysqls", ["create", "delete", "get"])
     assert has_rule("batch", "jobs", ["create", "delete", "get"])
-    assert has_rule("", "secrets", ["delete", "get"])
+    assert has_rule("", "secrets", ["create", "delete", "get", "patch", "update"])
 
 
 def test_databasebranch_pr_preview_generator_outputs_branch_request():

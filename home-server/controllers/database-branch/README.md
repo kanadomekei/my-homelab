@@ -8,17 +8,18 @@ Current scope:
 - watch `platform.kanadome.com/v1alpha1 DatabaseBranch`;
 - validate same-namespace source `DatabaseInstance` readiness;
 - resolve a database runtime adapter from the source `DatabaseInstance`;
-- use the current `postgres-cloudnativepg` adapter to create a temporary
-  CloudNativePG `Cluster`;
+- use the selected runtime adapter to create a temporary branch database
+  runtime;
 - run a runtime-specific schema-copy `Job`, currently
-  `pg_dump --schema-only | psql`;
+  `pg_dump --schema-only | psql` for PostgreSQL and
+  `mysqldump --no-data | mysql` for MySQL;
 - publish branch endpoint details in status;
 - clean up generated branch resources when the branch is deleted or its TTL
   expires.
 
-The public CRD is still CloudNativePG/PostgreSQL-only in behavior. The adapter
-boundary is internal so a future `mysql-percona` runtime can be added without
-rewriting the common TTL, finalizer, status, and schema-copy workflow.
+The public CRD stays engine-neutral. Runtime selection is resolved from the
+source `DatabaseInstance`; `postgres-cloudnativepg` and `mysql-percona` are the
+current branch runtimes.
 
 Run tests:
 

@@ -48,6 +48,16 @@ rules:
       - list
       - watch
   - apiGroups:
+      - ps.percona.com
+    resources:
+      - perconaservermysqls
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - watch
+  - apiGroups:
       - batch
     resources:
       - jobs
@@ -62,12 +72,23 @@ rules:
     resources:
       - persistentvolumeclaims
       - pods
-      - secrets
       - services
     verbs:
       - delete
       - get
       - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
       - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1

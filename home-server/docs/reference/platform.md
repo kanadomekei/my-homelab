@@ -361,6 +361,12 @@ disposable `mysql-percona` smoke path, and only then expose MySQL through
 
 See `../design/database-multi-engine.md` for the staged multi-engine plan.
 
+The first smoke workload is tracked separately under
+`gitops/workloads/databases/smoke/percona-mysql-smoke`. It creates a small
+single-node `PerconaServerMySQL/mysql-smoke` in `percona-mysql-system` because
+the operator currently watches only its own namespace. This smoke shape uses
+unsafe single-node flags and is not a production MySQL topology.
+
 ## Crossview
 
 Crossview provides a dashboard for Crossplane resources.

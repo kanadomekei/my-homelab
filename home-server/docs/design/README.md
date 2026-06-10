@@ -13,6 +13,8 @@ Current notes:
 
 - `computeinstance-next-phase.md`: ComputeInstance disk lifecycle, backup,
   restore, and UI/API design.
+- `database-branch-mvp.md`: CloudNativePG, schema-only DatabaseBranch, Atlas
+  lint, and TTL cleanup design for the first database branching MVP.
 - `vm-future-directions.md`: deferred Kairos, bootable-container, NixOS, and
   App VM design and validation plan.
 

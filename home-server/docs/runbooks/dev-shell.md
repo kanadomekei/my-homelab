@@ -55,6 +55,7 @@ openssh
 rsync
 ripgrep
 python with PyYAML
+atlas
 ```
 
 Kubernetes:
@@ -132,6 +133,7 @@ nix develop -c sops --version
 nix develop -c age --version
 nix develop -c vcluster --version
 nix develop -c virtctl version --client
+nix develop -c atlas version
 ```
 
 ## Cloudflare CLI Access

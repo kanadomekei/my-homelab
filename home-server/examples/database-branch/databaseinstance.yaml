@@ -1,0 +1,20 @@
+apiVersion: platform.kanadome.com/v1alpha1
+kind: DatabaseInstance
+metadata:
+  name: app-main
+  namespace: app-preview
+spec:
+  engine: postgres
+  version: "17"
+  size: small
+  instances: 1
+  storage:
+    size: 5Gi
+    storageClass: ceph-block
+  database:
+    name: app
+    owner: app
+  monitoring:
+    podMonitorEnabled: false
+  backup:
+    enabled: false

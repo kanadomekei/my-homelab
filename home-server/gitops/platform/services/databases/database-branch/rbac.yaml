@@ -1,0 +1,87 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: database-branch-controller
+  labels:
+    app.kubernetes.io/name: database-branch-controller
+    app.kubernetes.io/part-of: database-branch
+rules:
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - databasebranches
+      - databaseinstances
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - databasebranches
+    verbs:
+      - patch
+      - update
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - databasebranches/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - platform.kanadome.com
+    resources:
+      - databasebranches/finalizers
+    verbs:
+      - patch
+      - update
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusters
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - batch
+    resources:
+      - jobs
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+      - pods
+      - secrets
+      - services
+    verbs:
+      - delete
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: database-branch-controller
+  labels:
+    app.kubernetes.io/name: database-branch-controller
+    app.kubernetes.io/part-of: database-branch
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: database-branch-controller
+subjects:
+  - kind: ServiceAccount
+    name: database-branch-controller
+    namespace: database-branch-system

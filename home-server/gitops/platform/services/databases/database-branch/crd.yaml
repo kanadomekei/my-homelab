@@ -1,0 +1,158 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: databasebranches.platform.kanadome.com
+  labels:
+    app.kubernetes.io/name: database-branch-controller
+    app.kubernetes.io/part-of: database-branch
+spec:
+  group: platform.kanadome.com
+  scope: Namespaced
+  names:
+    kind: DatabaseBranch
+    listKind: DatabaseBranchList
+    plural: databasebranches
+    singular: databasebranch
+    shortNames:
+      - dbbranch
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Source
+          type: string
+          jsonPath: .spec.sourceRef.name
+        - name: Mode
+          type: string
+          jsonPath: .spec.mode
+        - name: TTL
+          type: string
+          jsonPath: .status.observedTTL
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Secret
+          type: string
+          jsonPath: .status.connectionSecretName
+        - name: Expires
+          type: string
+          jsonPath: .status.expiresAt
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: DatabaseBranch requests a temporary schema-only PostgreSQL branch database.
+          properties:
+            spec:
+              type: object
+              required:
+                - sourceRef
+              properties:
+                sourceRef:
+                  type: object
+                  description: Source durable DatabaseInstance. The MVP uses the same namespace.
+                  required:
+                    - name
+                  properties:
+                    name:
+                      type: string
+                      description: Source DatabaseInstance name.
+                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                mode:
+                  type: string
+                  description: Branch copy mode. The MVP supports schema-only branches.
+                  default: SchemaOnly
+                  enum:
+                    - SchemaOnly
+                ttl:
+                  type: string
+                  description: Branch lifetime as a Go duration, from 1m to 168h.
+                  default: 72h
+                  pattern: ^([0-9]+h([0-9]+m)?([0-9]+s)?|[0-9]+m([0-9]+s)?)$
+                storage:
+                  type: object
+                  description: Temporary PostgreSQL data volume settings.
+                  default:
+                    size: 1Gi
+                    storageClass: ceph-block
+                  properties:
+                    size:
+                      type: string
+                      description: Temporary branch data PVC size.
+                      default: 1Gi
+                      pattern: ^([1-9][0-9]?|100)Gi$
+                    storageClass:
+                      type: string
+                      description: StorageClass for temporary branch PVCs.
+                      default: ceph-block
+                      enum:
+                        - ceph-block
+                database:
+                  type: object
+                  description: Optional target database and owner. Defaults to the source DatabaseInstance status.
+                  properties:
+                    name:
+                      type: string
+                      description: Target database name.
+                      pattern: ^[a-z][a-z0-9_]{0,62}$
+                    owner:
+                      type: string
+                      description: Target owner role.
+                      pattern: ^[a-z][a-z0-9_]{0,62}$
+                monitoring:
+                  type: object
+                  description: Monitoring integration for the temporary CloudNativePG cluster.
+                  default:
+                    podMonitorEnabled: false
+                  properties:
+                    podMonitorEnabled:
+                      type: boolean
+                      default: false
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                reason:
+                  type: string
+                message:
+                  type: string
+                sourceDatabaseInstance:
+                  type: string
+                clusterName:
+                  type: string
+                rwServiceName:
+                  type: string
+                connectionSecretName:
+                  type: string
+                schemaCopyJobName:
+                  type: string
+                observedTTL:
+                  type: string
+                expiresAt:
+                  type: string
+                  format: date-time
+                lastTransitionTime:
+                  type: string
+                  format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - status
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time

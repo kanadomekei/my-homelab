@@ -28,6 +28,10 @@ my-cozystack/.tailscale-oauth.env
 result
 result-*
 
+# Python local caches
+__pycache__/
+.pytest_cache/
+
 # Local generated bootstrap artifacts. These may contain Talos PKI,
 # kubeconfigs, and other non-committable secrets.
 .local/

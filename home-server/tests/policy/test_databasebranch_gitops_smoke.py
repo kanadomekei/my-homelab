@@ -69,27 +69,12 @@ def test_databasebranch_smoke_source_databaseinstance_is_minimal_postgres():
     assert instance["spec"]["database"] == {"name": "app", "owner": "app"}
 
 
-def test_databasebranch_smoke_branch_and_preview_job_share_connection_secret():
-    branch = load_document(PREVIEW / "databasebranch-pr-1.yaml")
-    preview_job = load_document(PREVIEW / "preview-connection-check-job.yaml")
+def test_databasebranch_smoke_preview_slot_is_empty_after_pr_close_cleanup():
+    kustomization = load_document(PREVIEW / "kustomization.yaml")
 
-    expected_secret = branch["metadata"]["annotations"][
-        "platform.kanadome.com/connection-secret"
-    ]
-    env = preview_job["spec"]["template"]["spec"]["containers"][0]["env"]
-    database_url = next(item for item in env if item["name"] == "DATABASE_URL")
-
-    assert branch["kind"] == "DatabaseBranch"
-    assert branch["metadata"]["name"] == "app-main-pr-1"
-    assert branch["spec"]["sourceRef"]["name"] == "app-main"
-    assert branch["spec"]["mode"] == "SchemaOnly"
-    assert branch["spec"]["ttl"] == "10m"
-    assert branch["spec"]["database"] == {"name": "app", "owner": "app"}
-    assert expected_secret == "app-main-pr-1-pg-app"
-    assert database_url["valueFrom"]["secretKeyRef"] == {
-        "name": expected_secret,
-        "key": "uri",
-    }
+    assert kustomization["resources"] == []
+    assert not (PREVIEW / "databasebranch-pr-1.yaml").exists()
+    assert not (PREVIEW / "preview-connection-check-job.yaml").exists()
 
 
 def test_databasebranch_smoke_seed_job_uses_source_connection_secret():

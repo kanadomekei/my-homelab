@@ -5,7 +5,7 @@ schema-only `DatabaseBranch` flow.
 
 - `source/` creates `DatabaseInstance/app-main` and seeds one source table with
   one source row.
-- `preview/` creates `DatabaseBranch/app-main-pr-1` and verifies that the
-  generated branch Secret can be consumed as `DATABASE_URL`.
+- `preview/` is the temporary PR-like slot for a `DatabaseBranch` and preview
+  verification workload. It is empty after the smoke branch is closed.
 
 Flux applies `source/` first and waits for it before applying `preview/`.

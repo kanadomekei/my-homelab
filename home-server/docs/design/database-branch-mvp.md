@@ -120,20 +120,22 @@ DatabaseBranch
 The first GitOps-managed connection point is
 `home-server/gitops/workloads/databases/database-branch-smoke`. It is split
 into `source/` and `preview/` Flux Kustomizations so source schema seeding
-finishes before branch creation starts:
+finishes before branch creation starts. The `source/` path remains durable; the
+`preview/` path is populated only while a branch preview is open:
 
 ```text
 DatabaseInstance/app-main
   -> Job/app-main-source-schema
-  -> DatabaseBranch/app-main-pr-1
-  -> Secret/app-main-pr-1-pg-app
-  -> Job/app-main-pr-1-preview-check
+  -> temporary DatabaseBranch/app-main-pr-1
+  -> temporary Secret/app-main-pr-1-pg-app
+  -> temporary Job/app-main-pr-1-preview-check
 ```
 
 This path validates the real user-facing flow: a durable database request is
 applied by Flux, a temporary branch request is applied by Flux, the branch
-controller creates the generated database resources, and preview-style
-workloads consume only the generated Secret.
+controller creates the generated database resources, preview-style workloads
+consume only the generated Secret, and PR-close cleanup removes the temporary
+branch manifest from Git.
 
 ## Layering
 

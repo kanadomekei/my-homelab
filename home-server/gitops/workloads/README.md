@@ -14,11 +14,11 @@ Pods.
 
 Database branch smoke resources live under
 `databases/database-branch-smoke`. Flux applies `source/` before `preview/` so
-the source schema exists before `DatabaseBranch` copies it. That path
-intentionally stores the desired `DatabaseInstance`, a short-lived
-`DatabaseBranch`, and smoke Jobs that seed and verify schema-only preview
-behavior. It does not store generated CloudNativePG Pods, PVCs, Services, or
-connection Secrets.
+the source schema exists before `DatabaseBranch` copies it. The durable
+`source/` path stores the desired `DatabaseInstance` and source schema seed Job.
+The `preview/` path is populated only while a temporary branch preview is open,
+then emptied so Flux prunes the branch object. It does not store generated
+CloudNativePG Pods, PVCs, Services, or connection Secrets.
 
 See `../../docs/architecture/gitops-architecture.md` for the full layer model and placement
 rules.

@@ -142,7 +142,7 @@ jobs:
 
       - name: Validate generated change
         run: |
-          nix develop -c kubectl kustomize home-server/gitops/workloads/databases/database-branch-smoke/preview >/tmp/databasebranch-preview.yaml
+          nix develop -c kubectl kustomize home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview >/tmp/databasebranch-preview.yaml
 
       - name: Create pull request
         shell: bash
@@ -157,7 +157,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "${{ steps.preview.outputs.git-branch }}"
-          git add home-server/gitops/workloads/databases/database-branch-smoke/preview
+          git add home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview
           git commit -m "${{ steps.preview.outputs.action }} database branch preview ${{ steps.preview.outputs.branch-name }}"
           git push -u origin "${{ steps.preview.outputs.git-branch }}"
 
@@ -174,7 +174,7 @@ jobs:
 
           ## Validation
 
-          - \`nix develop -c kubectl kustomize home-server/gitops/workloads/databases/database-branch-smoke/preview\`
+          - \`nix develop -c kubectl kustomize home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview\`
           EOF
 
           gh pr create \

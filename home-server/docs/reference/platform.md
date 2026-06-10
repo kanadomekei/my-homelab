@@ -255,7 +255,7 @@ status. It is intended to be the source object for temporary
 `DatabaseBranch` resources.
 
 The first GitOps-managed smoke workload lives at
-`gitops/workloads/databases/database-branch-smoke`. Flux applies
+`gitops/workloads/databases/smoke/database-branch-smoke`. Flux applies
 `database-branch-smoke-source` first to request `DatabaseInstance/app-main` and
 seed a small source schema. The `database-branch-smoke-preview` Kustomization is
 the PR-like preview slot: add a temporary `DatabaseBranch` manifest there while
@@ -400,7 +400,7 @@ storage path.
 | Storage | `1Gi` on `ceph-block` |
 | Database | `app` |
 | Owner | `app` |
-| GitOps path | `gitops/workloads/databases/postgres-smoke` |
+| GitOps path | `gitops/workloads/databases/smoke/postgres-smoke` |
 
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
@@ -491,7 +491,7 @@ self-service templates.
 | Helm chart | `loft/vcluster` |
 | Chart version | `0.34.1` |
 | Release | `dev-vcluster` |
-| GitOps path | `gitops/workloads/virtual-clusters/dev-vcluster` |
+| GitOps path | `gitops/workloads/virtual-clusters/dev/dev-vcluster` |
 | Storage | `5Gi` on `ceph-block` |
 
 This virtual cluster is for platform validation and development workflows. Do

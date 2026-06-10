@@ -118,7 +118,7 @@ DatabaseBranch
 ```
 
 The first GitOps-managed connection point is
-`home-server/gitops/workloads/databases/database-branch-smoke`. It is split
+`home-server/gitops/workloads/databases/smoke/database-branch-smoke`. It is split
 into `source/` and `preview/` Flux Kustomizations so source schema seeding
 finishes before branch creation starts. The `source/` path remains durable; the
 `preview/` path is populated only while a branch preview is open:
@@ -672,7 +672,7 @@ Initial verification:
 - branch deletion cleanup was verified for generated resources;
 - live TTL expiry cleanup passed on 2026-06-10 with `ttl-pr-1`.
 - GitOps-managed smoke resources are tracked under
-  `gitops/workloads/databases/database-branch-smoke` and reconcile through
+  `gitops/workloads/databases/smoke/database-branch-smoke` and reconcile through
   `Kustomization/database-branch-smoke-source` and
   `Kustomization/database-branch-smoke-preview`.
 

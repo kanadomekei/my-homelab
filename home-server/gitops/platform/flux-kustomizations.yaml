@@ -87,6 +87,25 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: kubevirt-manager
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  interval: 30m
+  path: ./home-server/gitops/platform/ui/kubevirt-manager
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 5m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: databaseinstance-service
   namespace: flux-system
 spec:

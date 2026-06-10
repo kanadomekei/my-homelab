@@ -48,12 +48,75 @@ def test_platform_target_structure_exists():
         "services/registry/harbor",
         "services/virtual-clusters/vcluster-platform",
         "ui/crossview",
+        "ui/kubevirt-manager",
     )
 
     for relative_path in expected_paths:
         assert (GITOPS / "platform" / relative_path).is_dir(), (
             f"missing platform path: {relative_path}"
         )
+
+
+def test_workloads_use_resource_type_then_environment_layout():
+    expected_paths = (
+        "apps/production/flux-operator",
+        "apps/production/kite",
+        "apps/production/wasmcloud",
+        "databases/smoke/postgres-smoke",
+        "databases/smoke/database-branch-smoke/source",
+        "databases/smoke/database-branch-smoke/preview",
+        "virtual-clusters/dev/dev-vcluster",
+        "vms/production/debian-12-lan",
+    )
+    legacy_paths = (
+        "apps/flux-operator",
+        "apps/kite",
+        "apps/wasmcloud",
+        "databases/postgres-smoke",
+        "databases/database-branch-smoke",
+        "virtual-clusters/dev-vcluster",
+        "vm",
+    )
+
+    for relative_path in expected_paths:
+        assert (GITOPS / "workloads" / relative_path).is_dir(), (
+            f"missing workload path: {relative_path}"
+        )
+    for relative_path in legacy_paths:
+        assert not (GITOPS / "workloads" / relative_path).exists(), (
+            f"legacy workload path should not exist: {relative_path}"
+        )
+
+
+def test_kubevirt_manager_is_platform_ui_kustomization():
+    platform_documents = list(load_documents(GITOPS / "platform/flux-kustomizations.yaml"))
+    infrastructure_documents = list(
+        load_documents(GITOPS / "infrastructure/virtualization/flux-kustomizations.yaml")
+    )
+
+    platform_kustomization = next(
+        document
+        for document in platform_documents
+        if document["kind"] == "Kustomization"
+        and document["metadata"]["name"] == "kubevirt-manager"
+    )
+    infrastructure_matches = [
+        document
+        for document in infrastructure_documents
+        if document["kind"] == "Kustomization"
+        and document["metadata"]["name"] == "kubevirt-manager"
+    ]
+
+    assert infrastructure_matches == []
+    assert platform_kustomization["spec"]["path"] == (
+        "./home-server/gitops/platform/ui/kubevirt-manager"
+    )
+    assert {item["name"] for item in platform_kustomization["spec"]["dependsOn"]} == {
+        "cdi-instance",
+        "kubevirt-instance",
+    }
+    assert platform_kustomization["spec"]["prune"] is True
+    assert platform_kustomization["spec"]["wait"] is True
 
 
 def test_workload_computeinstances_stay_under_workloads():

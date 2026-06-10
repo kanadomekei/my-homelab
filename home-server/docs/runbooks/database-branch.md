@@ -16,7 +16,7 @@ DatabaseInstance/app-main
 ## GitOps Smoke
 
 The smoke workload is tracked at
-`home-server/gitops/workloads/databases/database-branch-smoke`.
+`home-server/gitops/workloads/databases/smoke/database-branch-smoke`.
 
 Flux splits it into two ordered Kustomizations:
 

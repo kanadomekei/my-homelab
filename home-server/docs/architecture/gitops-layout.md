@@ -18,6 +18,10 @@ platform operators, and platform UIs.
 `workloads` is where actual requested resources live: ComputeInstances, database
 clusters, apps, and virtual cluster instances.
 
+Inside `workloads`, use resource type first and environment second, such as
+`vms/production`, `apps/production`, `databases/smoke`, and
+`virtual-clusters/dev`.
+
 ## Ownership Rule
 
 Git stores user intent and platform configuration.
@@ -52,6 +56,6 @@ Git
 ```
 
 The live persistent VM request is
-`gitops/workloads/vm/debian-12-lan/computeinstance.yaml`. The old direct
+`gitops/workloads/vms/production/debian-12-lan/computeinstance.yaml`. The old direct
 KubeVirt YAML is kept only as an example under
 `examples/standard-vm/debian-12-lan-gitops/`.

@@ -899,7 +899,7 @@ When updating, record the source version and regenerate these directories:
 - `gitops/infrastructure/virtualization/kubevirt/instance`
 - `gitops/infrastructure/virtualization/cdi/operator`
 - `gitops/infrastructure/virtualization/cdi/instance`
-- `gitops/infrastructure/virtualization/kubevirt-manager`
+- `gitops/platform/ui/kubevirt-manager`
 
 Validate the rendered manifests:
 
@@ -908,7 +908,7 @@ kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt/oper
 kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt/instance >/dev/null
 kubectl kustomize home-server/gitops/infrastructure/virtualization/cdi/operator >/dev/null
 kubectl kustomize home-server/gitops/infrastructure/virtualization/cdi/instance >/dev/null
-kubectl kustomize home-server/gitops/infrastructure/virtualization/kubevirt-manager >/dev/null
+kubectl kustomize home-server/gitops/platform/ui/kubevirt-manager >/dev/null
 ```
 
 Reconcile and verify:

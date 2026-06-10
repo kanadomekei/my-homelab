@@ -8,7 +8,7 @@ spec:
     - name: databaseinstance-service
     - name: database-branch-service
   interval: 30m
-  path: ./home-server/gitops/workloads/databases/database-branch-smoke/source
+  path: ./home-server/gitops/workloads/databases/smoke/database-branch-smoke/source
   prune: true
   sourceRef:
     kind: GitRepository
@@ -26,7 +26,7 @@ spec:
   dependsOn:
     - name: database-branch-smoke-source
   interval: 30m
-  path: ./home-server/gitops/workloads/databases/database-branch-smoke/preview
+  path: ./home-server/gitops/workloads/databases/smoke/database-branch-smoke/preview
   prune: true
   sourceRef:
     kind: GitRepository
@@ -44,7 +44,7 @@ spec:
   dependsOn:
     - name: computeinstance-service
   interval: 30m
-  path: ./home-server/gitops/workloads/vm
+  path: ./home-server/gitops/workloads/vms/production
   prune: true
   sourceRef:
     kind: GitRepository

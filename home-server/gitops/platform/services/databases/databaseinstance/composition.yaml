@@ -406,17 +406,23 @@ spec:
                               - /bin/bash
                               - -ec
                               - |
+                                mysql_ready=false
                                 for i in $(seq 1 120); do
                                   if mysql -h "$MYSQL_HOST" -uroot -p"$ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1; then
+                                    mysql_ready=true
                                     break
                                   fi
                                   sleep 5
                                 done
+                                if [ "$mysql_ready" != "true" ]; then
+                                  echo "Timed out waiting for MySQL at $MYSQL_HOST" >&2
+                                  exit 1
+                                fi
                                 mysql -h "$MYSQL_HOST" -uroot -p"$ROOT_PASSWORD" <<SQL
-                                CREATE DATABASE IF NOT EXISTS `{{ $databaseName }}`;
+                                CREATE DATABASE IF NOT EXISTS \`{{ $databaseName }}\`;
                                 CREATE USER IF NOT EXISTS '{{ $owner }}'@'%' IDENTIFIED BY '${APP_PASSWORD}';
                                 ALTER USER '{{ $owner }}'@'%' IDENTIFIED BY '${APP_PASSWORD}';
-                                GRANT ALL PRIVILEGES ON `{{ $databaseName }}`.* TO '{{ $owner }}'@'%';
+                                GRANT ALL PRIVILEGES ON \`{{ $databaseName }}\`.* TO '{{ $owner }}'@'%';
                                 FLUSH PRIVILEGES;
                                 SQL
                             env:

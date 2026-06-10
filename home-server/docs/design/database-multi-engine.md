@@ -25,10 +25,10 @@ It is implemented by:
 mysql-percona
 ```
 
-The API surface is intentionally still small. PostgreSQL remains the only
-runtime that supports `DatabaseBranch`; MySQL is limited to durable instance
-creation until normalized connection Secrets and schema-copy behavior are
-tested.
+The API surface is intentionally still small. PostgreSQL and MySQL now share
+the same schema-only `DatabaseBranch` workflow: create a temporary runtime,
+copy schema only, expose a normalized branch Secret, and delete generated
+resources on branch deletion or TTL expiry.
 
 ## Next Runtime Choice
 
@@ -68,7 +68,7 @@ Use stable runtime identifiers in docs, tests, labels, and future status:
 | Runtime | Engine | Operator | Purpose |
 | --- | --- | --- | --- |
 | `postgres-cloudnativepg` | `postgres` | CloudNativePG | Current durable PostgreSQL and branch MVP |
-| `mysql-percona` | `mysql` | Percona Server for MySQL Operator | Durable MySQL instance MVP |
+| `mysql-percona` | `mysql` | Percona Server for MySQL Operator | Durable MySQL and schema-only branch MVP |
 | `mysql-vitess` | `mysql` | Vitess Operator | Future PlanetScale-like exploration |
 
 Do not add TiDB, CockroachDB, or YugabyteDB to the API before the runtime
@@ -130,8 +130,8 @@ runtime administration.
 
 ## DatabaseBranch Adapter Boundary
 
-The `DatabaseBranch` controller should be split into common reconcile logic and
-runtime adapters before MySQL branch support is implemented.
+The `DatabaseBranch` controller is split into common reconcile logic and
+runtime adapters.
 
 Common flow:
 
@@ -150,15 +150,14 @@ Runtime adapter responsibilities:
 
 | Responsibility | `postgres-cloudnativepg` | `mysql-percona` |
 | --- | --- | --- |
-| Branch database resource | CloudNativePG `Cluster` | PerconaServerMySQL or temporary MySQL resource |
+| Branch database resource | CloudNativePG `Cluster` | temporary PerconaServerMySQL |
 | Readiness check | CloudNativePG status | Percona status |
 | Schema copy | `pg_dump --schema-only | psql` | `mysqldump --no-data | mysql` |
-| Connection Secret | CloudNativePG app Secret | normalized app Secret after bootstrap Job |
+| Connection Secret | CloudNativePG app Secret | controller-generated normalized app Secret |
 | Cleanup selector | platform branch labels | platform branch labels |
 
-The first refactor should not change the CRD shape or user-visible behavior. It
-should move the current CloudNativePG code behind a `postgres-cloudnativepg`
-adapter and keep the existing smoke tests passing.
+The public `DatabaseBranch` spec stays engine-neutral. The source
+`DatabaseInstance` engine/runtime selects the branch adapter.
 
 ## Capability Matrix
 
@@ -167,7 +166,7 @@ Do not assume all engines support the same branch behavior.
 | Capability | `postgres-cloudnativepg` | `mysql-percona` | `mysql-vitess` |
 | --- | --- | --- | --- |
 | Durable instance | yes | yes, MVP | future |
-| Schema-only branch | yes | planned PoC | future |
+| Schema-only branch | yes | yes, MVP | future |
 | Data branch | no | no | possible but separate design |
 | Online backup | future | operator-backed candidate | future |
 | Restore API | future | operator-backed candidate | future |
@@ -186,8 +185,9 @@ Do not assume all engines support the same branch behavior.
    runtime: mysql-percona)` as a durable instance MVP.
 6. Design `DatabaseClass` before adding more runtime-specific defaults to
    `DatabaseInstance`.
-7. Add `mysql-percona` schema-only branch support only after the normalized
-   connection Secret and MySQL schema-copy workflow are tested together.
+7. Add `mysql-percona` schema-only branch support with a temporary
+   `PerconaServerMySQL`, normalized branch Secret, and
+   `mysqldump --no-data | mysql` schema-copy Job.
 
 ## Non-Goals
 

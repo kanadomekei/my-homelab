@@ -2,8 +2,9 @@
 
 This note designs the first PlanetScale-like database branching MVP for this
 home-cloud platform. The MVP is intentionally PostgreSQL-only and uses
-CloudNativePG as the database runtime, Atlas for migration linting, and a small
-platform controller for schema-only branch lifecycle and TTL cleanup.
+CloudNativePG and Percona MySQL as database runtimes, Atlas for migration
+linting, and a small platform controller for schema-only branch lifecycle and
+TTL cleanup.
 
 The goal is not to clone PlanetScale. The goal is to create a safe first
 workflow for Git-like database development:
@@ -50,6 +51,7 @@ Percona Operator for MySQL based on Percona Server for MySQL as the next
 The cluster already has:
 
 - CloudNativePG operator in `cnpg-system`;
+- Percona Server for MySQL operator in `percona-mysql-system`;
 - one smoke PostgreSQL cluster at `postgres-smoke/smoke-pg`;
 - Ceph-backed `ceph-block` storage;
 - GitOps through Flux;
@@ -161,8 +163,8 @@ workloads/
 ```
 
 Git should store desired resources such as `DatabaseInstance`,
-`DatabaseBranch`, and migration files. Git should not store generated
-CloudNativePG Pods, PVCs, Services, schema-copy Jobs, or generated Secrets.
+`DatabaseBranch`, and migration files. Git should not store generated database
+runtime Pods, PVCs, Services, schema-copy Jobs, or generated Secrets.
 
 ## API Model
 
@@ -172,8 +174,8 @@ CloudNativePG Pods, PVCs, Services, schema-copy Jobs, or generated Secrets.
 
 MVP scope:
 
-- PostgreSQL only;
-- CloudNativePG only;
+- PostgreSQL with CloudNativePG;
+- MySQL with Percona Server for MySQL Operator;
 - one database and one owner user;
 - small set of size presets;
 - backup fields are reserved but not required for branch MVP.
@@ -204,8 +206,8 @@ Initial fields:
 
 | Field | Required | Meaning |
 | --- | --- | --- |
-| `engine` | yes | `postgres` only in the MVP. |
-| `version` | yes | PostgreSQL major version, initially `"17"`. |
+| `engine` | yes | `postgres` or `mysql`. |
+| `version` | yes | PostgreSQL `"17"` or MySQL `"8.4"`. |
 | `size` | yes | Platform preset, initially `small`. |
 | `storage.size` | yes | Root PostgreSQL data PVC size. |
 | `storage.storageClass` | no | Defaults to `ceph-block`. |
@@ -645,7 +647,7 @@ Initial implementation path:
 
 - create `DatabaseBranch` CRD;
 - implement validation and status;
-- create branch CloudNativePG cluster;
+- create branch runtime cluster;
 - create schema-copy Job;
 - generate branch connection Secret;
 - implement finalizer and TTL cleanup.
@@ -654,9 +656,10 @@ Initial implementation path:
 
 - `DatabaseBranch` is a native Kubernetes CRD, not a Crossplane XRD;
 - the Go controller watches `platform.kanadome.com/v1alpha1 DatabaseBranch`;
-- the controller creates a temporary CloudNativePG `Cluster`;
-- the schema-copy Job reads `uri` from the source and target connection
-  Secrets;
+- the controller creates a temporary CloudNativePG `Cluster` or
+  `PerconaServerMySQL` depending on the source `DatabaseInstance`;
+- PostgreSQL schema-copy reads `uri`; MySQL schema-copy reads normalized
+  `host`, `database`, `username`, and `password` keys;
 - TTL cleanup uses `creationTimestamp + spec.ttl`;
 - GitOps installs CRD/RBAC and runs the controller with a digest-pinned Harbor
   image.

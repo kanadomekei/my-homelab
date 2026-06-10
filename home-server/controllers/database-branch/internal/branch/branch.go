@@ -106,7 +106,8 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	}
 
 	if !branch.GetDeletionTimestamp().IsZero() {
-		if err := r.cleanup(ctx, spec, defaultRuntimeAdapter()); err != nil {
+		adapter := adapterForBranchStatus(branch)
+		if err := r.cleanup(ctx, spec, adapter); err != nil {
 			return ctrl.Result{}, err
 		}
 		if controllerutil.ContainsFinalizer(branch, Finalizer) {
@@ -134,10 +135,11 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	now := r.now()
 	expiresAt := spec.ExpiresAt
 	if !expiresAt.IsZero() && !now.Before(expiresAt) {
-		if err := r.cleanup(ctx, spec, defaultRuntimeAdapter()); err != nil {
+		adapter := adapterForBranchStatus(branch)
+		if err := r.cleanup(ctx, spec, adapter); err != nil {
 			return ctrl.Result{}, err
 		}
-		if err := r.setStatus(ctx, branch, statusFor(defaultRuntimeAdapter(), spec, "Expired", "TTLExpired", "DatabaseBranch TTL has expired")); err != nil {
+		if err := r.setStatus(ctx, branch, statusFor(adapter, spec, "Expired", "TTLExpired", "DatabaseBranch TTL has expired")); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, r.removeFinalizer(ctx, req.NamespacedName)
@@ -366,6 +368,8 @@ func statusFor(adapter RuntimeAdapter, spec BranchSpec, phase, reason, message s
 		"phase":                  phase,
 		"reason":                 reason,
 		"message":                message,
+		"engine":                 adapter.Engine(),
+		"runtime":                adapter.ID(),
 		"sourceDatabaseInstance": spec.SourceName,
 		"observedTTL":            spec.TTL.String(),
 		"lastTransitionTime":     now,
@@ -393,6 +397,18 @@ func statusFor(adapter RuntimeAdapter, spec BranchSpec, phase, reason, message s
 		status[key] = value
 	}
 	return status
+}
+
+func adapterForBranchStatus(branch *unstructured.Unstructured) RuntimeAdapter {
+	runtimeID, _, _ := unstructured.NestedString(branch.Object, "status", "runtime")
+	if runtimeID == "" {
+		return defaultRuntimeAdapter()
+	}
+	adapter, err := RuntimeAdapterForID(runtimeID)
+	if err != nil {
+		return defaultRuntimeAdapter()
+	}
+	return adapter
 }
 
 func (r *Reconciler) setStatus(ctx context.Context, branch *unstructured.Unstructured, status map[string]any) error {

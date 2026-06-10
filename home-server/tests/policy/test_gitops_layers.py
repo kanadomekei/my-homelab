@@ -66,6 +66,7 @@ def test_workloads_use_resource_type_then_environment_layout():
         "databases/smoke/postgres-smoke",
         "databases/smoke/database-branch-smoke/source",
         "databases/smoke/database-branch-smoke/preview",
+        "databases/smoke/percona-mysql-smoke",
         "virtual-clusters/dev/dev-vcluster",
         "vms/production/debian-12-lan",
     )

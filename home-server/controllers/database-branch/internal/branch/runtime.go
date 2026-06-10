@@ -34,8 +34,9 @@ type RuntimeAdapter interface {
 }
 
 type ObjectRef struct {
-	Key    types.NamespacedName
-	Object client.Object
+	Key        types.NamespacedName
+	Object     client.Object
+	NamePrefix string
 }
 
 func RuntimeAdapterForSource(source *unstructured.Unstructured) (RuntimeAdapter, error) {

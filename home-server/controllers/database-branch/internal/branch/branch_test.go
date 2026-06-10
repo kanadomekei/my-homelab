@@ -339,24 +339,41 @@ func TestMySQLCleanupRefs(t *testing.T) {
 	refs := MySQLPerconaRuntime{}.CleanupRefs(spec)
 	seen := map[string]string{}
 	for _, ref := range refs {
+		if ref.NamePrefix != "" {
+			seen["SecretPrefix/"+ref.NamePrefix] = "SecretPrefix"
+			continue
+		}
 		switch ref.Object.(type) {
 		case *unstructured.Unstructured:
-			seen[ref.Key.Name] = ref.Object.GetObjectKind().GroupVersionKind().Kind
+			kind := ref.Object.GetObjectKind().GroupVersionKind().Kind
+			seen[kind+"/"+ref.Key.Name] = kind
 		case *corev1.Secret:
-			seen[ref.Key.Name] = "Secret"
+			seen["Secret/"+ref.Key.Name] = "Secret"
 		case *corev1.Service:
-			seen[ref.Key.Name] = "Service"
+			seen["Service/"+ref.Key.Name] = "Service"
 		case *corev1.PersistentVolumeClaim:
-			seen[ref.Key.Name] = "PersistentVolumeClaim"
+			seen["PersistentVolumeClaim/"+ref.Key.Name] = "PersistentVolumeClaim"
 		}
 	}
-	if seen["app-pr-123-mysql"] != "PerconaServerMySQL" {
+	if seen["PerconaServerMySQL/app-pr-123-mysql"] != "PerconaServerMySQL" {
 		t.Fatalf("missing Percona cleanup ref: %#v", seen)
 	}
-	if seen["app-pr-123-mysql-app"] != "Secret" {
+	if seen["Secret/app-pr-123-mysql-app"] != "Secret" {
 		t.Fatalf("missing connection Secret cleanup ref: %#v", seen)
 	}
-	if seen["datadir-app-pr-123-mysql-mysql-0"] != "PersistentVolumeClaim" {
+	if seen["Certificate/app-pr-123-mysql-ca-cert"] != "Certificate" {
+		t.Fatalf("missing CA Certificate cleanup ref: %#v", seen)
+	}
+	if seen["SecretPrefix/app-pr-123-mysql-ca-cert-"] != "SecretPrefix" {
+		t.Fatalf("missing generated CA Secret cleanup ref: %#v", seen)
+	}
+	if seen["Certificate/app-pr-123-mysql-ssl"] != "Certificate" {
+		t.Fatalf("missing SSL Certificate cleanup ref: %#v", seen)
+	}
+	if seen["SecretPrefix/app-pr-123-mysql-ssl-"] != "SecretPrefix" {
+		t.Fatalf("missing generated SSL Secret cleanup ref: %#v", seen)
+	}
+	if seen["PersistentVolumeClaim/datadir-app-pr-123-mysql-mysql-0"] != "PersistentVolumeClaim" {
 		t.Fatalf("missing PVC cleanup ref: %#v", seen)
 	}
 }

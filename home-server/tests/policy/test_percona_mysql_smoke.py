@@ -76,3 +76,7 @@ def test_percona_mysql_smoke_is_small_namespace_scoped_mysql_percona_runtime():
     assert spec["proxy"]["haproxy"]["size"] == 1
     assert spec["proxy"]["router"]["enabled"] is False
     assert spec["pmm"]["enabled"] is False
+    assert spec["backup"] == {
+        "enabled": False,
+        "pitr": {"enabled": False},
+    }

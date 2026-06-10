@@ -66,7 +66,8 @@
             ++ optionalPackage "wrangler";
 
           gitopsTools =
-            optionalPackage "fluxcd";
+            optionalPackage "fluxcd"
+            ++ optionalPackage "crossplane-cli";
 
           ciTools = [
             pkgs.atlas
@@ -132,6 +133,7 @@
               echo "  kubectl -n rook-ceph get cephcluster"
               echo "  talosctl --nodes 192.168.11.10 version"
               echo "  flux check --pre"
+              echo "  crossplane version --client"
               echo "  wrangler whoami"
               echo "  velero backup get"
               echo "  cilium status"

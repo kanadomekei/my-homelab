@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: database-branch-system
+  labels:
+    app.kubernetes.io/name: database-branch-controller
+    app.kubernetes.io/part-of: database-branch
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted

@@ -83,3 +83,41 @@ spec:
   suspend: false
   timeout: 10m
   wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: databaseinstance-service
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: crossplane-packages
+  interval: 30m
+  path: ./home-server/gitops/platform/services/databases/databaseinstance
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: database-branch-service
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: databaseinstance-service
+  interval: 30m
+  path: ./home-server/gitops/platform/services/databases/database-branch
+  deletionPolicy: Orphan
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: false

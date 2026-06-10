@@ -34,6 +34,8 @@ The platform layer is split by responsibility:
 | `compute-vm-catalog` | `gitops/platform/services/compute/vm-catalog/standard` | Standard VM images and instance types |
 | `computeinstance-service` | `gitops/platform/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
 | `computeinstance-backup` | `gitops/platform/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
+| `databaseinstance-service` | `gitops/platform/services/databases/databaseinstance` | DatabaseInstance XRD, Composition, and ProviderConfig |
+| `database-branch-service` | `gitops/platform/services/databases/database-branch` | DatabaseBranch CRD, RBAC, and controller Deployment |
 
 Keep `platform/control-plane` for engines and package runtime, and
 `platform/services` for capabilities exposed to workloads. Concrete requests
@@ -232,6 +234,77 @@ For production use, the first portal should create GitHub pull requests that
 change GitOps YAML. Direct Kubernetes API writes should be reserved for
 disposable development namespaces with quota, admission, and cleanup policies.
 
+## DatabaseInstance
+
+`DatabaseInstance` is the Crossplane-backed durable PostgreSQL API. It hides the
+CloudNativePG `Cluster` YAML behind a smaller namespaced platform resource.
+
+| Item | Value |
+| --- | --- |
+| API | `platform.kanadome.com/v1alpha1` |
+| Kind | `DatabaseInstance` |
+| XRD | `databaseinstances.platform.kanadome.com` |
+| Composition | `cloudnativepg-databaseinstance` |
+| GitOps path | `gitops/platform/services/databases/databaseinstance` |
+| Flux Kustomization | `databaseinstance-service` |
+| ProviderConfig | `ClusterProviderConfig/database-in-cluster` |
+
+The MVP supports PostgreSQL 17 on `ceph-block` and exposes CloudNativePG
+readiness, service names, database name, owner, and connection Secret name in
+status. It is intended to be the source object for temporary
+`DatabaseBranch` resources.
+
+## DatabaseBranch
+
+`DatabaseBranch` is the schema-only temporary database branch API for PR and
+preview workflows. It is implemented as a native Kubernetes CRD plus a small Go
+controller because the branch lifecycle includes readiness waits, a schema-copy
+Job, status updates, finalizers, and TTL cleanup.
+
+| Item | Value |
+| --- | --- |
+| API | `platform.kanadome.com/v1alpha1` |
+| Kind | `DatabaseBranch` |
+| CRD | `databasebranches.platform.kanadome.com` |
+| Controller source | `controllers/database-branch` |
+| GitOps path | `gitops/platform/services/databases/database-branch` |
+| Flux Kustomization | `database-branch-service` |
+
+Current implementation state:
+
+- CRD, RBAC, and controller Deployment are tracked in GitOps.
+- The Deployment uses a digest-pinned image from
+  `harbor.lan.kanadome.com/platform/database-branch-controller`.
+- `spec.sourceRef.name` points to a same-namespace `DatabaseInstance`.
+- `spec.mode` is `SchemaOnly` only.
+- `spec.ttl` defaults to `72h` and is capped by the controller between `1m`
+  and `168h`.
+- The controller creates a temporary CloudNativePG `Cluster`, waits for it to
+  become ready, runs a `pg_dump --schema-only | psql` Job, and removes
+  generated resources when TTL expires or the branch is deleted.
+- A live schema-only smoke test passed on 2026-06-10: the branch DB contained
+  the copied table schema and zero source rows, and deleting the
+  `DatabaseBranch` removed branch-generated resources.
+- A live TTL smoke test passed on 2026-06-10: `ttl: 3m` moved the branch to
+  `Expired`, removed branch-generated resources, and removed the branch
+  finalizer.
+
+Generate a PR preview branch manifest with:
+
+```sh
+nix develop -c home-server/scripts/ops/databasebranch-preview-yaml.sh \
+  --namespace app-preview \
+  --source app-main \
+  --pr 123
+```
+
+Preview app examples are in `home-server/examples/database-branch`. The app
+should read `DATABASE_URL` from the generated branch Secret's `uri` key.
+
+Atlas is used for migration linting and validation, not for creating
+`DatabaseBranch` resources. Future in-cluster migration execution should be a
+separate API or Bytebase/Atlas workflow.
+
 ## Crossview
 
 Crossview provides a dashboard for Crossplane resources.
@@ -279,6 +352,11 @@ self-service APIs.
 No application PostgreSQL clusters are created by this operator install. Create
 database clusters only after the backup, secret, and ownership model for the
 target application is defined.
+
+The first database self-service direction is tracked in
+`../design/database-branch-mvp.md`. It starts with CloudNativePG,
+schema-only `DatabaseBranch`, Atlas lint, and TTL cleanup before adding
+Bytebase approval or data-bearing branch modes.
 
 ## PostgreSQL Smoke Cluster
 

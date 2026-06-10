@@ -1,0 +1,162 @@
+apiVersion: apiextensions.crossplane.io/v2
+kind: CompositeResourceDefinition
+metadata:
+  name: databaseinstances.platform.kanadome.com
+spec:
+  group: platform.kanadome.com
+  names:
+    kind: DatabaseInstance
+    plural: databaseinstances
+  scope: Namespaced
+  defaultCompositionRef:
+    name: cloudnativepg-databaseinstance
+  defaultCompositionUpdatePolicy: Automatic
+  versions:
+    - name: v1alpha1
+      served: true
+      referenceable: true
+      additionalPrinterColumns:
+        - name: Engine
+          type: string
+          jsonPath: .spec.engine
+        - name: Version
+          type: string
+          jsonPath: .spec.version
+        - name: Size
+          type: string
+          jsonPath: .spec.size
+        - name: DB
+          type: string
+          jsonPath: .status.databaseName
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Ready
+          type: boolean
+          jsonPath: .status.ready
+        - name: RWService
+          type: string
+          jsonPath: .status.rwServiceName
+        - name: Secret
+          type: string
+          jsonPath: .status.connectionSecretName
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: DatabaseInstance requests a durable PostgreSQL database backed by CloudNativePG.
+          properties:
+            spec:
+              type: object
+              required:
+                - database
+                - engine
+                - version
+              properties:
+                engine:
+                  type: string
+                  description: Database engine. The MVP supports PostgreSQL only.
+                  enum:
+                    - postgres
+                version:
+                  type: string
+                  description: PostgreSQL major version.
+                  enum:
+                    - "17"
+                size:
+                  type: string
+                  description: Database compute size preset.
+                  default: small
+                  enum:
+                    - small
+                    - medium
+                    - large
+                instances:
+                  type: integer
+                  description: CloudNativePG instance count. The MVP defaults to a single instance.
+                  default: 1
+                  enum:
+                    - 1
+                    - 2
+                    - 3
+                storage:
+                  type: object
+                  description: PostgreSQL data volume settings.
+                  default:
+                    size: 5Gi
+                    storageClass: ceph-block
+                  properties:
+                    size:
+                      type: string
+                      description: PostgreSQL data PVC size.
+                      default: 5Gi
+                      pattern: ^([1-9][0-9]?|100)Gi$
+                    storageClass:
+                      type: string
+                      description: StorageClass for PostgreSQL data PVCs.
+                      default: ceph-block
+                      enum:
+                        - ceph-block
+                database:
+                  type: object
+                  description: Initial application database and owner role.
+                  required:
+                    - name
+                    - owner
+                  properties:
+                    name:
+                      type: string
+                      description: Initial database name.
+                      pattern: ^[a-z][a-z0-9_]{0,62}$
+                    owner:
+                      type: string
+                      description: Initial owner role.
+                      pattern: ^[a-z][a-z0-9_]{0,62}$
+                monitoring:
+                  type: object
+                  description: Monitoring integration for the generated CloudNativePG cluster.
+                  default:
+                    podMonitorEnabled: true
+                  properties:
+                    podMonitorEnabled:
+                      type: boolean
+                      default: true
+                backup:
+                  type: object
+                  description: Reserved database backup policy metadata. Backup execution is not implemented in the DatabaseInstance MVP.
+                  default:
+                    enabled: false
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: false
+            status:
+              type: object
+              properties:
+                phase:
+                  type: string
+                ready:
+                  type: boolean
+                clusterName:
+                  type: string
+                currentPrimary:
+                  type: string
+                readyInstances:
+                  type: integer
+                instances:
+                  type: integer
+                rwServiceName:
+                  type: string
+                roServiceName:
+                  type: string
+                readServiceName:
+                  type: string
+                connectionSecretName:
+                  type: string
+                databaseName:
+                  type: string
+                owner:
+                  type: string
+                storageSize:
+                  type: string
+                backupEnabled:
+                  type: boolean

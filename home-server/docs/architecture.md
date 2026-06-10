@@ -30,7 +30,9 @@ Rook/Ceph, Vault, External Secrets Operator, cert-manager, Velero,
 observability, Knative, KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
 
 `platform` contains the self-service and PaaS layer: Crossplane, Crossplane
-packages, ComputeInstance API, VM catalogs, CloudNativePG, vCluster Platform,
+packages, ComputeInstance API, VM catalogs, CloudNativePG, DatabaseInstance,
+DatabaseBranch,
+vCluster Platform,
 Crossview, and Kratix.
 
 `workloads` contains the actual things used on the platform: ComputeInstances,
@@ -88,6 +90,11 @@ Git stores user intent and platform configuration; Crossplane-generated
 committed back to Git.
 The older VM request API has been removed, so `ComputeInstance` is the only
 supported VM platform API.
+
+For databases, `DatabaseInstance` provides a durable PostgreSQL API backed by
+CloudNativePG, while `DatabaseBranch` is the planned temporary schema-only
+branch API for PR and preview workflows. Atlas validates migrations in CI; it
+does not create branch databases.
 
 ## Serverless
 

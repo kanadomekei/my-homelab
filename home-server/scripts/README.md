@@ -29,8 +29,12 @@ Current examples:
 - `ops/status-check.sh`: daily, weekly, and quarterly operator checks.
 - `ops/computeinstance-*.sh`: ComputeInstance lifecycle, backup, and restore
   operations.
+- `ops/databasebranch-preview-yaml.sh`: generate a PR preview
+  `DatabaseBranch` manifest.
 - `smoke/*-smoke-test.sh` and `smoke/*-canary.sh`: disposable validation
   workflows.
 - `build/nixos-computeinstance-image-upload.sh`: VM image artifact upload.
 - `build/computeinstance-automation-image-publish.sh`: publish the Go
   controller-runtime image for ComputeInstance automation.
+- `build/database-branch-controller-image-publish.sh`: publish the
+  DatabaseBranch controller image.

@@ -73,6 +73,10 @@ pytest home-server/tests
 	cd home-server/controllers/computeinstance-automation
 	go test ./...
 )
+(
+	cd home-server/controllers/database-branch
+	go test ./...
+)
 shfmt -d home-server/scripts
 find home-server/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
 printf '[PASS] repository checks passed\n'

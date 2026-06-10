@@ -69,6 +69,7 @@
             optionalPackage "fluxcd";
 
           ciTools = [
+            pkgs.atlas
             pkgs.gh
             pkgs.go
             pkgs.ko

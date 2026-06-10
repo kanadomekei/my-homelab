@@ -1,0 +1,147 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: cloudnativepg-databaseinstance
+  labels:
+    app.kubernetes.io/name: cloudnativepg-databaseinstance
+    app.kubernetes.io/part-of: databaseinstance-api
+spec:
+  compositeTypeRef:
+    apiVersion: platform.kanadome.com/v1alpha1
+    kind: DatabaseInstance
+  mode: Pipeline
+  pipeline:
+    - step: render-cloudnativepg-cluster
+      functionRef:
+        name: function-go-templating
+      input:
+        apiVersion: gotemplating.fn.crossplane.io/v1beta1
+        kind: GoTemplate
+        source: Inline
+        inline:
+          template: |
+            {{- $xr := .observed.composite.resource -}}
+            {{- $name := $xr.metadata.name -}}
+            {{- $namespace := $xr.metadata.namespace -}}
+            {{- $spec := $xr.spec -}}
+            {{- $version := dig "version" "17" $spec -}}
+            {{- $size := dig "size" "small" $spec -}}
+            {{- $instances := dig "instances" 1 $spec -}}
+            {{- $storage := dig "storage" (dict) $spec -}}
+            {{- $storageSize := dig "size" "5Gi" $storage -}}
+            {{- $storageClass := dig "storageClass" "ceph-block" $storage -}}
+            {{- $database := $spec.database -}}
+            {{- $databaseName := $database.name -}}
+            {{- $owner := $database.owner -}}
+            {{- $monitoring := dig "monitoring" (dict) $spec -}}
+            {{- $podMonitorEnabled := dig "podMonitorEnabled" true $monitoring -}}
+            {{- $backup := dig "backup" (dict) $spec -}}
+            {{- $backupEnabled := dig "enabled" false $backup -}}
+            {{- $imageName := printf "ghcr.io/cloudnative-pg/postgresql:%s" $version -}}
+            {{- $clusterName := $name -}}
+            {{- $connectionSecretName := printf "%s-%s" $clusterName $owner -}}
+            {{- $rwServiceName := printf "%s-rw" $clusterName -}}
+            {{- $roServiceName := printf "%s-ro" $clusterName -}}
+            {{- $readServiceName := printf "%s-r" $clusterName -}}
+            {{- $cpuRequest := "100m" -}}
+            {{- $memoryRequest := "256Mi" -}}
+            {{- $cpuLimit := "500m" -}}
+            {{- $memoryLimit := "512Mi" -}}
+            {{- if eq $size "medium" -}}
+            {{- $cpuRequest = "250m" -}}
+            {{- $memoryRequest = "512Mi" -}}
+            {{- $cpuLimit = "1000m" -}}
+            {{- $memoryLimit = "1Gi" -}}
+            {{- end -}}
+            {{- if eq $size "large" -}}
+            {{- $cpuRequest = "500m" -}}
+            {{- $memoryRequest = "1Gi" -}}
+            {{- $cpuLimit = "2000m" -}}
+            {{- $memoryLimit = "2Gi" -}}
+            {{- end -}}
+            {{- $observed := .observed.resources -}}
+            {{- $clusterObj := dict -}}
+            {{- if and $observed (hasKey $observed "postgresql-cluster") -}}
+            {{- $clusterObj = (index $observed "postgresql-cluster").resource -}}
+            {{- end -}}
+            {{- $clusterStatus := dig "status" "atProvider" "manifest" "status" (dict) $clusterObj -}}
+            {{- $phase := dig "phase" "Pending" $clusterStatus -}}
+            {{- $ready := false -}}
+            {{- $conditions := dig "conditions" (list) $clusterStatus -}}
+            {{- range $condition := $conditions -}}
+            {{- if and (eq (dig "type" "" $condition) "Ready") (eq (dig "status" "" $condition) "True") -}}
+            {{- $ready = true -}}
+            {{- end -}}
+            {{- end -}}
+            {{- $readyInstances := dig "readyInstances" 0 $clusterStatus -}}
+            {{- $currentPrimary := dig "currentPrimary" "" $clusterStatus -}}
+            ---
+            apiVersion: kubernetes.m.crossplane.io/v1alpha1
+            kind: Object
+            metadata:
+              name: {{ printf "%s-cnpg-cluster" $name }}
+              namespace: {{ $namespace }}
+              annotations:
+                {{ setResourceNameAnnotation "postgresql-cluster" }}
+              labels:
+                app.kubernetes.io/name: {{ $name }}
+                app.kubernetes.io/part-of: databaseinstance-api
+            spec:
+              readiness:
+                policy: DeriveFromCelQuery
+                celQuery: has(object.status) && has(object.status.conditions) && object.status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+              forProvider:
+                manifest:
+                  apiVersion: postgresql.cnpg.io/v1
+                  kind: Cluster
+                  metadata:
+                    name: {{ $clusterName }}
+                    namespace: {{ $namespace }}
+                    labels:
+                      app.kubernetes.io/name: {{ $name }}
+                      app.kubernetes.io/part-of: databaseinstance-api
+                      platform.kanadome.com/databaseinstance: {{ $name }}
+                      platform.kanadome.com/backup-enabled: {{ $backupEnabled | quote }}
+                  spec:
+                    instances: {{ $instances }}
+                    imageName: {{ $imageName | quote }}
+                    storage:
+                      storageClass: {{ $storageClass }}
+                      size: {{ $storageSize }}
+                    resources:
+                      requests:
+                        cpu: {{ $cpuRequest | quote }}
+                        memory: {{ $memoryRequest | quote }}
+                      limits:
+                        cpu: {{ $cpuLimit | quote }}
+                        memory: {{ $memoryLimit | quote }}
+                    monitoring:
+                      enablePodMonitor: {{ $podMonitorEnabled }}
+                    bootstrap:
+                      initdb:
+                        database: {{ $databaseName }}
+                        owner: {{ $owner }}
+              providerConfigRef:
+                kind: ClusterProviderConfig
+                name: database-in-cluster
+            ---
+            apiVersion: {{ $xr.apiVersion }}
+            kind: {{ $xr.kind }}
+            status:
+              phase: {{ $phase | quote }}
+              ready: {{ $ready }}
+              clusterName: {{ $clusterName | quote }}
+              currentPrimary: {{ $currentPrimary | quote }}
+              readyInstances: {{ $readyInstances }}
+              instances: {{ $instances }}
+              rwServiceName: {{ $rwServiceName | quote }}
+              roServiceName: {{ $roServiceName | quote }}
+              readServiceName: {{ $readServiceName | quote }}
+              connectionSecretName: {{ $connectionSecretName | quote }}
+              databaseName: {{ $databaseName | quote }}
+              owner: {{ $owner | quote }}
+              storageSize: {{ $storageSize | quote }}
+              backupEnabled: {{ $backupEnabled }}
+    - step: automatically-detect-ready-composed-resources
+      functionRef:
+        name: function-auto-ready

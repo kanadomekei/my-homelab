@@ -1,0 +1,65 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: app-main-source-schema
+  namespace: database-branch-smoke
+  labels:
+    app.kubernetes.io/name: app-main-source-schema
+    app.kubernetes.io/part-of: database-branch-smoke
+spec:
+  backoffLimit: 12
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: app-main-source-schema
+        app.kubernetes.io/part-of: database-branch-smoke
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 26
+        runAsGroup: 26
+        fsGroup: 26
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: seed-schema
+          image: ghcr.io/cloudnative-pg/postgresql:17
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              for _ in $(seq 1 60); do
+                if psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 \
+                  -c "CREATE TABLE IF NOT EXISTS branch_smoke_items (id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());" \
+                  -c "INSERT INTO branch_smoke_items (name) SELECT 'source-row' WHERE NOT EXISTS (SELECT 1 FROM branch_smoke_items WHERE name = 'source-row');"
+                then
+                  exit 0
+                fi
+                sleep 5
+              done
+
+              exit 1
+          env:
+            - name: HOME
+              value: /tmp
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: app-main-app
+                  key: uri
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}

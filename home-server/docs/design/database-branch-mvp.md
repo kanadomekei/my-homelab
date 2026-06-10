@@ -117,6 +117,24 @@ DatabaseBranch
   -> status endpoint / phase / expiresAt
 ```
 
+The first GitOps-managed connection point is
+`home-server/gitops/workloads/databases/database-branch-smoke`. It is split
+into `source/` and `preview/` Flux Kustomizations so source schema seeding
+finishes before branch creation starts:
+
+```text
+DatabaseInstance/app-main
+  -> Job/app-main-source-schema
+  -> DatabaseBranch/app-main-pr-1
+  -> Secret/app-main-pr-1-pg-app
+  -> Job/app-main-pr-1-preview-check
+```
+
+This path validates the real user-facing flow: a durable database request is
+applied by Flux, a temporary branch request is applied by Flux, the branch
+controller creates the generated database resources, and preview-style
+workloads consume only the generated Secret.
+
 ## Layering
 
 Use the existing three-layer GitOps model:
@@ -528,6 +546,16 @@ Keep the first PR automation GitOps-oriented:
 4. let Flux create the branch;
 5. delete the `DatabaseBranch` on PR close, or rely on TTL as the fallback.
 
+Atlas remains a verifier, not the branch lifecycle engine:
+
+- migration files live under `home-server/database/migrations/postgres`;
+- CI runs `home-server/scripts/ci/atlas-migrate-lint.sh` against a disposable
+  PostgreSQL dev database supplied by `ATLAS_DEV_URL`;
+- `DatabaseBranch` copies the current source schema and does not apply pending
+  migrations itself;
+- applying reviewed migrations to the durable source DB belongs to a later
+  `DatabaseMigration` API or Bytebase/Atlas workflow.
+
 ## Test Plan
 
 ### Static Validation
@@ -636,6 +664,10 @@ Initial verification:
   `smoke-pr-2`;
 - branch deletion cleanup was verified for generated resources;
 - live TTL expiry cleanup passed on 2026-06-10 with `ttl-pr-1`.
+- GitOps-managed smoke resources are tracked under
+  `gitops/workloads/databases/database-branch-smoke` and reconcile through
+  `Kustomization/database-branch-smoke-source` and
+  `Kustomization/database-branch-smoke-preview`.
 
 ### Phase 5: PR And Preview Integration
 

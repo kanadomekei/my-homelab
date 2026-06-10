@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: database-branch-smoke
+  labels:
+    app.kubernetes.io/name: database-branch-smoke
+    app.kubernetes.io/part-of: database-branch-smoke

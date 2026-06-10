@@ -68,6 +68,7 @@ def test_percona_mysql_smoke_is_small_namespace_scoped_mysql_percona_runtime():
     assert spec["mysql"]["clusterType"] == "group-replication"
     assert spec["mysql"]["size"] == 1
     assert spec["mysql"]["image"] == "percona/percona-server:8.4.8-8.1"
+    assert spec["mysql"]["resources"]["limits"]["memory"] == "4Gi"
     assert spec["mysql"]["volumeSpec"]["persistentVolumeClaim"] == {
         "storageClassName": "ceph-block",
         "resources": {"requests": {"storage": "2Gi"}},

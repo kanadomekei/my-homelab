@@ -11,6 +11,8 @@ Keep this smoke cluster small and unsafe-only for validation:
 - `unsafeFlags.mysqlSize: true`;
 - `unsafeFlags.proxySize: true`;
 - `2Gi` Ceph-backed PVC.
+- `4Gi` MySQL memory limit to avoid bootstrap-time OOM during InnoDB Cluster
+  initialization.
 
 Keep `spec.backup.pitr.enabled: false` explicit even though backup is disabled.
 Percona Operator for MySQL 1.1.0 reads that field while updating status, and a

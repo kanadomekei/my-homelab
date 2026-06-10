@@ -108,6 +108,8 @@ def test_databasebranch_preview_gitops_helper_creates_and_deletes_manifest(tmp_p
             "app-main",
             "--pr",
             "123",
+            "--app-repo",
+            "kanadomekei/example-app",
             "--database",
             "app",
             "--owner",
@@ -126,7 +128,11 @@ def test_databasebranch_preview_gitops_helper_creates_and_deletes_manifest(tmp_p
     assert manifest["kind"] == "DatabaseBranch"
     assert manifest["metadata"]["name"] == "app-main-pr-123"
     assert manifest["metadata"]["namespace"] == "database-branch-smoke"
+    assert manifest["metadata"]["annotations"]["platform.kanadome.com/app-repo"] == (
+        "kanadomekei/example-app"
+    )
     assert manifest["spec"]["sourceRef"]["name"] == "app-main"
+    assert manifest["spec"]["ttl"] == "72h"
     assert kustomization["resources"] == ["app-main-pr-123.yaml"]
 
     subprocess.run(
@@ -139,6 +145,8 @@ def test_databasebranch_preview_gitops_helper_creates_and_deletes_manifest(tmp_p
             "app-main",
             "--pr",
             "123",
+            "--app-repo",
+            "kanadomekei/example-app",
         ],
         check=True,
         capture_output=True,
@@ -150,16 +158,48 @@ def test_databasebranch_preview_gitops_helper_creates_and_deletes_manifest(tmp_p
     assert kustomization["resources"] == []
 
 
+def test_databasebranch_preview_gitops_helper_rejects_unallowed_source(tmp_path):
+    result = subprocess.run(
+        [
+            str(GITOPS_HELPER),
+            "create",
+            "--preview-dir",
+            str(tmp_path / "preview"),
+            "--namespace",
+            "database-branch-smoke",
+            "--source",
+            "other-main",
+            "--pr",
+            "123",
+            "--app-repo",
+            "kanadomekei/example-app",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "--source is not allowed: other-main" in result.stderr
+
+
 def test_databasebranch_preview_workflow_opens_gitops_pr_without_cluster_writes():
     workflow = load_document(PREVIEW_WORKFLOW)
     text = PREVIEW_WORKFLOW.read_text()
 
     trigger = workflow.get("on", workflow.get(True))
     assert "workflow_dispatch" in trigger
+    assert trigger["repository_dispatch"]["types"] == ["databasebranch-preview"]
+    workflow_inputs = trigger["workflow_dispatch"]["inputs"]
+    assert workflow_inputs["app-repo"]["required"] is True
+    assert workflow_inputs["ttl"]["required"] is True
     assert workflow["permissions"] == {
         "contents": "write",
         "pull-requests": "write",
     }
+    assert "github.event.client_payload.appRepo" in text
+    assert "github.event.client_payload.sourceInstance" in text
+    assert "DATABASEBRANCH_PREVIEW_ALLOWED_SOURCES: app-main" in text
     assert "databasebranch-preview-gitops.sh" in text
     assert "gh pr create" in text
     assert "kubectl kustomize" in text

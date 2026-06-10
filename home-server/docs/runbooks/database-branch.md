@@ -101,6 +101,7 @@ For pull requests, generate the branch request with:
 
 ```sh
 nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
+  --app-repo kanadomekei/example-app \
   --pr 123 \
   --ttl 72h
 ```
@@ -112,6 +113,11 @@ PR automatically. That workflow calls the helper, validates the rendered
 preview kustomization, commits the YAML change to an automation branch, and
 opens a pull request.
 
+The same workflow also accepts `repository_dispatch` events with type
+`databasebranch-preview`, so application repositories can request a preview DB
+without carrying the YAML generation logic themselves. The dispatch contract is
+defined in `../design/databasebranch-preview-integration.md`.
+
 The workflow is intentionally Git-only. It does not write directly to the
 Kubernetes API.
 
@@ -121,6 +127,7 @@ prepare that cleanup change:
 
 ```sh
 nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh delete \
+  --app-repo kanadomekei/example-app \
   --pr 123
 ```
 

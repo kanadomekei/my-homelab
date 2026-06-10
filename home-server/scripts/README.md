@@ -30,7 +30,7 @@ Current examples:
 - `ops/computeinstance-*.sh`: ComputeInstance lifecycle, backup, and restore
   operations.
 - `ops/databasebranch-preview-yaml.sh`: generate a PR preview
-  `DatabaseBranch` manifest.
+  `DatabaseBranch` manifest with PR and application repository metadata.
 - `ops/databasebranch-preview-gitops.sh`: create or delete a preview
   `DatabaseBranch` manifest under the GitOps preview path and update its
   `kustomization.yaml`.

@@ -5,6 +5,7 @@ NAMESPACE=""
 SOURCE=""
 PR_NUMBER=""
 BRANCH_NAME=""
+APP_REPO=""
 DATABASE_NAME="app"
 DATABASE_OWNER="app"
 TTL="72h"
@@ -25,6 +26,7 @@ Required:
 
 Options:
   --name             DatabaseBranch name. Default: <source>-pr-<pr>.
+  --app-repo         Application repository in owner/name form.
   --database         Branch database name. Default: app.
   --owner            Branch owner role. Default: app.
   --ttl              Branch lifetime. Default: 72h.
@@ -67,6 +69,12 @@ validate_database_identifier() {
 		fail "$label must match ^[a-z][a-z0-9_]{0,62}$: $value"
 }
 
+validate_app_repo() {
+	local value="$1"
+	[[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+		fail "--app-repo must be in owner/name form: $value"
+}
+
 while [[ "$#" -gt 0 ]]; do
 	case "$1" in
 	--namespace)
@@ -87,6 +95,11 @@ while [[ "$#" -gt 0 ]]; do
 	--name)
 		require_value "$1" "${2:-}"
 		BRANCH_NAME="$2"
+		shift 2
+		;;
+	--app-repo)
+		require_value "$1" "${2:-}"
+		APP_REPO="$2"
 		shift 2
 		;;
 	--database)
@@ -133,6 +146,7 @@ done
 [[ -n "$NAMESPACE" ]] || fail "--namespace is required"
 [[ -n "$SOURCE" ]] || fail "--source is required"
 [[ -n "$PR_NUMBER" ]] || fail "--pr is required"
+[[ -n "$APP_REPO" ]] || fail "--app-repo is required"
 [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail "--pr must be a positive integer"
 
 if [[ -z "$BRANCH_NAME" ]]; then
@@ -142,6 +156,7 @@ fi
 validate_name "namespace" "$NAMESPACE"
 validate_name "source" "$SOURCE"
 validate_name "name" "$BRANCH_NAME"
+validate_app_repo "$APP_REPO"
 validate_database_identifier "database" "$DATABASE_NAME"
 validate_database_identifier "owner" "$DATABASE_OWNER"
 [[ "$TTL" =~ ^([0-9]+h([0-9]+m)?([0-9]+s)?|[0-9]+m([0-9]+s)?)$ ]] ||
@@ -164,6 +179,7 @@ metadata:
     platform.kanadome.com/preview: "true"
     platform.kanadome.com/pr-number: "${PR_NUMBER}"
   annotations:
+    platform.kanadome.com/app-repo: ${APP_REPO}
     platform.kanadome.com/source-databaseinstance: ${SOURCE}
     platform.kanadome.com/connection-secret: ${SECRET_NAME}
 spec:

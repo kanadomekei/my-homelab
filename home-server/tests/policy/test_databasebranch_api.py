@@ -109,6 +109,8 @@ def test_databasebranch_pr_preview_generator_outputs_branch_request():
             "app-main",
             "--pr",
             "123",
+            "--app-repo",
+            "kanadomekei/example-app",
             "--database",
             "app",
             "--owner",
@@ -127,6 +129,10 @@ def test_databasebranch_pr_preview_generator_outputs_branch_request():
     assert manifest["metadata"]["namespace"] == "app-preview"
     assert manifest["metadata"]["labels"]["platform.kanadome.com/preview"] == "true"
     assert manifest["metadata"]["labels"]["platform.kanadome.com/pr-number"] == "123"
+    assert (
+        manifest["metadata"]["annotations"]["platform.kanadome.com/app-repo"]
+        == "kanadomekei/example-app"
+    )
     assert (
         manifest["metadata"]["annotations"]["platform.kanadome.com/connection-secret"]
         == "app-main-pr-123-pg-app"
@@ -149,6 +155,10 @@ def test_databasebranch_preview_examples_reference_branch_secret():
 
     assert branch["kind"] == "DatabaseBranch"
     assert branch["spec"]["mode"] == "SchemaOnly"
+    assert (
+        branch["metadata"]["annotations"]["platform.kanadome.com/app-repo"]
+        == "kanadomekei/example-app"
+    )
     assert database_url_env["valueFrom"]["secretKeyRef"] == {
         "name": secret_name,
         "key": "uri",

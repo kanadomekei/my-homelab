@@ -9,12 +9,14 @@ NAMESPACE="database-branch-smoke"
 SOURCE="app-main"
 PR_NUMBER=""
 BRANCH_NAME=""
+APP_REPO="kanadomekei/my-cozystack"
 DATABASE_NAME="app"
 DATABASE_OWNER="app"
 TTL="72h"
 STORAGE_SIZE="1Gi"
 STORAGE_CLASS="ceph-block"
 PREVIEW_DIR="${ROOT_DIR}/home-server/gitops/workloads/databases/database-branch-smoke/preview"
+ALLOWED_SOURCES="${DATABASEBRANCH_PREVIEW_ALLOWED_SOURCES:-app-main}"
 
 usage() {
 	cat <<EOF
@@ -31,6 +33,7 @@ Options:
   --source          Source DatabaseInstance. Default: app-main.
   --pr              Pull request number.
   --name            DatabaseBranch name. Default: <source>-pr-<pr>.
+  --app-repo        Application repository in owner/name form. Default: kanadomekei/my-cozystack.
   --database        Branch database name. Default: app.
   --owner           Branch owner role. Default: app.
   --ttl             Branch lifetime. Default: 72h.
@@ -57,6 +60,23 @@ dns_label() {
 	printf '%s' "$1" |
 		tr '[:upper:]_' '[:lower:]-' |
 		sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//; s/-+/-/g'
+}
+
+validate_app_repo() {
+	local value="$1"
+	[[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+		fail "--app-repo must be in owner/name form: $value"
+}
+
+validate_allowed_source() {
+	local source="$1"
+	local allowed
+	for allowed in $ALLOWED_SOURCES; do
+		if [[ "$source" == "$allowed" ]]; then
+			return 0
+		fi
+	done
+	fail "--source is not allowed: ${source}; allowed: ${ALLOWED_SOURCES}"
 }
 
 write_kustomization() {
@@ -126,6 +146,11 @@ while (($# > 0)); do
 		BRANCH_NAME="$2"
 		shift 2
 		;;
+	--app-repo)
+		require_value "$1" "${2:-}"
+		APP_REPO="$2"
+		shift 2
+		;;
 	--database)
 		require_value "$1" "${2:-}"
 		DATABASE_NAME="$2"
@@ -169,6 +194,8 @@ done
 
 [[ -n "$PR_NUMBER" ]] || fail "--pr is required"
 [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail "--pr must be a positive integer"
+validate_app_repo "$APP_REPO"
+validate_allowed_source "$SOURCE"
 
 if [[ -z "$BRANCH_NAME" ]]; then
 	BRANCH_NAME="$(dns_label "${SOURCE}-pr-${PR_NUMBER}")"
@@ -184,6 +211,7 @@ create)
 		--source "$SOURCE" \
 		--pr "$PR_NUMBER" \
 		--name "$BRANCH_NAME" \
+		--app-repo "$APP_REPO" \
 		--database "$DATABASE_NAME" \
 		--owner "$DATABASE_OWNER" \
 		--ttl "$TTL" \

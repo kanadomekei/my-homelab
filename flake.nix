@@ -1,5 +1,5 @@
 {
-  description = "Development shell for the plain Talos/Kubernetes home-server repository.";
+  description = "Development shell for the home-cloud platform repository.";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -110,7 +110,7 @@
               ++ operationsTools;
 
             shellHook = ''
-              export PATH="$PWD/home-server/scripts:$PATH"
+              export PATH="$PWD/scripts:$PATH"
 
               if [ -f "$PWD/.local/plain-talos-rebuild/kube/kubeconfig" ]; then
                 export KUBECONFIG="$PWD/.local/plain-talos-rebuild/kube/kubeconfig"

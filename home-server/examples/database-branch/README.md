@@ -10,6 +10,7 @@ nix develop -c home-server/scripts/ops/databasebranch-preview-yaml.sh \
   --namespace app-preview \
   --source app-main \
   --pr 123 \
+  --app-repo kanadomekei/example-app \
   --database app \
   --owner app \
   --ttl 72h

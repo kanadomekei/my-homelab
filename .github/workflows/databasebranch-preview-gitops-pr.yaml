@@ -14,6 +14,11 @@ on:
         description: Application pull request number.
         required: true
         type: string
+      app-repo:
+        description: Application repository in owner/name form.
+        required: true
+        default: kanadomekei/my-cozystack
+        type: string
       namespace:
         description: Target namespace containing the source DatabaseInstance.
         required: true
@@ -49,6 +54,9 @@ on:
         required: true
         default: main
         type: string
+  repository_dispatch:
+    types:
+      - databasebranch-preview
 
 permissions:
   contents: write
@@ -59,11 +67,22 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      DATABASEBRANCH_PREVIEW_ALLOWED_SOURCES: app-main
+      PREVIEW_ACTION: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.action || inputs.action }}
+      PREVIEW_APP_REPO: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.appRepo || inputs['app-repo'] }}
+      PREVIEW_PR_NUMBER: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.prNumber || inputs['pr-number'] }}
+      PREVIEW_NAMESPACE: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.namespace || 'database-branch-smoke') || inputs.namespace }}
+      PREVIEW_SOURCE: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.sourceInstance || github.event.client_payload.source || 'app-main') || inputs.source }}
+      PREVIEW_DATABASE: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.database || 'app') || inputs.database }}
+      PREVIEW_OWNER: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.owner || 'app') || inputs.owner }}
+      PREVIEW_TTL: ${{ github.event_name == 'repository_dispatch' && github.event.client_payload.ttl || inputs.ttl }}
+      PREVIEW_STORAGE_SIZE: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.storageSize || '1Gi') || inputs['storage-size'] }}
+      PREVIEW_BASE_BRANCH: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.baseBranch || 'main') || inputs['base-branch'] }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs['base-branch'] }}
+          ref: ${{ github.event_name == 'repository_dispatch' && (github.event.client_payload.baseBranch || 'main') || inputs['base-branch'] }}
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
@@ -74,24 +93,52 @@ jobs:
         run: |
           set -euo pipefail
 
-          action="${{ inputs.action }}"
-          pr_number="${{ inputs['pr-number'] }}"
-          source="${{ inputs.source }}"
+          require_input() {
+            local name="$1"
+            local value="$2"
+            if [[ -z "$value" ]]; then
+              printf '[FAIL] %s is required\n' "$name" >&2
+              exit 1
+            fi
+          }
+
+          require_input action "$PREVIEW_ACTION"
+          require_input appRepo "$PREVIEW_APP_REPO"
+          require_input prNumber "$PREVIEW_PR_NUMBER"
+          require_input namespace "$PREVIEW_NAMESPACE"
+          require_input sourceInstance "$PREVIEW_SOURCE"
+          require_input database "$PREVIEW_DATABASE"
+          require_input owner "$PREVIEW_OWNER"
+          require_input ttl "$PREVIEW_TTL"
+          require_input storageSize "$PREVIEW_STORAGE_SIZE"
+          require_input baseBranch "$PREVIEW_BASE_BRANCH"
+
+          action="$PREVIEW_ACTION"
+          app_repo="$PREVIEW_APP_REPO"
+          pr_number="$PREVIEW_PR_NUMBER"
+          source="$PREVIEW_SOURCE"
           safe_source="$(printf '%s' "$source" | tr '[:upper:]_' '[:lower:]-' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//; s/-+/-/g')"
           branch_name="${safe_source}-pr-${pr_number}"
           git_branch="automation/databasebranch-${action}-${branch_name}-${GITHUB_RUN_ID}"
 
           nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh "$action" \
-            --namespace "${{ inputs.namespace }}" \
+            --namespace "$PREVIEW_NAMESPACE" \
             --source "$source" \
             --pr "$pr_number" \
-            --database "${{ inputs.database }}" \
-            --owner "${{ inputs.owner }}" \
-            --ttl "${{ inputs.ttl }}" \
-            --storage-size "${{ inputs['storage-size'] }}"
+            --app-repo "$app_repo" \
+            --database "$PREVIEW_DATABASE" \
+            --owner "$PREVIEW_OWNER" \
+            --ttl "$PREVIEW_TTL" \
+            --storage-size "$PREVIEW_STORAGE_SIZE"
 
-          echo "branch-name=${branch_name}" >> "$GITHUB_OUTPUT"
-          echo "git-branch=${git_branch}" >> "$GITHUB_OUTPUT"
+          {
+            echo "branch-name=${branch_name}"
+            echo "git-branch=${git_branch}"
+            echo "app-repo=${app_repo}"
+            echo "source=${source}"
+            echo "namespace=${PREVIEW_NAMESPACE}"
+            echo "action=${action}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Validate generated change
         run: |
@@ -111,16 +158,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "${{ steps.preview.outputs.git-branch }}"
           git add home-server/gitops/workloads/databases/database-branch-smoke/preview
-          git commit -m "${{ inputs.action }} database branch preview ${{ steps.preview.outputs.branch-name }}"
+          git commit -m "${{ steps.preview.outputs.action }} database branch preview ${{ steps.preview.outputs.branch-name }}"
           git push -u origin "${{ steps.preview.outputs.git-branch }}"
 
           body_file="$(mktemp)"
           cat > "$body_file" <<EOF
           ## Summary
 
-          - Action: \`${{ inputs.action }}\`
+          - Action: \`${{ steps.preview.outputs.action }}\`
           - DatabaseBranch: \`${{ steps.preview.outputs.branch-name }}\`
-          - Source DatabaseInstance: \`${{ inputs.namespace }}/${{ inputs.source }}\`
+          - Application repository: \`${{ steps.preview.outputs.app-repo }}\`
+          - Source DatabaseInstance: \`${{ steps.preview.outputs.namespace }}/${{ steps.preview.outputs.source }}\`
 
           This workflow only changes GitOps YAML. It does not write directly to the Kubernetes API.
 
@@ -130,7 +178,7 @@ jobs:
           EOF
 
           gh pr create \
-            --base "${{ inputs['base-branch'] }}" \
+            --base "$PREVIEW_BASE_BRANCH" \
             --head "${{ steps.preview.outputs.git-branch }}" \
-            --title "[databasebranch] ${{ inputs.action }} ${{ steps.preview.outputs.branch-name }}" \
+            --title "[databasebranch] ${{ steps.preview.outputs.action }} ${{ steps.preview.outputs.branch-name }}" \
             --body-file "$body_file"

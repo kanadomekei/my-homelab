@@ -7,6 +7,7 @@ metadata:
     platform.kanadome.com/preview: "true"
     platform.kanadome.com/pr-number: "123"
   annotations:
+    platform.kanadome.com/app-repo: kanadomekei/example-app
     platform.kanadome.com/source-databaseinstance: app-main
     platform.kanadome.com/connection-secret: app-main-pr-123-pg-app
 spec:

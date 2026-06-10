@@ -527,6 +527,7 @@ direct cluster-writing GitHub Action:
 
 ```sh
 nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
+  --app-repo kanadomekei/example-app \
   --pr 123 \
   --ttl 72h
 ```
@@ -534,9 +535,14 @@ nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
 The wrapper calls `databasebranch-preview-yaml.sh`, writes the manifest into
 the GitOps preview path, and updates `preview/kustomization.yaml`. The GitHub
 Actions workflow `DatabaseBranch Preview GitOps PR` runs the same helper and
-opens a pull request. With `source: app-main` and `owner: app`, the preview
-connection Secret is `app-main-pr-123-pg-app`. Preview app manifests should
-reference that Secret's `uri` key as `DATABASE_URL`.
+opens a pull request. It supports manual `workflow_dispatch` and app-side
+`repository_dispatch` with event type `databasebranch-preview`. With
+`sourceInstance: app-main` and `owner: app`, the preview connection Secret is
+`app-main-pr-123-pg-app`. Preview app manifests should reference that Secret's
+`uri` key as `DATABASE_URL`.
+
+The app/platform integration contract is tracked separately in
+`databasebranch-preview-integration.md`.
 
 Keep the first PR automation GitOps-oriented:
 
@@ -684,7 +690,8 @@ Initial implementation path:
 - `home-server/scripts/ops/databasebranch-preview-gitops.sh` manages the
   GitOps preview path for create/delete changes;
 - `.github/workflows/databasebranch-preview-gitops-pr.yaml` opens the GitOps
-  PR without writing to the Kubernetes API;
+  PR from either `workflow_dispatch` or `repository_dispatch` without writing
+  to the Kubernetes API;
 - examples live in `home-server/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.

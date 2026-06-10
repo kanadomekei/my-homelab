@@ -15,6 +15,8 @@ Current notes:
   restore, and UI/API design.
 - `database-branch-mvp.md`: CloudNativePG, schema-only DatabaseBranch, Atlas
   lint, and TTL cleanup design for the first database branching MVP.
+- `databasebranch-preview-integration.md`: GitHub Actions, repository dispatch,
+  GitOps PR, and future portal boundary for preview DatabaseBranch creation.
 - `vm-future-directions.md`: deferred Kairos, bootable-container, NixOS, and
   App VM design and validation plan.
 

@@ -302,6 +302,7 @@ Generate a PR preview branch manifest with:
 
 ```sh
 nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
+  --app-repo kanadomekei/example-app \
   --pr 123
 ```
 
@@ -309,7 +310,9 @@ Preview app examples are in `home-server/examples/database-branch`. The app
 should read `DATABASE_URL` from the generated branch Secret's `uri` key.
 For GitHub-driven operation, use the `DatabaseBranch Preview GitOps PR`
 workflow. It creates or removes the preview manifest in Git and opens a PR;
-Flux applies the result after merge.
+Flux applies the result after merge. Application repositories should call the
+platform workflow through `repository_dispatch` instead of carrying their own
+DatabaseBranch YAML generation logic.
 
 Atlas is used for migration linting and validation, not for creating
 `DatabaseBranch` resources. Future in-cluster migration execution should be a

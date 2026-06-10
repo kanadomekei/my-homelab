@@ -45,6 +45,7 @@ def test_platform_target_structure_exists():
         "services/databases/cloudnative-pg",
         "services/databases/database-branch",
         "services/databases/databaseinstance",
+        "services/databases/percona-mysql",
         "services/registry/harbor",
         "services/virtual-clusters/vcluster-platform",
         "ui/crossview",

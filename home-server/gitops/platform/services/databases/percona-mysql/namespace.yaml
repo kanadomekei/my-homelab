@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: percona-mysql-system
+  labels:
+    app.kubernetes.io/name: percona-mysql-operator
+    app.kubernetes.io/part-of: database-platform

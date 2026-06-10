@@ -28,6 +28,11 @@ main PostgreSQL database
 - Leave room for Bytebase review, masked data branches, and multi-engine
   support later.
 
+The multi-engine follow-up is tracked in `database-multi-engine.md`. That plan
+keeps the current implementation as `postgres-cloudnativepg` and selects
+Percona Operator for MySQL based on Percona Server for MySQL as the next
+`mysql-percona` runtime candidate.
+
 ## Non-Goals
 
 - No production data copy in the MVP.

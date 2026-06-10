@@ -522,23 +522,21 @@ Recommended MVP user flow:
 Manual branch creation is acceptable for the first smoke test. GitHub PR
 automation can be added after the controller is stable.
 
-The first Phase 5 bridge is a YAML generator, not a direct cluster-writing
-GitHub Action:
+The first Phase 5 bridge is a YAML generator plus a GitOps PR workflow, not a
+direct cluster-writing GitHub Action:
 
 ```sh
-nix develop -c home-server/scripts/ops/databasebranch-preview-yaml.sh \
-  --namespace app-preview \
-  --source app-main \
+nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh create \
   --pr 123 \
-  --database app \
-  --owner app \
   --ttl 72h
 ```
 
-The generator emits a `DatabaseBranch` named `<source>-pr-<number>`. With
-`owner: app`, the preview connection Secret is
-`<source>-pr-<number>-pg-app`. Preview app manifests should reference that
-Secret's `uri` key as `DATABASE_URL`.
+The wrapper calls `databasebranch-preview-yaml.sh`, writes the manifest into
+the GitOps preview path, and updates `preview/kustomization.yaml`. The GitHub
+Actions workflow `DatabaseBranch Preview GitOps PR` runs the same helper and
+opens a pull request. With `source: app-main` and `owner: app`, the preview
+connection Secret is `app-main-pr-123-pg-app`. Preview app manifests should
+reference that Secret's `uri` key as `DATABASE_URL`.
 
 Keep the first PR automation GitOps-oriented:
 
@@ -547,6 +545,7 @@ Keep the first PR automation GitOps-oriented:
 3. merge the GitOps change when the PR preview should exist;
 4. let Flux create the branch;
 5. delete the `DatabaseBranch` on PR close, or rely on TTL as the fallback.
+6. use the workflow `delete` action to open the GitOps cleanup PR.
 
 Atlas remains a verifier, not the branch lifecycle engine:
 
@@ -682,6 +681,10 @@ Initial implementation path:
 
 - `home-server/scripts/ops/databasebranch-preview-yaml.sh` generates PR
   preview `DatabaseBranch` YAML;
+- `home-server/scripts/ops/databasebranch-preview-gitops.sh` manages the
+  GitOps preview path for create/delete changes;
+- `.github/workflows/databasebranch-preview-gitops-pr.yaml` opens the GitOps
+  PR without writing to the Kubernetes API;
 - examples live in `home-server/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.

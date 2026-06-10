@@ -1,4 +1,5 @@
 from pathlib import Path
+import subprocess
 
 import yaml
 
@@ -8,6 +9,8 @@ WORKLOADS = ROOT / "home-server/gitops/workloads"
 SMOKE = WORKLOADS / "databases/database-branch-smoke"
 SOURCE = SMOKE / "source"
 PREVIEW = SMOKE / "preview"
+GITOPS_HELPER = ROOT / "home-server/scripts/ops/databasebranch-preview-gitops.sh"
+PREVIEW_WORKFLOW = ROOT / ".github/workflows/databasebranch-preview-gitops-pr.yaml"
 
 
 def load_document(path: Path):
@@ -88,3 +91,78 @@ def test_databasebranch_smoke_seed_job_uses_source_connection_secret():
         "key": "uri",
     }
     assert "branch_smoke_items" in container["args"][0]
+
+
+def test_databasebranch_preview_gitops_helper_creates_and_deletes_manifest(tmp_path):
+    preview_dir = tmp_path / "preview"
+
+    subprocess.run(
+        [
+            str(GITOPS_HELPER),
+            "create",
+            "--preview-dir",
+            str(preview_dir),
+            "--namespace",
+            "database-branch-smoke",
+            "--source",
+            "app-main",
+            "--pr",
+            "123",
+            "--database",
+            "app",
+            "--owner",
+            "app",
+            "--ttl",
+            "72h",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    manifest = load_document(preview_dir / "app-main-pr-123.yaml")
+    kustomization = load_document(preview_dir / "kustomization.yaml")
+
+    assert manifest["kind"] == "DatabaseBranch"
+    assert manifest["metadata"]["name"] == "app-main-pr-123"
+    assert manifest["metadata"]["namespace"] == "database-branch-smoke"
+    assert manifest["spec"]["sourceRef"]["name"] == "app-main"
+    assert kustomization["resources"] == ["app-main-pr-123.yaml"]
+
+    subprocess.run(
+        [
+            str(GITOPS_HELPER),
+            "delete",
+            "--preview-dir",
+            str(preview_dir),
+            "--source",
+            "app-main",
+            "--pr",
+            "123",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    kustomization = load_document(preview_dir / "kustomization.yaml")
+    assert not (preview_dir / "app-main-pr-123.yaml").exists()
+    assert kustomization["resources"] == []
+
+
+def test_databasebranch_preview_workflow_opens_gitops_pr_without_cluster_writes():
+    workflow = load_document(PREVIEW_WORKFLOW)
+    text = PREVIEW_WORKFLOW.read_text()
+
+    trigger = workflow.get("on", workflow.get(True))
+    assert "workflow_dispatch" in trigger
+    assert workflow["permissions"] == {
+        "contents": "write",
+        "pull-requests": "write",
+    }
+    assert "databasebranch-preview-gitops.sh" in text
+    assert "gh pr create" in text
+    assert "kubectl kustomize" in text
+    assert "kubectl apply" not in text
+    assert "kubectl create" not in text
+    assert "kubectl delete" not in text

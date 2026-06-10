@@ -1,0 +1,136 @@
+name: DatabaseBranch Preview GitOps PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Create or delete the preview DatabaseBranch manifest.
+        required: true
+        type: choice
+        options:
+          - create
+          - delete
+      pr-number:
+        description: Application pull request number.
+        required: true
+        type: string
+      namespace:
+        description: Target namespace containing the source DatabaseInstance.
+        required: true
+        default: database-branch-smoke
+        type: string
+      source:
+        description: Source DatabaseInstance name.
+        required: true
+        default: app-main
+        type: string
+      database:
+        description: Branch database name.
+        required: true
+        default: app
+        type: string
+      owner:
+        description: Branch owner role.
+        required: true
+        default: app
+        type: string
+      ttl:
+        description: Branch TTL.
+        required: true
+        default: 72h
+        type: string
+      storage-size:
+        description: Branch PVC size.
+        required: true
+        default: 1Gi
+        type: string
+      base-branch:
+        description: GitOps base branch.
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  open-gitops-pr:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs['base-branch'] }}
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Generate GitOps preview change
+        id: preview
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          action="${{ inputs.action }}"
+          pr_number="${{ inputs['pr-number'] }}"
+          source="${{ inputs.source }}"
+          safe_source="$(printf '%s' "$source" | tr '[:upper:]_' '[:lower:]-' | sed -E 's/[^a-z0-9-]+/-/g; s/^-+//; s/-+$//; s/-+/-/g')"
+          branch_name="${safe_source}-pr-${pr_number}"
+          git_branch="automation/databasebranch-${action}-${branch_name}-${GITHUB_RUN_ID}"
+
+          nix develop -c home-server/scripts/ops/databasebranch-preview-gitops.sh "$action" \
+            --namespace "${{ inputs.namespace }}" \
+            --source "$source" \
+            --pr "$pr_number" \
+            --database "${{ inputs.database }}" \
+            --owner "${{ inputs.owner }}" \
+            --ttl "${{ inputs.ttl }}" \
+            --storage-size "${{ inputs['storage-size'] }}"
+
+          echo "branch-name=${branch_name}" >> "$GITHUB_OUTPUT"
+          echo "git-branch=${git_branch}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate generated change
+        run: |
+          nix develop -c kubectl kustomize home-server/gitops/workloads/databases/database-branch-smoke/preview >/tmp/databasebranch-preview.yaml
+
+      - name: Create pull request
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if git diff --quiet; then
+            echo "No GitOps preview changes to propose."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "${{ steps.preview.outputs.git-branch }}"
+          git add home-server/gitops/workloads/databases/database-branch-smoke/preview
+          git commit -m "${{ inputs.action }} database branch preview ${{ steps.preview.outputs.branch-name }}"
+          git push -u origin "${{ steps.preview.outputs.git-branch }}"
+
+          body_file="$(mktemp)"
+          cat > "$body_file" <<EOF
+          ## Summary
+
+          - Action: \`${{ inputs.action }}\`
+          - DatabaseBranch: \`${{ steps.preview.outputs.branch-name }}\`
+          - Source DatabaseInstance: \`${{ inputs.namespace }}/${{ inputs.source }}\`
+
+          This workflow only changes GitOps YAML. It does not write directly to the Kubernetes API.
+
+          ## Validation
+
+          - \`nix develop -c kubectl kustomize home-server/gitops/workloads/databases/database-branch-smoke/preview\`
+          EOF
+
+          gh pr create \
+            --base "${{ inputs['base-branch'] }}" \
+            --head "${{ steps.preview.outputs.git-branch }}" \
+            --title "[databasebranch] ${{ inputs.action }} ${{ steps.preview.outputs.branch-name }}" \
+            --body-file "$body_file"

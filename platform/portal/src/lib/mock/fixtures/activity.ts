@@ -1,0 +1,48 @@
+import type { ActivityEvent } from '$lib/api/types';
+
+export const activities: ActivityEvent[] = [
+  {
+    id: 'evt-001',
+    time: '2分前',
+    timestamp: '2026-06-11T14:48:00+09:00',
+    actor: 'kanadome',
+    action: 'DatabaseBranch を作成',
+    resourceType: 'DatabaseBranch',
+    resource: 'app-main-preview-42',
+    environment: 'preview',
+    result: 'success',
+  },
+  {
+    id: 'evt-002',
+    time: '9分前',
+    timestamp: '2026-06-11T14:41:00+09:00',
+    actor: 'kanadome',
+    action: 'VM を起動',
+    resourceType: 'ComputeInstance',
+    resource: 'debian-12-lan',
+    environment: 'dev',
+    result: 'success',
+  },
+  {
+    id: 'evt-003',
+    time: '25分前',
+    timestamp: '2026-06-11T14:25:00+09:00',
+    actor: 'kanadome',
+    action: 'Database を作成',
+    resourceType: 'DatabaseInstance',
+    resource: 'mysql-smoke',
+    environment: 'dev',
+    result: 'success',
+  },
+  {
+    id: 'evt-004',
+    time: '1時間前',
+    timestamp: '2026-06-11T13:50:00+09:00',
+    actor: 'kanadome',
+    action: 'Secret connection info を表示',
+    resourceType: 'Secret',
+    resource: 'app-main-app',
+    environment: 'dev',
+    result: 'success',
+  },
+];

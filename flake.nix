@@ -74,6 +74,8 @@
             pkgs.gh
             pkgs.go
             pkgs.ko
+            pkgs.nodejs_24
+            pkgs.pnpm
             pkgs.crane
             pkgs.shellcheck
             pkgs.shfmt

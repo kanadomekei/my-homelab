@@ -12,3 +12,4 @@ Use it for:
 Current notes:
 
 - `home-cloud-platform-vision.md`
+- `portal-ui-spec.md`

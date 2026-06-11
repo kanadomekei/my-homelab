@@ -1,0 +1,48 @@
+name: Portal Validate
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/portal-validate.yaml
+      - flake.nix
+      - platform/portal/**
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/portal-validate.yaml
+      - flake.nix
+      - platform/portal/**
+
+concurrency:
+  group: portal-validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  portal:
+    name: SvelteKit portal
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform/portal
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Install dependencies
+        run: |
+          nix develop ../.. -c pnpm install --frozen-lockfile --trust-lockfile
+
+      - name: Check
+        run: |
+          nix develop ../.. -c pnpm check
+
+      - name: Build
+        run: |
+          nix develop ../.. -c pnpm build

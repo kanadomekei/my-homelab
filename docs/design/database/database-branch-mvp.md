@@ -12,7 +12,7 @@ workflow for Git-like database development:
 ```text
 main PostgreSQL database
   -> schema-only branch database
-  -> Atlas migration lint
+  -> optional Atlas migration lint
   -> preview app tests
   -> reviewed migration to main
   -> automatic branch cleanup
@@ -67,7 +67,8 @@ production application database.
 Phase 1 and Phase 2 are implemented in Git:
 
 - Atlas CLI is available from the Nix dev shell.
-- GitHub Actions runs `dev/scripts/ci/atlas-migrate-lint.sh`.
+- Atlas migration lint can be run manually with
+  `dev/scripts/ci/atlas-migrate-lint.sh` when migration validation is needed.
 - migrations start in `platform/database/migrations/postgres`.
 - `DatabaseInstance` is a Crossplane-backed namespaced API under
   `k8s/control-plane/services/databases/databaseinstance`.
@@ -101,7 +102,7 @@ cannot create `ProviderConfigUsage` objects in a terminating namespace.
 
 ```text
 GitHub PR
-  -> GitHub Actions runs Atlas lint
+  -> optional Atlas lint validates migrations
   -> GitOps applies DatabaseBranch
   -> DatabaseBranch controller creates branch CloudNativePG Cluster
   -> schema-copy Job copies source schema into branch DB
@@ -517,7 +518,7 @@ Recommended MVP user flow:
 
 ```text
 1. Developer opens app PR.
-2. CI runs Atlas lint against migrations.
+2. Optionally run Atlas lint against migrations.
 3. Optional automation adds DatabaseBranch YAML for the PR.
 4. Flux creates the branch DB.
 5. Preview app consumes the branch Secret.
@@ -529,8 +530,8 @@ Recommended MVP user flow:
 Manual branch creation is acceptable for the first smoke test. GitHub PR
 automation can be added after the controller is stable.
 
-The first Phase 5 bridge is a YAML generator plus a GitOps PR workflow, not a
-direct cluster-writing GitHub Action:
+The first Phase 5 bridge is currently a YAML generator plus a manual GitOps
+path helper, not a direct cluster-writing GitHub Action:
 
 ```sh
 nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
@@ -541,12 +542,11 @@ nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
 
 The wrapper calls `databasebranch-preview-yaml.sh`, writes the manifest into
 the GitOps preview path, and updates `preview/kustomization.yaml`. The GitHub
-Actions workflow `DatabaseBranch Preview GitOps PR` runs the same helper and
-opens a pull request. It supports manual `workflow_dispatch` and app-side
-`repository_dispatch` with event type `databasebranch-preview`. With
-`sourceInstance: app-main` and `owner: app`, the preview connection Secret is
-`app-main-pr-123-pg-app`. Preview app manifests should reference that Secret's
-`uri` key as `DATABASE_URL`.
+Actions workflow for opening PRs from `workflow_dispatch` or
+`repository_dispatch` is deferred while the Portal and Platform API ownership
+model is being designed. With `sourceInstance: app-main` and `owner: app`, the
+preview connection Secret is `app-main-pr-123-pg-app`. Preview app manifests
+should reference that Secret's `uri` key as `DATABASE_URL`.
 
 The app/platform integration contract is tracked separately in
 `databasebranch-preview-integration.md`.
@@ -554,17 +554,17 @@ The app/platform integration contract is tracked separately in
 Keep the first PR automation GitOps-oriented:
 
 1. create a branch-specific GitOps change containing `DatabaseBranch`;
-2. run Atlas lint in CI;
+2. optionally run Atlas lint during review;
 3. merge the GitOps change when the PR preview should exist;
 4. let Flux create the branch;
 5. delete the `DatabaseBranch` on PR close, or rely on TTL as the fallback.
-6. use the workflow `delete` action to open the GitOps cleanup PR.
+6. use the helper `delete` action to prepare the GitOps cleanup change.
 
 Atlas remains a verifier, not the branch lifecycle engine:
 
 - migration files live under `platform/database/migrations/postgres`;
-- CI runs `dev/scripts/ci/atlas-migrate-lint.sh` against a disposable
-  PostgreSQL dev database supplied by `ATLAS_DEV_URL`;
+- Atlas lint can be run manually against a disposable PostgreSQL dev database
+  supplied by `ATLAS_DEV_URL`;
 - `DatabaseBranch` copies the current source schema and does not apply pending
   migrations itself;
 - applying reviewed migrations to the durable source DB belongs to a later
@@ -577,7 +577,7 @@ Atlas remains a verifier, not the branch lifecycle engine:
 - validate CRD schemas;
 - validate generated manifests with existing GitOps validation;
 - run `git diff --check`;
-- add Atlas lint to GitHub Actions for a sample migration directory.
+- keep Atlas lint as an optional local/manual migration validation tool.
 
 ### Smoke Test
 
@@ -623,9 +623,8 @@ Initial implementation path:
 
 - Atlas CLI lives in the repository dev shell;
 - migrations start in `platform/database/migrations/postgres`;
-- CI runs `dev/scripts/ci/atlas-migrate-lint.sh`;
-- GitHub Actions provides a disposable PostgreSQL service and passes it through
-  `ATLAS_DEV_URL`.
+- `dev/scripts/ci/atlas-migrate-lint.sh` remains available for manual checks;
+- callers provide a disposable PostgreSQL service through `ATLAS_DEV_URL`.
 
 ### Phase 2: DatabaseInstance MVP
 
@@ -697,9 +696,8 @@ Initial implementation path:
   preview `DatabaseBranch` YAML;
 - `dev/scripts/ops/databasebranch-preview-gitops.sh` manages the
   GitOps preview path for create/delete changes;
-- `.github/workflows/databasebranch-preview-gitops-pr.yaml` opens the GitOps
-  PR from either `workflow_dispatch` or `repository_dispatch` without writing
-  to the Kubernetes API;
+- GitHub Actions preview PR automation is deferred until the Portal or
+  Platform API ownership model is clearer;
 - examples live in `docs/archive/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.

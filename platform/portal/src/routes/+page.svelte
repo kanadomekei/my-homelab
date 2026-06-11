@@ -7,7 +7,7 @@
   let { data }: { data: PageData } = $props();
 
   const cards = $derived([
-    { label: 'Apps', value: 2, icon: Boxes, delta: '+1 今週' },
+    { label: 'Apps', value: data.applications.data.length, icon: Boxes, delta: '+1 今週' },
     { label: 'Databases', value: data.databases.data.length, icon: Database, delta: '+1 今週' },
     { label: 'Compute', value: data.computeInstances.data.length, icon: Monitor, delta: '±0 今週' },
     { label: 'Pending approvals', value: data.approvals.data.length, icon: UserRoundCheck, delta: '±0 未処理' },

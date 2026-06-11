@@ -1,5 +1,6 @@
 import {
   getScenario,
+  listApplications,
   listActivities,
   listApprovals,
   listComputeInstances,
@@ -8,7 +9,8 @@ import {
 
 export async function load({ url }) {
   const scenario = getScenario(url.searchParams);
-  const [databases, computeInstances, approvals, activities] = await Promise.all([
+  const [applications, databases, computeInstances, approvals, activities] = await Promise.all([
+    listApplications(scenario),
     listDatabases(scenario),
     listComputeInstances(scenario),
     listApprovals(scenario),
@@ -17,6 +19,7 @@ export async function load({ url }) {
 
   return {
     scenario,
+    applications,
     databases,
     computeInstances,
     approvals,

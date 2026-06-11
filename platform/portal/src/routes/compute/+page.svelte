@@ -16,10 +16,13 @@
         <h1 class="text-2xl font-semibold tracking-normal">Compute</h1>
         <p class="mt-1 text-sm text-slate-500">仮想マシンインスタンスの一覧です。</p>
       </div>
-      <Button variant="primary">
+      <a
+        class="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-primary)] px-4 text-sm font-medium text-white shadow-sm hover:bg-[var(--color-primary-hover)]"
+        href="/compute/new"
+      >
         <Plus class="size-4" />
         Create VM
-      </Button>
+      </a>
     </div>
 
     <div class="flex gap-3">

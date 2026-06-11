@@ -9,7 +9,8 @@
     Monitor,
     Search,
     Settings,
-    Shapes
+    Shapes,
+    UserRoundCheck
   } from '@lucide/svelte';
   import type { Snippet } from 'svelte';
   import { projects } from '$lib/mock/resources';
@@ -32,6 +33,7 @@
     { label: 'Compute', href: '/compute', icon: Monitor },
     { label: 'Databases', href: '/databases', icon: Database },
     { label: 'Applications', href: '/applications', icon: Shapes },
+    { label: 'Approvals', href: '/approvals', icon: UserRoundCheck },
     { label: 'Activity', href: '/activity', icon: Activity },
     { label: 'Settings', href: '/settings', icon: Settings }
   ];

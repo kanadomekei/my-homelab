@@ -1,6 +1,7 @@
 import type { MockResult, MockScenario } from '$lib/api/types';
 import {
   activities,
+  applications,
   approvals,
   computeInstances,
   connectionSecrets,
@@ -59,6 +60,10 @@ export async function listDatabaseBranches(
 
 export async function listComputeInstances(scenario: MockScenario = 'default') {
   return result(scenario, scenario === 'empty' ? [] : computeInstances);
+}
+
+export async function listApplications(scenario: MockScenario = 'default') {
+  return result(scenario, scenario === 'empty' ? [] : applications);
 }
 
 export async function listActivities(scenario: MockScenario = 'default') {

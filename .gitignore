@@ -32,6 +32,12 @@ result-*
 __pycache__/
 .pytest_cache/
 
+# Frontend local dependencies and generated outputs
+node_modules/
+platform/portal/.svelte-kit/
+platform/portal/build/
+platform/portal/node_modules/
+
 # Local generated bootstrap artifacts. These may contain Talos PKI,
 # kubeconfigs, and other non-committable secrets.
 .local/

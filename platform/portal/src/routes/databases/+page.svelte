@@ -17,14 +17,20 @@
         <p class="mt-1 text-sm text-slate-500">データベースインスタンスの一覧です。</p>
       </div>
       <div class="flex gap-3">
-        <Button variant="secondary">
+        <a
+          class="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 text-sm font-medium shadow-sm hover:bg-slate-50"
+          href="/databases/branches/new"
+        >
           <Plus class="size-4" />
           Create Branch
-        </Button>
-        <Button variant="primary">
+        </a>
+        <a
+          class="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-transparent bg-[var(--color-primary)] px-4 text-sm font-medium text-white shadow-sm hover:bg-[var(--color-primary-hover)]"
+          href="/databases/new"
+        >
           <Plus class="size-4" />
           Create Database
-        </Button>
+        </a>
       </div>
     </div>
 
@@ -63,7 +69,7 @@
         <tbody>
           {#each data.databases.data as database}
             <tr class="border-t border-slate-100">
-              <td class="px-5 py-4 font-semibold text-blue-700">{database.name}</td>
+              <td class="px-5 py-4 font-semibold text-blue-700"><a href={`/databases/${database.name}`}>{database.name}</a></td>
               <td class="px-5 py-4">{database.engine}</td>
               <td class="px-5 py-4">{database.version}</td>
               <td class="px-5 py-4">{database.runtime}</td>

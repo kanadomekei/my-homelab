@@ -74,6 +74,17 @@ export type ComputeInstance = {
   createdAt: string;
 };
 
+export type Application = {
+  name: string;
+  projectId: string;
+  environment: EnvironmentName;
+  runtime: 'container' | 'function';
+  status: Extract<ResourceStatus, 'Ready' | 'Provisioning' | 'Failed'>;
+  url: string;
+  databaseRefs: string[];
+  createdAt: string;
+};
+
 export type ActivityEvent = {
   id: string;
   time: string;

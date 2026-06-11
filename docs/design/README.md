@@ -17,6 +17,8 @@ operational references in `../archive/`.
 
 - `platform/home-cloud-platform-vision.md`: target multi-tenant, AI-native
   developer platform architecture before detailed Platform API design.
+- `platform/portal-ui-spec.md`: Portal layout, navigation, table, form,
+  secret display, approval, and component design rules.
 - `repository/repository-layout-migration.md`: repository layout migration to
   `platform/`, `k8s/`, `dev/`, top-level `docs/`, and `tests/`.
 - `compute/computeinstance-next-phase.md`: ComputeInstance disk lifecycle,

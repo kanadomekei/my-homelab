@@ -24,13 +24,13 @@ operational references in `../archive/`.
 - `compute/vm-future-directions.md`: deferred Kairos, bootable-container,
   NixOS, and App VM design and validation plan.
 - `database/database-branch-mvp.md`: CloudNativePG, schema-only
-  DatabaseBranch, Atlas lint, and TTL cleanup design for the first database
+  DatabaseBranch, optional Atlas lint, and TTL cleanup design for the first database
   branching MVP.
 - `database/database-multi-engine.md`: staged plan for keeping CloudNativePG as
   `postgres-cloudnativepg` while exposing Percona Server for MySQL as the
   `mysql-percona` runtime.
-- `database/databasebranch-preview-integration.md`: GitHub Actions,
-  repository dispatch, GitOps PR, and future portal boundary for preview
+- `database/databasebranch-preview-integration.md`: deferred GitHub Actions,
+  GitOps PR, and future Portal/Platform API boundary for preview
   DatabaseBranch creation.
 
 Once a design becomes stable, keep the current shape here or promote it into a

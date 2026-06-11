@@ -10,7 +10,6 @@ SMOKE = WORKLOADS / "databases/smoke/database-branch-smoke"
 SOURCE = SMOKE / "source"
 PREVIEW = SMOKE / "preview"
 GITOPS_HELPER = ROOT / "dev/scripts/ops/databasebranch-preview-gitops.sh"
-PREVIEW_WORKFLOW = ROOT / ".github/workflows/databasebranch-preview-gitops-pr.yaml"
 
 
 def load_document(path: Path):
@@ -181,28 +180,3 @@ def test_databasebranch_preview_gitops_helper_rejects_unallowed_source(tmp_path)
 
     assert result.returncode != 0
     assert "--source is not allowed: other-main" in result.stderr
-
-
-def test_databasebranch_preview_workflow_opens_gitops_pr_without_cluster_writes():
-    workflow = load_document(PREVIEW_WORKFLOW)
-    text = PREVIEW_WORKFLOW.read_text()
-
-    trigger = workflow.get("on", workflow.get(True))
-    assert "workflow_dispatch" in trigger
-    assert trigger["repository_dispatch"]["types"] == ["databasebranch-preview"]
-    workflow_inputs = trigger["workflow_dispatch"]["inputs"]
-    assert workflow_inputs["app-repo"]["required"] is True
-    assert workflow_inputs["ttl"]["required"] is True
-    assert workflow["permissions"] == {
-        "contents": "write",
-        "pull-requests": "write",
-    }
-    assert "github.event.client_payload.appRepo" in text
-    assert "github.event.client_payload.sourceInstance" in text
-    assert "DATABASEBRANCH_PREVIEW_ALLOWED_SOURCES: app-main" in text
-    assert "databasebranch-preview-gitops.sh" in text
-    assert "gh pr create" in text
-    assert "kubectl kustomize" in text
-    assert "kubectl apply" not in text
-    assert "kubectl create" not in text
-    assert "kubectl delete" not in text

@@ -3,9 +3,13 @@
 This note defines the boundary for creating preview `DatabaseBranch` resources
 from application pull requests.
 
-The near-term implementation uses GitHub Actions as an entry point, but GitHub
-Actions is not the platform control plane. The durable control-plane contract is
-the `DatabaseBranch` Kubernetes API plus GitOps manifests reconciled by Flux.
+Current status: GitHub Actions based preview PR automation is deferred. The
+repository keeps the manual GitOps helper, but does not currently install a
+workflow that accepts `workflow_dispatch` or `repository_dispatch` events.
+
+The durable control-plane contract is the `DatabaseBranch` Kubernetes API plus
+GitOps manifests reconciled by Flux. A future GitHub Actions workflow, GitHub
+App, Portal, or Platform API can use the same contract later.
 
 ## Goals
 
@@ -37,7 +41,7 @@ the `DatabaseBranch` Kubernetes API plus GitOps manifests reconciled by Flux.
 | Actual cluster reconciliation | No | Flux applies merged GitOps state |
 | DatabaseBranch controller | No | Runs in cluster |
 
-The intended short-term flow is:
+The intended future flow is:
 
 ```text
 app repo pull_request event
@@ -49,9 +53,10 @@ app repo pull_request event
   -> DatabaseBranch controller creates or deletes the branch database
 ```
 
-## Dispatch Contract
+## Deferred Dispatch Contract
 
-The platform repository accepts two entry points:
+If GitHub Actions integration is reintroduced, the platform repository should
+accept two entry points:
 
 - `workflow_dispatch` for manual platform-side smoke testing;
 - `repository_dispatch` with type `databasebranch-preview` for app-side
@@ -72,8 +77,8 @@ The normalized contract is:
 | `storageSize` | Yes | `1Gi` | Branch PVC size. |
 | `baseBranch` | Yes | `main` | GitOps base branch for the generated pull request. |
 
-For backward compatibility, the platform workflow may also accept `source` as an
-alias for `sourceInstance`.
+For backward compatibility, the platform entry point may also accept `source`
+as an alias for `sourceInstance`.
 
 Example `repository_dispatch` payload:
 
@@ -101,10 +106,10 @@ MVP behavior is intentionally conservative.
 
 | App PR event | Platform action | Result |
 | --- | --- | --- |
-| `opened` | `create` dispatch | Open a GitOps PR adding `<sourceInstance>-pr-<prNumber>.yaml`. |
-| `reopened` | `create` dispatch | Open a GitOps PR for the same preview branch. |
+| `opened` | `create` request | Open a GitOps PR adding `<sourceInstance>-pr-<prNumber>.yaml`. |
+| `reopened` | `create` request | Open a GitOps PR for the same preview branch. |
 | `synchronize` | No default action | The branch database is schema-only and not tied to every commit. |
-| `closed` or `merged` | `delete` dispatch | Open a GitOps cleanup PR removing the preview YAML. |
+| `closed` or `merged` | `delete` request | Open a GitOps cleanup PR removing the preview YAML. |
 | TTL expiry | Controller cleanup | Runtime resources expire even if Git cleanup is delayed. |
 
 The MVP does not auto-merge create or cleanup PRs. Auto-merge can be added later
@@ -125,35 +130,34 @@ The generated `DatabaseBranch` carries:
 - `platform.kanadome.com/app-repo`;
 - source and connection-secret annotations.
 
-`sourceInstance` is allowlisted in the platform workflow/helper. The current MVP
+`sourceInstance` is allowlisted in the platform helper. The current MVP
 allowlist is `app-main`.
 
 ## Permissions
 
 Application repositories should not receive Kubernetes credentials.
 
-The app-side token only needs permission to call `repository_dispatch` on the
-platform repository. The platform workflow needs:
+If GitHub Actions integration is reintroduced, the app-side token should only
+need permission to call `repository_dispatch` on the platform repository. The
+platform workflow would need:
 
 - `contents: write`, to push the generated GitOps branch;
 - `pull-requests: write`, to open the GitOps PR.
 
-The platform workflow must not run `kubectl apply`, `kubectl create`, or
+Any platform entry point must not run `kubectl apply`, `kubectl create`, or
 `kubectl delete`. Rendering with `kubectl kustomize` is allowed because it does
 not write to the cluster.
 
 ## Policy Tests
 
-Policy tests should enforce the integration boundary:
+Policy tests should enforce the active helper boundary:
 
-- the workflow supports both `workflow_dispatch` and `repository_dispatch`;
-- `repository_dispatch` is restricted to `databasebranch-preview`;
-- the workflow calls the centralized GitOps helper;
-- the workflow opens a pull request instead of writing to Kubernetes;
-- direct cluster writes are absent from the workflow;
 - generated manifests include `appRepo`, PR number, TTL, namespace, source, and
   connection secret metadata;
 - preview manifests are created only under the platform preview directory.
+- the helper rejects unallowlisted source instances;
+- future workflow tests should be added only when workflow automation is
+  reintroduced.
 
 ## Future Portal or GitHub App
 

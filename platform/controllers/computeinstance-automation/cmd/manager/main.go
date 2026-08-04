@@ -14,9 +14,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"github.com/kanadome/my-cozystack/platform/controllers/computeinstance-automation/internal/backup"
-	"github.com/kanadome/my-cozystack/platform/controllers/computeinstance-automation/internal/restore"
-	"github.com/kanadome/my-cozystack/platform/controllers/computeinstance-automation/internal/schedule"
+	"github.com/kanadomekei/my-homelab/platform/controllers/computeinstance-automation/internal/backup"
+	"github.com/kanadomekei/my-homelab/platform/controllers/computeinstance-automation/internal/restore"
+	"github.com/kanadomekei/my-homelab/platform/controllers/computeinstance-automation/internal/schedule"
 )
 
 func main() {

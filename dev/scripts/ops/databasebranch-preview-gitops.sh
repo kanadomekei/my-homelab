@@ -9,7 +9,7 @@ NAMESPACE="database-branch-smoke"
 SOURCE="app-main"
 PR_NUMBER=""
 BRANCH_NAME=""
-APP_REPO="kanadomekei/my-cozystack"
+APP_REPO="kanadomekei/my-homelab"
 DATABASE_NAME="app"
 DATABASE_OWNER="app"
 TTL="72h"
@@ -33,7 +33,7 @@ Options:
   --source          Source DatabaseInstance. Default: app-main.
   --pr              Pull request number.
   --name            DatabaseBranch name. Default: <source>-pr-<pr>.
-  --app-repo        Application repository in owner/name form. Default: kanadomekei/my-cozystack.
+  --app-repo        Application repository in owner/name form. Default: kanadomekei/my-homelab.
   --database        Branch database name. Default: app.
   --owner           Branch owner role. Default: app.
   --ttl             Branch lifetime. Default: 72h.

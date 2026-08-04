@@ -126,7 +126,7 @@
                 export TALOSCONFIG="$PWD/talosconfig"
               fi
 
-              echo "my-cozystack dev shell"
+              echo "my-homelab dev shell"
               echo "  KUBECONFIG=''${KUBECONFIG:-unset}"
               echo "  TALOSCONFIG=''${TALOSCONFIG:-unset}"
               echo

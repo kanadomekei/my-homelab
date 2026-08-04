@@ -1,4 +1,4 @@
-# my-cozystack
+# my-homelab
 
 This repository contains the `home-cloud` Kubernetes platform. It started as a
 home server, but the target shape is a developer-focused IaaS/PaaS platform with

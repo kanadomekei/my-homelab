@@ -1,7 +1,7 @@
 # Alerting
 
 ```bash
-cd /home/kanadome/my-homelab
+cd /home/kanadome/prod/my-homelab
 export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 ```
 

@@ -1,6 +1,6 @@
 # Runbooks
 
-Run commands from `/home/kanadome/my-homelab` unless a runbook says
+Run commands from `/home/kanadome/prod/my-homelab` unless a runbook says
 otherwise. Use `nix develop` or `nix develop -c <command>` so the expected
 Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 

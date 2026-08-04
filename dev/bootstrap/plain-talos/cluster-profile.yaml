@@ -12,6 +12,7 @@ cluster:
 talos:
   image: plain-talos-image-factory-build
   currentVersionToValidateAgainst: v1.12.6
+  kubeletServingCertificateRotation: true
   install:
     wipe: false
   requiredCapabilities:

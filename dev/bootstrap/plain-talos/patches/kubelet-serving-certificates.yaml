@@ -1,0 +1,7 @@
+# Request Kubernetes-signed kubelet serving certificates with node IP and
+# hostname SANs. Metrics Server can then verify kubelet TLS without using
+# --kubelet-insecure-tls.
+machine:
+  kubelet:
+    extraArgs:
+      rotate-server-certificates: true

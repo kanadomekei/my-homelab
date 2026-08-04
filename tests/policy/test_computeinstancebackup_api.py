@@ -142,6 +142,17 @@ def test_computeinstance_backup_helper_supports_require_stopped_guard():
         assert 'label "secret/${ssh_secret}"' in script
 
 
+def test_computeinstance_backup_helper_fails_fast_on_terminal_velero_phases():
+    for helper in (LOCAL_BACKUP_HELPER, GITOPS_BACKUP_HELPER):
+        script = helper.read_text()
+
+        assert "wait_for_velero_backup()" in script
+        assert "Failed | FailedValidation | PartiallyFailed" in script
+        assert 'entered terminal phase ${phase}${details}' in script
+        assert '--request-timeout="$WAIT_TIMEOUT"' in script
+        assert 'kubectl -n velero wait "backups.velero.io/${BACKUP_NAME}"' not in script
+
+
 def test_computeinstancebackup_controller_is_packaged_with_scripts():
     kustomization = load_document(BACKUP_AUTOMATION / "kustomization.yaml")
     configmap = kustomization["configMapGenerator"][0]

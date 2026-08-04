@@ -42,6 +42,37 @@ wait_for_resource() {
 	fail "$resource was not created in namespace $NAMESPACE"
 }
 
+wait_for_velero_backup() {
+	local phase
+	local details
+
+	while IFS= read -r phase; do
+		case "$phase" in
+		Completed)
+			return 0
+			;;
+		Failed | FailedValidation | PartiallyFailed)
+			details="$(
+				kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" \
+					-o jsonpath='{range .status.validationErrors[*]}{.}{"; "}{end}' 2>/dev/null || true
+			)"
+			details="${details%; }"
+			if [[ -n "$details" ]]; then
+				details=": ${details}"
+			fi
+			fail "Velero Backup/${BACKUP_NAME} entered terminal phase ${phase}${details}"
+			;;
+		esac
+	done < <(
+		kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" \
+			--watch \
+			--request-timeout="$WAIT_TIMEOUT" \
+			-o jsonpath='{.status.phase}{"\n"}'
+	)
+
+	fail "Velero Backup/${BACKUP_NAME} did not complete within ${WAIT_TIMEOUT}"
+}
+
 jsonpath() {
 	kubectl -n "$NAMESPACE" get "computeinstance/${NAME}" -o "jsonpath=$1" 2>/dev/null || true
 }
@@ -221,9 +252,7 @@ spec:
   defaultVolumesToFsBackup: false
 EOF
 
-kubectl -n velero wait "backups.velero.io/${BACKUP_NAME}" \
-	--for=jsonpath='{.status.phase}'=Completed \
-	--timeout="$WAIT_TIMEOUT"
+wait_for_velero_backup
 kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" \
 	-o custom-columns='NAME:.metadata.name,PHASE:.status.phase,CSI_ATTEMPTED:.status.csiVolumeSnapshotsAttempted,CSI_COMPLETED:.status.csiVolumeSnapshotsCompleted'
 csi_completed="$(

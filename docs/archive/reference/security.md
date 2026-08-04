@@ -99,12 +99,12 @@ These files or directories may contain credentials, private keys, or cluster
 admin material:
 
 ```text
-/home/kanadome/my-cozystack/.local/plain-talos-rebuild/
-/home/kanadome/my-cozystack/.local/vault-init.json
-/home/kanadome/my-cozystack/.local/vault-snapshots/
-/home/kanadome/my-cozystack/kubeconfig
-/home/kanadome/my-cozystack/talosconfig
-/home/kanadome/my-cozystack/talosconfig.encrypted
+/home/kanadome/my-homelab/.local/plain-talos-rebuild/
+/home/kanadome/my-homelab/.local/vault-init.json
+/home/kanadome/my-homelab/.local/vault-snapshots/
+/home/kanadome/my-homelab/kubeconfig
+/home/kanadome/my-homelab/talosconfig
+/home/kanadome/my-homelab/talosconfig.encrypted
 ```
 
 Validate local handling with:

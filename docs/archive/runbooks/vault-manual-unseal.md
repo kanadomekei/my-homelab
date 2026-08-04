@@ -7,7 +7,7 @@ unseal shares are provided.
 Run from the repository root.
 
 ```bash
-export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
+export KUBECONFIG=/home/kanadome/my-homelab/.local/plain-talos-rebuild/kube/kubeconfig
 ```
 
 ## Sensitive Material Rules

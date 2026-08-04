@@ -1,7 +1,7 @@
 # Status Check
 
 ```bash
-cd /home/kanadome/my-cozystack
+cd /home/kanadome/my-homelab
 export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 export TALOSCONFIG=.local/plain-talos-rebuild/talosconfig
 ```

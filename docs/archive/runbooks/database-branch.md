@@ -1,6 +1,6 @@
 # Database Branch Runbook
 
-Run commands from `/home/kanadome/my-cozystack` through `nix develop -c`.
+Run commands from `/home/kanadome/my-homelab` through `nix develop -c`.
 
 This runbook covers the first GitOps-managed database branch smoke flow. The
 flow validates the user-facing APIs instead of applying raw CloudNativePG YAML:

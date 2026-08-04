@@ -3,8 +3,8 @@
 Run from the repository root.
 
 ```bash
-export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
-export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosconfig
+export KUBECONFIG=/home/kanadome/my-homelab/.local/plain-talos-rebuild/kube/kubeconfig
+export TALOSCONFIG=/home/kanadome/my-homelab/.local/plain-talos-rebuild/talosconfig
 ```
 
 ## KubeVirt And CDI Health

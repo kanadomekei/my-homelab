@@ -4,7 +4,7 @@ Run this monthly or after changing Velero, R2 credentials, Vault, or storage.
 The drill must prove both backup and restore, not only backup creation.
 
 ```bash
-cd /home/kanadome/my-cozystack
+cd /home/kanadome/my-homelab
 export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 ```
 

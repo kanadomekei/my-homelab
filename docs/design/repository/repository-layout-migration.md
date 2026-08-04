@@ -17,7 +17,7 @@ platform source code.
 ## Target Layout
 
 ```text
-my-cozystack/
+my-homelab/
   platform/
     api/
     portal/

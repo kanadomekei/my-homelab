@@ -55,10 +55,10 @@ The current deployed cluster is a plain Talos/Kubernetes homelab:
 
 These live files are intentionally not committed:
 
-- `/home/kanadome/my-cozystack/.local/plain-talos-rebuild/`
-- `/home/kanadome/my-cozystack/.local/vault-init.json`
-- `/home/kanadome/my-cozystack/kubeconfig`
-- `/home/kanadome/my-cozystack/talosconfig`
-- `/home/kanadome/my-cozystack/talosconfig.encrypted`
+- `/home/kanadome/my-homelab/.local/plain-talos-rebuild/`
+- `/home/kanadome/my-homelab/.local/vault-init.json`
+- `/home/kanadome/my-homelab/kubeconfig`
+- `/home/kanadome/my-homelab/talosconfig`
+- `/home/kanadome/my-homelab/talosconfig.encrypted`
 
 Do not paste API tokens, kubeconfig contents, or private keys into these docs.

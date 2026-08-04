@@ -146,14 +146,6 @@ Checked on 2026-06-09.
 - Scheduled app-data backups use filesystem backup; VM PVC snapshots are manual
   and should be taken while the VM is stopped.
 
-## WebAssembly
-
-- wasmCloud runtime operator: `v2.2.0`
-- wasmCloud namespace: `wasmcloud`
-- wasmCloud host group: `default`, 3 replicas
-- wasmCloud runtime gateway: disabled
-- wasmCloud host HTTP service: `ClusterIP` port `80`
-
 ## Serverless
 
 - Knative Serving: `v1.22.1`

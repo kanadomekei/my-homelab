@@ -62,7 +62,6 @@ def test_resources_use_resource_type_then_environment_layout():
     expected_paths = (
         "apps/production/flux-operator",
         "apps/production/kite",
-        "apps/production/wasmcloud",
         "databases/smoke/postgres-smoke",
         "databases/smoke/database-branch-smoke/source",
         "databases/smoke/database-branch-smoke/preview",
@@ -73,7 +72,6 @@ def test_resources_use_resource_type_then_environment_layout():
     legacy_paths = (
         "apps/flux-operator",
         "apps/kite",
-        "apps/wasmcloud",
         "databases/postgres-smoke",
         "databases/database-branch-smoke",
         "virtual-clusters/dev-vcluster",

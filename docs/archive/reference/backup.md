@@ -55,7 +55,6 @@ App-data schedules include:
 - `kite-system`
 - `vault`
 - `kubevirt-manager`
-- `wasmcloud`
 
 ## Retention
 

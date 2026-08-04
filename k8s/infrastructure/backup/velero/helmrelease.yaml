@@ -99,7 +99,6 @@ spec:
             - kite-system
             - vault
             - kubevirt-manager
-            - wasmcloud
       cluster-resources-weekly:
         disabled: false
         schedule: "0 19 * * 0"
@@ -126,7 +125,6 @@ spec:
             - kite-system
             - vault
             - kubevirt-manager
-            - wasmcloud
       cluster-resources-monthly:
         disabled: false
         schedule: "0 20 1 * *"
@@ -153,4 +151,3 @@ spec:
             - kite-system
             - vault
             - kubevirt-manager
-            - wasmcloud

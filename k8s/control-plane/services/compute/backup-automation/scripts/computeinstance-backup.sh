@@ -64,8 +64,7 @@ wait_for_velero_backup() {
 
 	while ((SECONDS < deadline)); do
 		phase="$(
-			kubectl -n velero get backups.velero.io "$BACKUP_NAME" \
-				--request-timeout=10s \
+			timeout 10 kubectl -n velero get backups.velero.io "$BACKUP_NAME" \
 				-o jsonpath='{.status.phase}' 2>/dev/null || true
 		)"
 		case "$phase" in
@@ -117,6 +116,7 @@ restore_power_on_failure() {
 trap restore_power_on_failure EXIT
 
 require_command kubectl
+require_command timeout
 if [[ "$MODE" != "StoppedSnapshot" && "$MODE" != "OnlineSnapshot" ]]; then
 	fail "COMPUTEINSTANCE_BACKUP_MODE must be StoppedSnapshot or OnlineSnapshot"
 fi

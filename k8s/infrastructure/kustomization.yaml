@@ -6,6 +6,7 @@ resources:
   - network/cilium
   - network/cilium-l2
   - network/cloudflare-tunnel
+  - observability/metrics-server
   - observability/monitoring
   - security/cert-manager
   - security/external-secrets

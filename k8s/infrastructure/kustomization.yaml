@@ -10,6 +10,7 @@ resources:
   - observability/monitoring
   - security/cert-manager
   - security/external-secrets
+  - security/kubelet-serving-cert-approver
   - security/vault
   - serverless
   - storage

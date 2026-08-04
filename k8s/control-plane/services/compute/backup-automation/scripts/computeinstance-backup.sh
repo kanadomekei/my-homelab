@@ -45,8 +45,29 @@ wait_for_resource() {
 wait_for_velero_backup() {
 	local phase
 	local details
+	local timeout_value
+	local timeout_unit
+	local timeout_seconds
+	local deadline
 
-	while IFS= read -r phase; do
+	if [[ ! "$WAIT_TIMEOUT" =~ ^([1-9][0-9]*)([smh])$ ]]; then
+		fail "COMPUTEINSTANCE_BACKUP_WAIT_TIMEOUT must use a positive s, m, or h duration"
+	fi
+	timeout_value="${BASH_REMATCH[1]}"
+	timeout_unit="${BASH_REMATCH[2]}"
+	case "$timeout_unit" in
+	s) timeout_seconds="$timeout_value" ;;
+	m) timeout_seconds="$((timeout_value * 60))" ;;
+	h) timeout_seconds="$((timeout_value * 3600))" ;;
+	esac
+	deadline="$((SECONDS + timeout_seconds))"
+
+	while ((SECONDS < deadline)); do
+		phase="$(
+			kubectl -n velero get backups.velero.io "$BACKUP_NAME" \
+				--request-timeout=10s \
+				-o jsonpath='{.status.phase}' 2>/dev/null || true
+		)"
 		case "$phase" in
 		Completed)
 			return 0
@@ -63,12 +84,8 @@ wait_for_velero_backup() {
 			fail "Velero Backup/${BACKUP_NAME} entered terminal phase ${phase}${details}"
 			;;
 		esac
-	done < <(
-		kubectl -n velero get "backups.velero.io/${BACKUP_NAME}" \
-			--watch \
-			--request-timeout="$WAIT_TIMEOUT" \
-			-o jsonpath='{.status.phase}{"\n"}'
-	)
+		sleep 5
+	done
 
 	fail "Velero Backup/${BACKUP_NAME} did not complete within ${WAIT_TIMEOUT}"
 }

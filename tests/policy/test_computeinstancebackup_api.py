@@ -149,7 +149,10 @@ def test_computeinstance_backup_helper_fails_fast_on_terminal_velero_phases():
         assert "wait_for_velero_backup()" in script
         assert "Failed | FailedValidation | PartiallyFailed" in script
         assert 'entered terminal phase ${phase}${details}' in script
-        assert '--request-timeout="$WAIT_TIMEOUT"' in script
+        assert 'while ((SECONDS < deadline))' in script
+        assert 'kubectl -n velero get backups.velero.io "$BACKUP_NAME"' in script
+        assert "--watch" not in script
+        assert "sleep 5" in script
         assert 'kubectl -n velero wait "backups.velero.io/${BACKUP_NAME}"' not in script
 
 

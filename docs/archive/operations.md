@@ -1,14 +1,14 @@
 # Operations
 
-Run commands from `/home/kanadome/my-cozystack` unless otherwise noted.
+Run commands from `/home/kanadome/prod/my-homelab` unless otherwise noted.
 
 This file is the quick command map for routine checks. Use the runbooks for
 repeatable procedures, evidence collection, or changes that may affect live
 services.
 
 ```bash
-export KUBECONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/kube/kubeconfig
-export TALOSCONFIG=/home/kanadome/my-cozystack/.local/plain-talos-rebuild/talosconfig
+export KUBECONFIG=/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/kube/kubeconfig
+export TALOSCONFIG=/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/talosconfig
 ```
 
 ## Procedure Map

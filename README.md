@@ -1,4 +1,4 @@
-# my-cozystack
+# my-homelab
 
 This repository contains the `home-cloud` Kubernetes platform. It started as a
 home server, but the target shape is a developer-focused IaaS/PaaS platform with
@@ -55,10 +55,10 @@ The current deployed cluster is a plain Talos/Kubernetes homelab:
 
 These live files are intentionally not committed:
 
-- `/home/kanadome/my-cozystack/.local/plain-talos-rebuild/`
-- `/home/kanadome/my-cozystack/.local/vault-init.json`
-- `/home/kanadome/my-cozystack/kubeconfig`
-- `/home/kanadome/my-cozystack/talosconfig`
-- `/home/kanadome/my-cozystack/talosconfig.encrypted`
+- `/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/`
+- `/home/kanadome/prod/my-homelab/.local/vault-init.json`
+- `/home/kanadome/prod/my-homelab/kubeconfig`
+- `/home/kanadome/prod/my-homelab/talosconfig`
+- `/home/kanadome/prod/my-homelab/talosconfig.encrypted`
 
 Do not paste API tokens, kubeconfig contents, or private keys into these docs.

@@ -1,4 +1,4 @@
-module github.com/kanadome/my-cozystack/platform/controllers/computeinstance-automation
+module github.com/kanadomekei/my-homelab/platform/controllers/computeinstance-automation
 
 go 1.26.0
 

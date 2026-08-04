@@ -46,3 +46,17 @@ storage:
   gates:
     - backup-and-restore-tested
     - physical-osd-target-approved
+
+optionalCompute:
+  nodes:
+    - name: talos-hyperv-a6
+      address: 192.168.11.12
+      role: worker
+      availability: stoppable
+      hypervisor: hyper-v
+      hypervisorHost: A6
+      cpu: 12
+      memoryGiB: 16
+      systemDiskGiB: 100
+      storageRole: ceph-client-only
+      nodeClass: stoppable

@@ -13,7 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	metricsserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	"github.com/kanadome/my-cozystack/platform/controllers/database-branch/internal/branch"
+	"github.com/kanadomekei/my-homelab/platform/controllers/database-branch/internal/branch"
 )
 
 func main() {

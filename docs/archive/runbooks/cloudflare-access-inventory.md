@@ -10,7 +10,7 @@ Cloudflare is split across two control planes:
   policies.
 
 ```bash
-cd /home/kanadome/my-cozystack
+cd /home/kanadome/prod/my-homelab
 export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 ```
 

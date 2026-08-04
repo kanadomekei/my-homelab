@@ -4,7 +4,7 @@ Use this before changing cluster-critical components such as Cilium, Rook/Ceph,
 Vault, KubeVirt, Velero, Flux, and Cloudflare Tunnel.
 
 ```bash
-cd /home/kanadome/my-cozystack
+cd /home/kanadome/prod/my-homelab
 export KUBECONFIG=.local/plain-talos-rebuild/kube/kubeconfig
 ```
 

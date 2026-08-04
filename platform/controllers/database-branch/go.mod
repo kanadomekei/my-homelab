@@ -1,4 +1,4 @@
-module github.com/kanadome/my-cozystack/platform/controllers/database-branch
+module github.com/kanadomekei/my-homelab/platform/controllers/database-branch
 
 go 1.26.0
 

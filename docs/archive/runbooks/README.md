@@ -1,6 +1,6 @@
 # Runbooks
 
-Run commands from `/home/kanadome/my-cozystack` unless a runbook says
+Run commands from `/home/kanadome/prod/my-homelab` unless a runbook says
 otherwise. Use `nix develop` or `nix develop -c <command>` so the expected
 Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 
@@ -14,6 +14,7 @@ Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 | `cilium-lb-ipam-l2.md` | Checking or rolling back Cilium L2 VM LAN exposure. |
 | `database-branch.md` | Checking DatabaseInstance, schema-only DatabaseBranch, preview Secret, and TTL cleanup behavior. |
 | `virtualization.md` | Checking KubeVirt, CDI, Kata, VM disk snapshot flow, and vendored manifest updates. |
+| `hyperv-talos-worker.md` | Provisioning, stopping, starting, or rebuilding the optional Hyper-V Talos worker. |
 
 ## Change Management
 
@@ -50,5 +51,6 @@ Kubernetes, Talos, Flux, Cloudflare, backup, and validation tools are present.
 | Database branch or preview DB behavior changed | `database-branch.md` |
 | Alerts are firing or not firing as expected | `alerting.md` |
 | KubeVirt, CDI, Kata, or VM snapshot behavior needs checking | `virtualization.md` |
+| The optional Hyper-V Talos worker needs provisioning or lifecycle operations | `hyperv-talos-worker.md` |
 | Local tools are missing from PATH | `dev-shell.md` |
 | Full cluster rebuild is required | `plain-k8s-destructive-rebuild.md` |

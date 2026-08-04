@@ -11,3 +11,15 @@ LB IPAM, and L2 announcements.
 
 Use `cilium-with-kube-proxy.yaml` when rolling back to the current baseline
 where Cilium runs with kube-proxy retained.
+
+## Hyper-V Stoppable Worker
+
+`talos-hyperv-a6.yaml` contains the non-secret machine-specific settings for
+the optional Hyper-V worker at `192.168.11.12`. Combine it with the generated
+worker base and `common.yaml` under `.local/plain-talos-rebuild/`; never commit
+the rendered machine config because it contains Talos PKI.
+
+The matching VM lifecycle script is
+`dev/scripts/ops/hyperv-talos-worker.ps1`. See
+`docs/archive/runbooks/hyperv-talos-worker.md` for provisioning, drain, stop,
+start, and recovery procedures.

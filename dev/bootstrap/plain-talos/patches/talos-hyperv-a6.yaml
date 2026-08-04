@@ -1,0 +1,26 @@
+# Non-secret settings for the stoppable Talos worker hosted by Hyper-V on A6.
+# The static MAC configured by hyperv-talos-worker.ps1 keeps this interface
+# name stable across VM rebuilds.
+machine:
+  install:
+    disk: /dev/sda
+  network:
+    nameservers:
+      - 192.168.11.1
+    interfaces:
+      - interface: enx00155d0b0500
+        addresses:
+          - 192.168.11.12/24
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.11.1
+        mtu: 1500
+  nodeLabels:
+    platform.kanadome.com/node-class: stoppable
+  nodeTaints:
+    platform.kanadome.com/stoppable: "true:PreferNoSchedule"
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: talos-hyperv-a6

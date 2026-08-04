@@ -16,8 +16,8 @@
       "id": "csi-pvc-snapshot-smoke",
       "name": "CSI PVC snapshot smoke test",
       "cadence_days": 35,
-      "last_success_at": "2026-06-07T03:20:00Z",
-      "result": "Ceph RBD VolumeSnapshot restored into a new PVC and reader Pod completed.",
+      "last_success_at": "2026-08-04T06:58:36Z",
+      "result": "Ceph RBD VolumeSnapshot source-snapshot restored into restored-pvc and the reader Pod verified snapshot-ok.",
       "cleanup": "Temporary namespace deleted."
     },
     {

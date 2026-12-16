@@ -12,7 +12,7 @@ PowerShell session on `A6`, either locally or through Windows OpenSSH.
 
 | Setting | Value | Reason |
 | --- | --- | --- |
-| Windows host | `A6` / `192.168.11.5` | Physical Hyper-V host on the cluster LAN. |
+| Windows host | `A6` / `192.168.11.6` | Physical Hyper-V host on the cluster LAN. |
 | VM | `talos-hyperv-a6` | Matches the Kubernetes Node hostname. |
 | Role | worker, stoppable | Adds optional compute without carrying control-plane or Ceph durability. |
 | Talos | `v1.12.6` | Matches the physical Talos nodes. |
@@ -68,13 +68,13 @@ From the Linux development host:
 ```bash
 nix develop -c scp \
   dev/scripts/ops/hyperv-talos-worker.ps1 \
-  t052k@192.168.11.5:C:/ProgramData/Talos/hyperv-talos-worker.ps1
+  t052k@192.168.11.6:C:/ProgramData/Talos/hyperv-talos-worker.ps1
 ```
 
 Inspect the current VM:
 
 ```bash
-nix develop -c ssh t052k@192.168.11.5 \
+nix develop -c ssh t052k@192.168.11.6 \
   'powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:/ProgramData/Talos/hyperv-talos-worker.ps1 -Action Status'
 ```
 

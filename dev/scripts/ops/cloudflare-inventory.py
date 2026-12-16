@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
+"""Check the Cloudflare Tunnel, Access, and DNS inventory through the `cf` CLI.
+
+Authentication comes from `cf auth login` or `CLOUDFLARE_API_TOKEN`; this
+script never reads or handles credentials itself.
+"""
 import json
+import os
+import subprocess
 import sys
 import time
-import tomllib
-import urllib.error
-import urllib.parse
-import urllib.request
-from pathlib import Path
 
 
 ACCOUNT_ID = "cbe99eea7a3062601170e6b35dcb630d"
 HOME_LAB_TUNNEL_ID = "f6e5f285-9614-4bcc-afc6-36d8b65b1145"
 ZONE_NAME = "kanadome.com"
-BASE_URL = "https://api.cloudflare.com/client/v4"
 
 EXPECTED_INGRESS = {
     "kite.home-lab.kanadome.com": "http://kite.kite-system.svc.cluster.local:8080",
@@ -35,41 +36,40 @@ FORBIDDEN_SERVICE_PATTERNS = (
 )
 
 
-def wrangler_oauth_token():
-    path = Path.home() / ".config/.wrangler/config/default.toml"
-    if not path.exists():
-        raise RuntimeError(f"Wrangler OAuth config not found: {path}")
-    data = tomllib.loads(path.read_text())
-    token = data.get("oauth_token")
-    if not token:
-        raise RuntimeError("Wrangler OAuth token is missing")
-    return token
+def cf_json(*args):
+    """Run a read-only `cf` command and return (result, error).
 
-
-def cf_get(token, path):
-    request = urllib.request.Request(
-        f"{BASE_URL}{path}",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
-    )
+    `cf` prints only the API result as JSON on stdout and errors on stderr,
+    and exits non-zero on failure.
+    """
+    env = {**os.environ}
+    env.setdefault("CLOUDFLARE_ACCOUNT_ID", ACCOUNT_ID)
     for attempt in range(1, 4):
         try:
-            with urllib.request.urlopen(request, timeout=20) as response:
-                payload = json.loads(response.read())
-            break
-        except urllib.error.HTTPError as error:
-            body = error.read().decode("utf-8", "replace")
-            return None, f"HTTP {error.code}: {body[:200]}"
-        except urllib.error.URLError as error:
+            completed = subprocess.run(
+                ["cf", *args],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                env=env,
+            )
+        except FileNotFoundError:
+            return None, "cf CLI not found; run inside `nix develop`"
+        except subprocess.TimeoutExpired:
             if attempt == 3:
-                return None, f"URL error after {attempt} attempts: {error.reason}"
+                return None, f"cf {' '.join(args)} timed out after {attempt} attempts"
             time.sleep(2 * attempt)
+            continue
+        if completed.returncode == 0:
+            break
+        if attempt == 3:
+            return None, completed.stderr.strip()[:300]
+        time.sleep(2 * attempt)
 
-    if not payload.get("success"):
-        return None, json.dumps(payload.get("errors"), ensure_ascii=False)
-    return payload.get("result"), None
+    try:
+        return json.loads(completed.stdout or "null"), None
+    except json.JSONDecodeError as error:
+        return None, f"unexpected cf output: {error}"
 
 
 def tunnel_summary(tunnel):
@@ -83,10 +83,9 @@ def tunnel_summary(tunnel):
 
 
 def main():
-    token = wrangler_oauth_token()
     failures = []
 
-    tunnels, error = cf_get(token, f"/accounts/{ACCOUNT_ID}/cfd_tunnel")
+    tunnels, error = cf_json("tunnels", "list", "--tun-types", "cfd_tunnel", "--is-deleted=false")
     if error:
         print(f"[WARN] unable to list tunnels: {error}")
         tunnels = []
@@ -95,7 +94,7 @@ def main():
     for tunnel in tunnels:
         print(json.dumps(tunnel_summary(tunnel), ensure_ascii=False))
 
-    config, error = cf_get(token, f"/accounts/{ACCOUNT_ID}/cfd_tunnel/{HOME_LAB_TUNNEL_ID}/configurations")
+    config, error = cf_json("tunnels", "config", "get", HOME_LAB_TUNNEL_ID)
     print("== Home-lab ingress ==")
     ingress = []
     if error:
@@ -120,7 +119,7 @@ def main():
             failures.append(f"forbidden tunnel origin service in Home-lab config: {service}")
 
     print("== Access apps ==")
-    apps, error = cf_get(token, f"/accounts/{ACCOUNT_ID}/access/apps")
+    apps, error = cf_json("zero-trust", "access", "applications", "list", "--per-page", "100")
     if error:
         print(f"[WARN] unable to list Access apps: {error}")
     else:
@@ -128,19 +127,14 @@ def main():
             print(json.dumps({key: app.get(key) for key in ("name", "domain", "type", "updated_at")}, ensure_ascii=False))
 
     print("== DNS records ==")
-    zones, error = cf_get(token, f"/zones?name={urllib.parse.quote(ZONE_NAME)}")
-    if error or not zones:
-        print(f"[WARN] unable to find zone {ZONE_NAME}: {error}")
+    records, error = cf_json("dns", "records", "list", "--zone", ZONE_NAME, "--per-page", "200")
+    if error:
+        print(f"[WARN] unable to list DNS records for {ZONE_NAME}: {error}")
     else:
-        zone_id = zones[0]["id"]
-        records, error = cf_get(token, f"/zones/{zone_id}/dns_records?per_page=200")
-        if error:
-            print(f"[WARN] unable to list DNS records: {error}")
-        else:
-            expected_names = set(EXPECTED_INGRESS)
-            for record in records:
-                if record.get("name") in expected_names:
-                    print(json.dumps({key: record.get(key) for key in ("type", "name", "content", "proxied")}, ensure_ascii=False))
+        expected_names = set(EXPECTED_INGRESS)
+        for record in records or []:
+            if record.get("name") in expected_names:
+                print(json.dumps({key: record.get(key) for key in ("type", "name", "content", "proxied")}, ensure_ascii=False))
 
     if failures:
         print("== failures ==", file=sys.stderr)

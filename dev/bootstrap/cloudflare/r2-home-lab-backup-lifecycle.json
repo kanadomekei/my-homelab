@@ -1,0 +1,26 @@
+[
+  {
+    "id": "Default Multipart Abort Rule",
+    "enabled": true,
+    "conditions": {},
+    "abortMultipartUploadsTransition": {
+      "condition": {
+        "type": "Age",
+        "maxAge": 604800
+      }
+    }
+  },
+  {
+    "id": "velero-plain-talos-backups-expire-120d",
+    "enabled": true,
+    "conditions": {
+      "prefix": "velero/plain-talos/backups/"
+    },
+    "deleteObjectsTransition": {
+      "condition": {
+        "type": "Age",
+        "maxAge": 10368000
+      }
+    }
+  }
+]

@@ -77,6 +77,23 @@ every app-data backup after that failed with `repository not initialized in the
 provided storage`. Snapshots in the broken repositories were unrecoverable. The
 repositories were deleted and re-initialized on 2026-12-16.
 
+The intended rule set is tracked in
+`../../../dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json`.
+`update` replaces every rule on the bucket, so review the current rules and
+the dry-run request before applying:
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=cbe99eea7a3062601170e6b35dcb630d
+nix develop -c cf r2 buckets lifecycle get home-lab-backup
+nix develop -c cf r2 buckets lifecycle update home-lab-backup \
+  --rules @dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json --dry-run
+nix develop -c cf r2 buckets lifecycle update home-lab-backup \
+  --rules @dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json
+```
+
+`dev/scripts/ops/status-check.sh weekly` verifies the live rules, including
+that no expiration rule reaches `velero/plain-talos/kopia/`.
+
 ## Restore Policy
 
 Restore capability must be proven regularly, not assumed from successful backup

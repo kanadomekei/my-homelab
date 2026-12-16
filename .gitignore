@@ -11,6 +11,11 @@ kubeconfig
 my-cozystack/.tailscale-oauth.env
 .flux/
 .wrangler/
+# cf (Cloudflare CLI) reads API tokens from .env files and keeps local state here.
+.env
+.env.*
+!.env.example
+.cloudflare/
 
 # Legacy local bootstrap experiments.
 /Chart.yaml

@@ -97,11 +97,12 @@ Cloudflare tracks:
 - Tunnel public hostname ingress rules;
 - Cloudflare Access policies.
 
-Use `wrangler` from the Nix dev shell for Cloudflare API checks:
+Use `cf` from the Nix dev shell for Cloudflare API checks (see
+`../runbooks/dev-shell.md` for login and `CLOUDFLARE_ACCOUNT_ID`):
 
 ```bash
-nix develop -c wrangler whoami
-nix develop -c wrangler tunnel list
+nix develop -c cf auth whoami
+nix develop -c cf tunnels list --tun-types cfd_tunnel --is-deleted=false
 nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 
@@ -116,8 +117,8 @@ Last checked remote tunnel state:
   `Home-lab` tunnel config.
 - Stale down tunnel candidates exist: `accounting-app` and `my-tunnel`.
 
-The current Wrangler OAuth token can read tunnels but may not be able to read
-Access applications or DNS records. If Access or DNS inventory returns `403`,
+The `cf` login may not have permission to read Access applications or DNS
+records; `cf auth scopes` shows what it was granted. If Access or DNS inventory returns `403`,
 use a Cloudflare token with the relevant read permissions or the Zero Trust
 dashboard.
 

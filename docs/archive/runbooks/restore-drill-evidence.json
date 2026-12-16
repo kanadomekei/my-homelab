@@ -6,56 +6,56 @@
       "id": "namespace-restore-smoke",
       "name": "Namespace restore smoke test",
       "cadence_days": 35,
-      "last_success_at": "2026-08-04T07:11:32Z",
-      "backup": "manual-smoke-20260804071003",
-      "restore": "manual-smoke-20260804071003-restore",
-      "result": "Velero restored 4/4 items from R2 with zero errors; ConfigMap value restored as velero-r2-ok.",
+      "last_success_at": "2026-12-16T11:22:43Z",
+      "backup": "manual-smoke-20261216202231",
+      "restore": "manual-smoke-20261216202231-restore",
+      "result": "Velero backed up 3/3 and restored 4/4 items from R2 with zero errors (2 acceptable warnings); ConfigMap value restored as velero-r2-ok.",
       "cleanup": "Temporary namespace deleted."
     },
     {
       "id": "csi-pvc-snapshot-smoke",
       "name": "CSI PVC snapshot smoke test",
       "cadence_days": 35,
-      "last_success_at": "2026-08-04T06:58:36Z",
-      "result": "Ceph RBD VolumeSnapshot source-snapshot restored into restored-pvc and the reader Pod verified snapshot-ok.",
+      "last_success_at": "2026-12-16T11:23:31Z",
+      "result": "Ceph RBD VolumeSnapshot source-snapshot became readyToUse, restored into restored PVC (Bound), and the reader Pod verified snapshot-ok.",
       "cleanup": "Temporary namespace deleted."
     },
     {
       "id": "kite-pvc-restore",
       "name": "Kite PVC restore drill",
       "cadence_days": 100,
-      "last_success_at": "2026-06-07T03:51:11Z",
-      "backup": "manual-kite-20260607111848",
-      "restore": "kite-safe-restore-drill-20260607125110",
-      "result": "Kite PVC restored into drill namespace with Flux and ESO resources excluded; production Kite returned 200.",
+      "last_success_at": "2026-12-16T11:24:28Z",
+      "backup": "app-data-repo-reinit-20261216",
+      "restore": "kite-restore-drill-20261216202342",
+      "result": "Restored 19/19 items into kite-restore-drill with Flux and ESO resources excluded; PodVolumeRestore for kite-storage Completed (188416 bytes) from the kopia repository re-initialized on 2026-12-16; restored PVC Bound. Production kite-storage stayed Bound, Kite Pod 1/1, HelmRelease Ready, https://kite.kanadome.com returned 200.",
       "cleanup": "Drill namespace deleted."
     },
     {
       "id": "vault-raft-snapshot-tabletop",
       "name": "Vault Raft snapshot and restore tabletop",
       "cadence_days": 100,
-      "last_success_at": "2026-06-07T03:56:38Z",
-      "local_artifact": ".local/vault-snapshots/vault-raft-20260607125638.snap",
-      "result": "Raft snapshot saved locally with mode 0600 and Raft peers verified.",
-      "cleanup": "Snapshot retained locally and must also be copied to encrypted off-machine storage."
+      "last_success_at": "2026-12-16T11:24:37Z",
+      "local_artifact": ".local/vault-snapshots/vault-raft-20261216194219.snap",
+      "result": "Raft snapshot saved locally with mode 0600 after the post-outage unseal; Raft peers verified (vault-2 leader, 3 voters). Backup app-data-repo-reinit-20261216 is Completed with vault data and audit volumes for all three Pods. ClusterSecretStore vault is Valid. All 5 unseal shares (threshold 3) and the root token are available outside the cluster in .local/vault-init.json. Restore order confirmed: stop writers, restore, unseal before ESO-dependent apps, accept point-in-time rollback of Vault-backed secrets.",
+      "cleanup": "Snapshot retained locally. Follow-up: copy it and the unseal material to encrypted off-machine storage; not done in this drill."
     },
     {
       "id": "kubevirt-vm-pvc-snapshot",
       "name": "KubeVirt VM PVC snapshot drill",
       "cadence_days": 100,
-      "last_success_at": "2026-06-09T02:16:11Z",
-      "backup": "manual-computeinstance-debian-12-lan-preenable-20260609021349",
-      "restore": "manual-computeinstance-debian-12-lan-preenable-20260609021349-restore",
-      "result": "Production ComputeInstance/debian-12-lan stopped-VM backup completed with one CSI snapshot, restored into vm-workloads-restore, and PVC/debian-12-lan-root bound for a read-only check Pod.",
-      "cleanup": "Restore namespace deleted; production VM restarted and SSH was verified."
+      "last_success_at": "2026-12-16T11:26:21Z",
+      "backup": "auto-computeinstance-weekly-vm-workloads-debian-12-lan-20261213101001",
+      "restore": "vm-pvc-restore-drill-20261216202513",
+      "result": "Automated ComputeInstance/debian-12-lan weekly backup (1/1 CSI snapshot) restored 7/7 items into vm-workloads-restore-drill with ComputeInstance, VM, Service, and Pod resources excluded so no duplicate VM or LAN IP could start. Restored PVC/debian-12-lan-root (17Gi) Bound from the CSI snapshot; a read-only check Pod read disk.img (boot signature 55aa, 64 MiB read at 1 GiB). Production VM was not stopped and stayed Running and reachable on 192.168.11.240:22.",
+      "cleanup": "Restore namespace and its Retain-policy VolumeSnapshotContent deleted; the backup snapshot was not touched."
     },
     {
       "id": "destructive-rebuild-tabletop",
       "name": "Destructive rebuild tabletop",
       "cadence_days": 200,
-      "last_success_at": "2026-06-07T04:05:00Z",
-      "result": "GitOps + Velero recovery order checked with local Talos, Vault, R2, Flux, Ceph, and Velero inputs present.",
-      "cleanup": "No destructive cluster changes performed."
+      "last_success_at": "2026-12-16T11:26:35Z",
+      "result": "GitOps + Velero recovery order checked: Talos v1.12.6 machine configs and talosconfig, kubeconfig, Vault init material and Raft snapshot present under .local; Flux GitRepository Ready; R2 BSL Available; latest cluster-resources backup Completed; Ceph HEALTH_OK.",
+      "cleanup": "No destructive cluster changes performed. Follow-up: rebuild inputs exist only on the operator machine's .local directory and need an encrypted off-machine copy."
     }
   ]
 }

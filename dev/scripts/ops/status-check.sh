@@ -6,6 +6,7 @@ MODE="${1:-daily}"
 
 export KUBECONFIG="${KUBECONFIG:-${ROOT_DIR}/.local/plain-talos-rebuild/kube/kubeconfig}"
 export TALOSCONFIG="${TALOSCONFIG:-${ROOT_DIR}/.local/plain-talos-rebuild/talosconfig}"
+export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-cbe99eea7a3062601170e6b35dcb630d}"
 
 failed=false
 
@@ -644,23 +645,42 @@ check_r2_lifecycle() {
 	section "R2 lifecycle"
 
 	local lifecycle
-	if ! lifecycle="$(wrangler r2 bucket lifecycle list home-lab-backup 2>&1)"; then
+	if ! lifecycle="$(cf r2 buckets lifecycle get home-lab-backup 2>&1)"; then
 		printf '%s\n' "$lifecycle"
-		fail "unable to list R2 lifecycle rules"
+		fail "unable to read R2 lifecycle rules"
 		return
 	fi
 
-	if grep -q 'Abort incomplete multipart uploads after 7 days' <<<"$lifecycle"; then
+	# R2 lifecycle ages are in seconds: 7 days = 604800, 120 days = 10368000.
+	if jq -e '[.rules[]? | select(.enabled != false)
+		| select(.abortMultipartUploadsTransition.condition.maxAge == 604800)] | length > 0' \
+		<<<"$lifecycle" >/dev/null; then
 		pass "R2 aborts incomplete multipart uploads after 7 days"
 	else
 		fail "R2 multipart abort lifecycle rule is missing"
 	fi
 
-	if grep -q 'prefix:   velero/plain-talos/' <<<"$lifecycle" &&
-		grep -q 'Expire objects after 120 days' <<<"$lifecycle"; then
-		pass "R2 expires velero/plain-talos objects after 120 days"
+	if jq -e '[.rules[]? | select(.enabled != false)
+		| select((.conditions.prefix // "") == "velero/plain-talos/backups/")
+		| select(.deleteObjectsTransition.condition.maxAge == 10368000)] | length > 0' \
+		<<<"$lifecycle" >/dev/null; then
+		pass "R2 expires velero/plain-talos/backups objects after 120 days"
 	else
-		fail "R2 velero/plain-talos 120-day expiration rule is missing"
+		fail "R2 velero/plain-talos/backups 120-day expiration rule is missing"
+	fi
+
+	# Kopia keeps long-lived blobs (kopia.repository.f, packs); any age-based
+	# expiry that reaches velero/plain-talos/kopia/ corrupts the repositories.
+	local kopia_expiry
+	kopia_expiry="$(jq -r '.rules[]? | select(.enabled != false)
+		| select(.deleteObjectsTransition != null)
+		| (.conditions.prefix // "") as $prefix
+		| select("velero/plain-talos/kopia/" | startswith($prefix))
+		| .id' <<<"$lifecycle" 2>/dev/null || true)"
+	if [[ -z "$kopia_expiry" ]]; then
+		pass "no R2 expiration rule covers velero/plain-talos/kopia/"
+	else
+		fail "R2 expiration rule(s) cover velero/plain-talos/kopia/: ${kopia_expiry//$'\n'/, }"
 	fi
 }
 
@@ -734,7 +754,7 @@ require_command jq
 if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 	require_command curl
 	require_command python
-	require_command wrangler
+	require_command cf
 fi
 
 if [[ "$failed" == false ]]; then

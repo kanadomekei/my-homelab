@@ -28,8 +28,8 @@ Expected:
 ## Remote Tunnel Inventory
 
 ```bash
-nix develop -c wrangler whoami
-nix develop -c wrangler tunnel list
+nix develop -c cf auth whoami
+nix develop -c cf tunnels list --tun-types cfd_tunnel --is-deleted=false
 nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 
@@ -65,8 +65,8 @@ confirmed.
 
 ## Access Policies
 
-The current Wrangler OAuth token can list tunnels, but may not have Cloudflare
-Access read permission. If `cloudflare-inventory.py` prints a `403` for Access
+The `cf` login can list tunnels, but may not have Cloudflare Access read
+permission (`cf auth scopes` shows the granted scopes). If `cloudflare-inventory.py` prints a `403` for Access
 apps, use the Cloudflare Zero Trust dashboard or a token with Access read
 permission and record:
 

@@ -228,8 +228,8 @@ docs/archive/runbooks/velero-restore-drill.md
 Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
 
 ```bash
-nix develop -c wrangler r2 bucket lifecycle list home-lab-backup
-nix develop -c wrangler tunnel list
+nix develop -c cf r2 buckets lifecycle get home-lab-backup
+nix develop -c cf tunnels list --tun-types cfd_tunnel --is-deleted=false
 nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 ```
 

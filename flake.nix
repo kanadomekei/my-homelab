@@ -3,9 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Pinned separately so the Cloudflare CLI (`cf`) and the newer Node.js it
+    # needs can move without bumping kubectl, talosctl, and the other tools.
+    nixpkgs-cf.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
-  outputs = { nixpkgs, ... }:
+  outputs = { nixpkgs, nixpkgs-cf, ... }:
     let
       systems = [
         "x86_64-linux"
@@ -20,6 +23,10 @@
       devShells = forAllSystems (system:
         let
           pkgs = import nixpkgs {
+            inherit system;
+          };
+
+          pkgsCf = import nixpkgs-cf {
             inherit system;
           };
 
@@ -63,7 +70,7 @@
 
           cloudflareTools =
             optionalPackage "cloudflared"
-            ++ optionalPackage "wrangler";
+            ++ [ pkgsCf.cf ];
 
           gitopsTools =
             optionalPackage "fluxcd"
@@ -136,7 +143,7 @@
               echo "  talosctl --nodes 192.168.11.10 version"
               echo "  flux check --pre"
               echo "  crossplane version --client"
-              echo "  wrangler whoami"
+              echo "  cf auth whoami"
               echo "  velero backup get"
               echo "  cilium status"
               echo "  ceph status"

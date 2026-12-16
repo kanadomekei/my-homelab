@@ -72,8 +72,12 @@ Cloudflare:
 
 ```text
 cloudflared
-wrangler
+cf
 ```
+
+`cf` (the Cloudflare CLI) comes from a separately pinned `nixpkgs-cf` flake
+input, because it needs a newer Node.js than the main `nixpkgs` pin provides.
+Update it on its own with `nix flake update nixpkgs-cf`.
 
 Extra cluster tools are included when available in the selected `nixpkgs`:
 
@@ -125,7 +129,7 @@ nix develop -c kubectl version --client
 nix develop -c talosctl version --client
 nix develop -c flux --version
 nix develop -c cloudflared --version
-nix develop -c wrangler --version
+nix develop -c cf --version
 nix develop -c velero version --client-only
 nix develop -c cilium version --client
 nix develop -c ceph --version
@@ -138,21 +142,40 @@ nix develop -c atlas version
 
 ## Cloudflare CLI Access
 
-Use `wrangler` for Cloudflare API checks and `cloudflared` for Tunnel
-operations.
+Use `cf` for Cloudflare API checks and `cloudflared` for Tunnel operations.
+`cf` prints API results as JSON on stdout, so scripts filter it with `jq`.
 
-Interactive login:
+Interactive login. `--no-browser` prints a link and a one-time code; approve it
+from a browser on any device, so it also works over SSH and from the desktop
+app's Terminal panel (no `localhost` callback is involved):
 
 ```bash
-nix develop -c wrangler login
-nix develop -c wrangler whoami
+nix develop -c cf auth login --no-browser
+nix develop -c cf auth whoami
 ```
 
-Token-based login for automation:
+`cf` keeps its own credentials and does not reuse an old Wrangler login.
+
+`cf` selects the account from `CLOUDFLARE_ACCOUNT_ID`. The repository scripts
+default it to the home-lab account; set it yourself for ad-hoc commands:
+
+```bash
+export CLOUDFLARE_ACCOUNT_ID=cbe99eea7a3062601170e6b35dcb630d
+```
+
+Token-based login for automation (takes priority over a stored login):
 
 ```bash
 export CLOUDFLARE_API_TOKEN=...
-nix develop -c wrangler whoami
+nix develop -c cf auth whoami
+```
+
+Find a command by describing the task, then inspect the API request it sends.
+Add `--dry-run` to any change to print the request without sending it:
+
+```bash
+nix develop -c cf cli search "update R2 bucket lifecycle rules"
+nix develop -c cf schema r2 buckets lifecycle update
 ```
 
 For `kanadome.com`, the token should be scoped narrowly. Start with:

@@ -236,7 +236,17 @@ nix develop -c python dev/scripts/ops/cloudflare-inventory.py
 Expected R2 lifecycle:
 
 - incomplete multipart uploads are aborted after 7 days;
-- objects under `velero/plain-talos/` expire after 120 days.
+- objects under `velero/plain-talos/backups/` expire after 120 days;
+- no expiration rule covers `velero/plain-talos/kopia/` (see
+  `../reference/backup.md`, Retention).
+
+Also confirm the latest `app-data-*` backup is `Completed`, not
+`PartiallyFailed`, and that no repository maintenance job is failing:
+
+```bash
+nix develop -c velero backup get
+kubectl -n velero get backuprepositories,jobs
+```
 
 Review Rook/Ceph capacity:
 

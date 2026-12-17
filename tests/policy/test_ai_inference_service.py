@@ -127,7 +127,7 @@ def test_ubuntu_inference_host_compose_pins_images_and_isolates_llama_swap():
     for service in services.values():
         assert "@sha256:" in service["image"]
 
-    assert "ports" not in services["llama-swap"]
+    assert services["llama-swap"]["ports"] == ["127.0.0.1:8090:8080"]
     assert services["caddy"]["ports"] == ["0.0.0.0:8080:8080"]
     assert "INFERENCE_API_KEY" in services["caddy"]["environment"]
     assert services["nvidia-gpu-exporter"]["ports"] == ["0.0.0.0:9835:9835"]

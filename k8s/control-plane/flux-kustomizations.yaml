@@ -161,3 +161,19 @@ spec:
   suspend: false
   timeout: 10m
   wait: false
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: litellm-service
+  namespace: flux-system
+spec:
+  interval: 30m
+  path: ./k8s/control-plane/services/ai/litellm
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  suspend: false
+  timeout: 10m
+  wait: false

@@ -12,8 +12,13 @@ operational references in `../archive/`.
 | `repository/` | Repository layout and ownership boundaries. |
 | `compute/` | ComputeInstance, VM lifecycle, VM backup/restore, Kairos, NixOS, and App VM ideas. |
 | `database/` | DatabaseInstance, DatabaseBranch, multi-engine runtime, preview lifecycle, and DB developer experience. |
+| `ai/` | Local GPU inference host, LLM Gateway, observability, and future RAG/AI platform integration. |
 
 ## Current Notes
+
+- `ai/local-llm-inference.md`: RTX 4070 `llama-swap` + `llama.cpp` inference
+  host integrated into `home-cloud` via LiteLLM Proxy and Cloudflare Tunnel +
+  Access.
 
 - `platform/home-cloud-platform-vision.md`: target multi-tenant, AI-native
   developer platform architecture before detailed Platform API design.

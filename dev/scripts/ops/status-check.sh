@@ -608,6 +608,21 @@ check_platform_api() {
 	else
 		fail "Kratix platform API resources are missing"
 	fi
+
+	local litellm_ready litellm_db_ready
+	litellm_ready="$(kubectl -n ai-system get deploy litellm -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$litellm_ready"; then
+		pass "LiteLLM Proxy deployment ready $litellm_ready"
+	else
+		fail "LiteLLM Proxy deployment ready ${litellm_ready:-missing}"
+	fi
+
+	litellm_db_ready="$(kubectl -n ai-system get statefulset litellm-postgres -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$litellm_db_ready"; then
+		pass "LiteLLM PostgreSQL StatefulSet ready $litellm_db_ready"
+	else
+		fail "LiteLLM PostgreSQL StatefulSet ready ${litellm_db_ready:-missing}"
+	fi
 }
 
 check_public_endpoints() {
@@ -623,7 +638,8 @@ check_public_endpoints() {
 		https://grafana.kanadome.com \
 		https://crossview.kanadome.com \
 		https://vcluster.kanadome.com \
-		https://kubevirt-manager.kanadome.com; do
+		https://kubevirt-manager.kanadome.com \
+		https://llm.kanadome.com; do
 		code="$(
 			curl -k -sS \
 				--retry 3 \

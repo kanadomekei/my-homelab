@@ -8,6 +8,8 @@ services:
       - /app/config.yaml
       - -listen
       - 0.0.0.0:8080
+    ports:
+      - "127.0.0.1:8090:8080"
     volumes:
       - ${LLAMA_MODELS_DIR:-/var/lib/llama-models}:/models:ro
       - ./config.yaml:/app/config.yaml:ro

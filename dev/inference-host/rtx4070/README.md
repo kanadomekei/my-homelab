@@ -76,6 +76,10 @@ curl -sS -H "Authorization: Bearer $(grep '^INFERENCE_API_KEY=' .env | cut -d= -
 curl -sS http://127.0.0.1:9835/metrics | grep -E '^nvidia_smi_(memory|utilization|temperature)' | head
 ```
 
+For local-only live TPS and model activity monitoring on this Ubuntu host, open:
+
+- `http://127.0.0.1:8090/ui/` (bound to loopback `127.0.0.1` only; unreachable from LAN)
+
 ## Notes for Future OS Migration
 
 Because `/var/lib/llama-models` and this repository both live under `/`, an

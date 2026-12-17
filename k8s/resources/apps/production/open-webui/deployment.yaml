@@ -55,6 +55,12 @@ spec:
                   key: openai-api-key
             - name: RAG_EMBEDDING_MODEL
               value: local/embed
+            - name: ENABLE_WEB_SEARCH
+              value: "true"
+            - name: WEB_SEARCH_ENGINE
+              value: searxng
+            - name: SEARXNG_QUERY_URL
+              value: http://searxng.open-webui.svc.cluster.local:8080/search?q=<query>
             - name: WEBUI_AUTH
               value: "true"
             - name: ENABLE_SIGNUP

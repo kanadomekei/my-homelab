@@ -28,12 +28,22 @@ data:
 
     engines:
       - name: google
-        disabled: false
+        disabled: true
       - name: bing
-        disabled: false
+        disabled: true
       - name: duckduckgo
-        disabled: false
+        disabled: true
       - name: brave
+        disabled: true
+      - name: qwant
+        disabled: true
+      - name: startpage
+        disabled: true
+      - name: google cse
+        disabled: false
+      - name: yahoo
+        disabled: false
+      - name: yandex
         disabled: false
       - name: wikipedia
         disabled: false

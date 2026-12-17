@@ -156,10 +156,22 @@ def test_open_webui_uses_vault_secrets_litellm_and_ceph_storage():
         "http://litellm.ai-system.svc.cluster.local:4000/v1"
     )
     assert env_by_name["RAG_EMBEDDING_MODEL"]["value"] == "local/embed"
+    assert env_by_name["ENABLE_WEB_SEARCH"]["value"] == "true"
+    assert env_by_name["WEB_SEARCH_ENGINE"]["value"] == "searxng"
+    assert env_by_name["SEARXNG_QUERY_URL"]["value"] == (
+        "http://searxng.open-webui.svc.cluster.local:8080/search?q=<query>"
+    )
     assert env_by_name["OPENAI_API_KEY"]["valueFrom"]["secretKeyRef"] == {
         "name": "open-webui-secrets",
         "key": "openai-api-key",
     }
+
+    searxng_docs = load_documents(open_webui / "searxng.yaml")
+    searxng_deploy = next(doc for doc in searxng_docs if doc["kind"] == "Deployment")
+    searxng_svc = next(doc for doc in searxng_docs if doc["kind"] == "Service")
+    searxng_container = searxng_deploy["spec"]["template"]["spec"]["containers"][0]
+    assert "@sha256:" in searxng_container["image"]
+    assert searxng_svc["spec"]["type"] == "ClusterIP"
 
 
 def test_ai_grafana_dashboard_is_registered():

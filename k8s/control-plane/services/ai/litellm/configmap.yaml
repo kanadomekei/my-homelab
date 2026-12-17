@@ -15,6 +15,24 @@ data:
           api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
           api_key: os.environ/RTX4070_API_KEY
           timeout: 300
+      - model_name: qwen3.5-9b
+        litellm_params:
+          model: openai/qwen3.5-9b
+          api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
+          api_key: os.environ/RTX4070_API_KEY
+          timeout: 300
+      - model_name: gemma-4-e4b
+        litellm_params:
+          model: openai/gemma-4-e4b
+          api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
+          api_key: os.environ/RTX4070_API_KEY
+          timeout: 300
+      - model_name: lfm2.5-24b-a2b
+        litellm_params:
+          model: openai/lfm2.5-24b-a2b
+          api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
+          api_key: os.environ/RTX4070_API_KEY
+          timeout: 300
       - model_name: qwen3-embedding-0.6b
         litellm_params:
           model: openai/qwen3-embedding-0.6b

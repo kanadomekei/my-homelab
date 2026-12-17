@@ -1,0 +1,62 @@
+services:
+  llama-swap:
+    image: ghcr.io/mostlygeek/llama-swap:cuda@sha256:54bab3660d0e6bb752670b55d33e2eea31e26f5dffcc184ce7a50229e0133bec
+    container_name: llama-swap
+    restart: unless-stopped
+    command:
+      - -config
+      - /app/config.yaml
+      - -listen
+      - 0.0.0.0:8080
+    volumes:
+      - ${LLAMA_MODELS_DIR:-/var/lib/llama-models}:/models:ro
+      - ./config.yaml:/app/config.yaml:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities:
+                - gpu
+    networks:
+      - inference-internal
+
+  caddy:
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    container_name: llama-swap-auth-proxy
+    restart: unless-stopped
+    depends_on:
+      - llama-swap
+    environment:
+      INFERENCE_API_KEY: ${INFERENCE_API_KEY:?INFERENCE_API_KEY must be set in .env}
+    ports:
+      - "0.0.0.0:8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      - inference-internal
+
+  nvidia-gpu-exporter:
+    image: utkuozdemir/nvidia_gpu_exporter:2.2.0@sha256:f15ad30a2f0176bfe4a16f1218c9a4a1e42fbf962ed701b0ad7b1250148ef5f9
+    container_name: nvidia-gpu-exporter
+    restart: unless-stopped
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    ports:
+      - "0.0.0.0:9835:9835"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities:
+                - gpu
+    networks:
+      - inference-internal
+
+networks:
+  inference-internal:
+    driver: bridge

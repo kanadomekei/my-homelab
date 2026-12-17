@@ -39,6 +39,7 @@ def test_platform_target_structure_exists():
         "crossplane/operator",
         "crossplane/packages",
         "kratix",
+        "services/ai/litellm",
         "services/compute/computeinstance",
         "services/compute/vm-catalog/standard",
         "services/compute/backup-automation",

@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-rtx4070
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: llm-rtx4070
+    app.kubernetes.io/part-of: ai-inference
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: llm-rtx4070-1
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: llm-rtx4070
+    app.kubernetes.io/part-of: ai-inference
+    kubernetes.io/service-name: llm-rtx4070
+    endpointslice.kubernetes.io/managed-by: gitops
+addressType: IPv4
+ports:
+  - name: http
+    protocol: TCP
+    port: 8080
+endpoints:
+  - addresses:
+      - 192.168.11.16
+    conditions:
+      ready: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpu-exporter-rtx4070
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: gpu-exporter-rtx4070
+    app.kubernetes.io/part-of: ai-inference
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: 9835
+      targetPort: 9835
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: gpu-exporter-rtx4070-1
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: gpu-exporter-rtx4070
+    app.kubernetes.io/part-of: ai-inference
+    kubernetes.io/service-name: gpu-exporter-rtx4070
+    endpointslice.kubernetes.io/managed-by: gitops
+addressType: IPv4
+ports:
+  - name: metrics
+    protocol: TCP
+    port: 9835
+endpoints:
+  - addresses:
+      - 192.168.11.16
+    conditions:
+      ready: true

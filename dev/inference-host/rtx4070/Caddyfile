@@ -1,0 +1,27 @@
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	@healthz path /healthz
+	handle @healthz {
+		respond "ok" 200
+	}
+
+	@authorized header Authorization "Bearer {$INFERENCE_API_KEY}"
+	handle @authorized {
+		reverse_proxy llama-swap:8080 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				response_header_timeout 5m
+				read_timeout 5m
+			}
+		}
+	}
+
+	handle {
+		respond "unauthorized" 401
+	}
+}

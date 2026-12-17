@@ -1,0 +1,70 @@
+# llama-swap configuration for the RTX 4070 (12 GiB VRAM) Ubuntu inference host.
+#
+# Model files use stable symlink names under /var/lib/llama-models/ (mounted as
+# /models) so swapping GGUF models does not require editing Kubernetes LiteLLM
+# routes:
+#   /var/lib/llama-models/chat-main.gguf  -> NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf (6.76 GB)
+#   /var/lib/llama-models/chat-fast.gguf  -> fast secondary model (or symlink to chat-main.gguf)
+#   /var/lib/llama-models/embed.gguf      -> Qwen3-Embedding-0.6B-Q8_0.gguf (0.60 GB)
+
+healthCheckTimeout: 300
+logLevel: info
+
+macros:
+  llama-chat-base: >-
+    /app/llama-server
+    --host 127.0.0.1
+    --port ${PORT}
+    --n-gpu-layers 999
+    --flash-attn on
+    --cache-type-k q8_0
+    --cache-type-v q8_0
+    --jinja
+
+models:
+  chat-main:
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/chat-main.gguf
+      --ctx-size 32768
+      --temp 1.0
+      --top-p 0.95
+      --parallel 2
+
+  chat-fast:
+    ttl: 1800
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/chat-fast.gguf
+      --ctx-size 16384
+      --temp 1.0
+      --top-p 0.95
+      --parallel 2
+
+  embed:
+    ttl: 0
+    cmd: >-
+      /app/llama-server
+      --host 127.0.0.1
+      --port ${PORT}
+      --model /models/embed.gguf
+      --n-gpu-layers 999
+      --ctx-size 8192
+      --embedding
+      --pooling last
+
+groups:
+  chat:
+    swap: true
+    exclusive: true
+    members:
+      - chat-main
+      - chat-fast
+
+  embed:
+    swap: false
+    exclusive: false
+    persistent: true
+    members:
+      - embed

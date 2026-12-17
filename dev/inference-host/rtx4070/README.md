@@ -76,9 +76,11 @@ curl -sS -H "Authorization: Bearer $(grep '^INFERENCE_API_KEY=' .env | cut -d= -
 curl -sS http://127.0.0.1:9835/metrics | grep -E '^nvidia_smi_(memory|utilization|temperature)' | head
 ```
 
-For local-only live TPS and model activity monitoring on this Ubuntu host, open:
+For live TPS and model activity monitoring, Caddy exposes the UI-only proxy on
+port `8090` (blocking `/v1/*` and `/upstream/*` so inference stays behind
+Bearer-authenticated port `8080`), surfaced via Cloudflare Tunnel + Access at:
 
-- `http://127.0.0.1:8090/ui/` (bound to loopback `127.0.0.1` only; unreachable from LAN)
+- `https://llama.kanadome.com/ui/`
 
 ## Notes for Future OS Migration
 

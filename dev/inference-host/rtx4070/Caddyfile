@@ -25,3 +25,21 @@
 		respond "unauthorized" 401
 	}
 }
+
+:8090 {
+	@blocked path /v1/* /upstream/*
+	handle @blocked {
+		respond "forbidden: use authenticated API on port 8080" 403
+	}
+
+	handle {
+		reverse_proxy llama-swap:8080 {
+			flush_interval -1
+			transport http {
+				dial_timeout 10s
+				response_header_timeout 5m
+				read_timeout 5m
+			}
+		}
+	}
+}

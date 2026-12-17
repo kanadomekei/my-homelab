@@ -131,3 +131,45 @@ def test_ubuntu_inference_host_compose_pins_images_and_isolates_llama_swap():
     assert services["caddy"]["ports"] == ["0.0.0.0:8080:8080"]
     assert "INFERENCE_API_KEY" in services["caddy"]["environment"]
     assert services["nvidia-gpu-exporter"]["ports"] == ["0.0.0.0:9835:9835"]
+
+
+def test_open_webui_uses_vault_secrets_litellm_and_ceph_storage():
+    """Verify Open WebUI connects to in-cluster LiteLLM with Vault secrets and ceph-block PVC."""
+    open_webui = ROOT / "k8s/resources/apps/production/open-webui"
+    external_secret = load_documents(open_webui / "externalsecret.yaml")[0]
+    pvc = load_documents(open_webui / "pvc.yaml")[0]
+    deployment = load_documents(open_webui / "deployment.yaml")[0]
+
+    assert external_secret["spec"]["secretStoreRef"] == {
+        "kind": "ClusterSecretStore",
+        "name": "vault",
+    }
+    assert {
+        item["remoteRef"]["key"] for item in external_secret["spec"]["data"]
+    } == {"open-webui/config"}
+    assert pvc["spec"]["storageClassName"] == "ceph-block"
+
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    assert "@sha256:" in container["image"]
+    env_by_name = {item["name"]: item for item in container["env"]}
+    assert env_by_name["OPENAI_API_BASE_URL"]["value"] == (
+        "http://litellm.ai-system.svc.cluster.local:4000/v1"
+    )
+    assert env_by_name["RAG_EMBEDDING_MODEL"]["value"] == "local/embed"
+    assert env_by_name["OPENAI_API_KEY"]["valueFrom"]["secretKeyRef"] == {
+        "name": "open-webui-secrets",
+        "key": "openai-api-key",
+    }
+
+
+def test_ai_grafana_dashboard_is_registered():
+    """Verify the RTX 4070 and LiteLLM Grafana dashboard ConfigMap is valid JSON and labeled."""
+    import json
+
+    dashboard_cm = load_documents(
+        ROOT / "k8s/infrastructure/observability/monitoring/ai-dashboard.yaml"
+    )[0]
+    assert dashboard_cm["metadata"]["labels"]["grafana_dashboard"] == "1"
+    payload = json.loads(dashboard_cm["data"]["home-lab-ai-inference.json"])
+    assert payload["uid"] == "home-lab-ai-inference"
+    assert len(payload["panels"]) >= 6

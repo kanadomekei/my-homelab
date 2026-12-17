@@ -63,6 +63,7 @@ def test_resources_use_resource_type_then_environment_layout():
     expected_paths = (
         "apps/production/flux-operator",
         "apps/production/kite",
+        "apps/production/open-webui",
         "databases/smoke/postgres-smoke",
         "databases/smoke/database-branch-smoke/source",
         "databases/smoke/database-branch-smoke/preview",

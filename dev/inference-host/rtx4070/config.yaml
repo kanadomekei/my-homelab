@@ -29,6 +29,39 @@ models:
       --top-p 0.95
       --parallel 2
 
+  qwen3.5-9b:
+    name: "Qwen 3.5 9B (UD-Q4_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/Qwen3.5-9B-UD-Q4_K_XL.gguf
+      --ctx-size 32768
+      --temp 0.6
+      --top-p 0.95
+      --parallel 2
+
+  gemma-4-e4b:
+    name: "Gemma 4 E4B Instruct (UD-Q6_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/gemma-4-E4B-it-UD-Q6_K_XL.gguf
+      --ctx-size 32768
+      --temp 1.0
+      --top-p 0.95
+      --parallel 2
+
+  lfm2.5-24b-a2b:
+    name: "LiquidAI LFM2.5 24B-A2B MoE (QAD-Q2_K_L)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/LFM2.5-24B-A2B-QAD-Q2_K_L.gguf
+      --ctx-size 16384
+      --temp 0.3
+      --top-p 0.9
+      --parallel 2
+
   qwen3-embedding-0.6b:
     name: "Qwen3 Embedding 0.6B (Q8_0)"
     ttl: 0
@@ -48,6 +81,9 @@ groups:
     exclusive: true
     members:
       - nemotron-3.5-bolt-e4b
+      - qwen3.5-9b
+      - gemma-4-e4b
+      - lfm2.5-24b-a2b
 
   embed:
     swap: false

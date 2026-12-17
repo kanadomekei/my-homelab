@@ -71,3 +71,40 @@ endpoints:
       - 192.168.11.16
     conditions:
       ready: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llama-swap-ui
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: llama-swap-ui
+    app.kubernetes.io/part-of: ai-inference
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8090
+      targetPort: 8090
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: llama-swap-ui-1
+  namespace: ai-system
+  labels:
+    app.kubernetes.io/name: llama-swap-ui
+    app.kubernetes.io/part-of: ai-inference
+    kubernetes.io/service-name: llama-swap-ui
+    endpointslice.kubernetes.io/managed-by: gitops
+addressType: IPv4
+ports:
+  - name: http
+    protocol: TCP
+    port: 8090
+endpoints:
+  - addresses:
+      - 192.168.11.16
+    conditions:
+      ready: true

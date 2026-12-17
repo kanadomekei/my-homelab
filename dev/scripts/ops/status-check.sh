@@ -648,7 +648,8 @@ check_public_endpoints() {
 		https://vcluster.kanadome.com \
 		https://kubevirt-manager.kanadome.com \
 		https://llm.kanadome.com \
-		https://chat.kanadome.com; do
+		https://chat.kanadome.com \
+		https://llama.kanadome.com; do
 		code="$(
 			curl -k -sS \
 				--retry 3 \

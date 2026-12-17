@@ -105,8 +105,8 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
         if document["kind"] == "EndpointSlice"
     }
 
-    assert set(services) == {"llm-rtx4070", "gpu-exporter-rtx4070"}
-    assert set(slices) == {"llm-rtx4070", "gpu-exporter-rtx4070"}
+    assert set(services) == {"llm-rtx4070", "gpu-exporter-rtx4070", "llama-swap-ui"}
+    assert set(slices) == {"llm-rtx4070", "gpu-exporter-rtx4070", "llama-swap-ui"}
 
     for name, service in services.items():
         assert "selector" not in service["spec"]
@@ -116,6 +116,7 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
 
     assert slices["llm-rtx4070"]["ports"][0]["port"] == 8080
     assert slices["gpu-exporter-rtx4070"]["ports"][0]["port"] == 9835
+    assert slices["llama-swap-ui"]["ports"][0]["port"] == 8090
 
 
 def test_ubuntu_inference_host_compose_pins_images_and_isolates_llama_swap():
@@ -127,8 +128,8 @@ def test_ubuntu_inference_host_compose_pins_images_and_isolates_llama_swap():
     for service in services.values():
         assert "@sha256:" in service["image"]
 
-    assert services["llama-swap"]["ports"] == ["127.0.0.1:8090:8080"]
-    assert services["caddy"]["ports"] == ["0.0.0.0:8080:8080"]
+    assert "ports" not in services["llama-swap"]
+    assert services["caddy"]["ports"] == ["0.0.0.0:8080:8080", "0.0.0.0:8090:8090"]
     assert "INFERENCE_API_KEY" in services["caddy"]["environment"]
     assert services["nvidia-gpu-exporter"]["ports"] == ["0.0.0.0:9835:9835"]
 

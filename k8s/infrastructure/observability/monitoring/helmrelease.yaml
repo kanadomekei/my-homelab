@@ -113,6 +113,11 @@ spec:
             static_configs:
               - targets:
                   - vault-active.vault.svc:8200
+          - job_name: gpu-exporter-rtx4070
+            metrics_path: /metrics
+            static_configs:
+              - targets:
+                  - gpu-exporter-rtx4070.ai-system.svc:9835
       additionalPodMonitors:
         - name: flux-system
           namespaceSelector:

@@ -156,7 +156,7 @@ def test_open_webui_uses_vault_secrets_litellm_and_ceph_storage():
     assert env_by_name["OPENAI_API_BASE_URL"]["value"] == (
         "http://litellm.ai-system.svc.cluster.local:4000/v1"
     )
-    assert env_by_name["RAG_EMBEDDING_MODEL"]["value"] == "local/embed"
+    assert env_by_name["RAG_EMBEDDING_MODEL"]["value"] == "qwen3-embedding-0.6b"
     assert env_by_name["ENABLE_WEB_SEARCH"]["value"] == "true"
     assert env_by_name["WEB_SEARCH_ENGINE"]["value"] == "searxng"
     assert env_by_name["SEARXNG_QUERY_URL"]["value"] == (

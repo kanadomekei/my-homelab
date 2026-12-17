@@ -9,24 +9,20 @@ metadata:
 data:
   config.yaml: |
     model_list:
-      - model_name: local/chat-main
+      - model_name: nemotron-3.5-bolt-e4b
         litellm_params:
-          model: openai/chat-main
+          model: openai/nemotron-3.5-bolt-e4b
           api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
           api_key: os.environ/RTX4070_API_KEY
           timeout: 300
-      - model_name: local/chat-fast
+      - model_name: qwen3-embedding-0.6b
         litellm_params:
-          model: openai/chat-fast
-          api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
-          api_key: os.environ/RTX4070_API_KEY
-          timeout: 300
-      - model_name: local/embed
-        litellm_params:
-          model: openai/embed
+          model: openai/qwen3-embedding-0.6b
           api_base: http://llm-rtx4070.ai-system.svc.cluster.local:8080/v1
           api_key: os.environ/RTX4070_API_KEY
           timeout: 120
+        model_info:
+          mode: embedding
 
     general_settings:
       master_key: os.environ/LITELLM_MASTER_KEY

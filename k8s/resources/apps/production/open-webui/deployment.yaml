@@ -43,7 +43,7 @@ spec:
                   name: open-webui-secrets
                   key: webui-secret-key
             - name: DEFAULT_MODELS
-              value: local/chat-main
+              value: nemotron-3.5-bolt-e4b
             - name: RAG_EMBEDDING_ENGINE
               value: openai
             - name: RAG_OPENAI_API_BASE_URL
@@ -54,7 +54,7 @@ spec:
                   name: open-webui-secrets
                   key: openai-api-key
             - name: RAG_EMBEDDING_MODEL
-              value: local/embed
+              value: qwen3-embedding-0.6b
             - name: ENABLE_WEB_SEARCH
               value: "true"
             - name: WEB_SEARCH_ENGINE

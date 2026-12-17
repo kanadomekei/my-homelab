@@ -1,11 +1,7 @@
 # llama-swap configuration for the RTX 4070 (12 GiB VRAM) Ubuntu inference host.
 #
-# Model files use stable symlink names under /var/lib/llama-models/ (mounted as
-# /models) so swapping GGUF models does not require editing Kubernetes LiteLLM
-# routes:
-#   /var/lib/llama-models/chat-main.gguf  -> NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf (6.76 GB)
-#   /var/lib/llama-models/chat-fast.gguf  -> fast secondary model (or symlink to chat-main.gguf)
-#   /var/lib/llama-models/embed.gguf      -> Qwen3-Embedding-0.6B-Q8_0.gguf (0.60 GB)
+# Models are referenced directly by their real model names so Open WebUI,
+# LiteLLM, and the llama-swap UI all display actual model names.
 
 healthCheckTimeout: 300
 logLevel: info
@@ -22,33 +18,25 @@ macros:
     --jinja
 
 models:
-  chat-main:
+  nemotron-3.5-bolt-e4b:
+    name: "NVIDIA Nemotron 3.5 Bolt E4B (UD-Q6_K_XL)"
     ttl: 3600
     cmd: >-
       ${llama-chat-base}
-      --model /models/chat-main.gguf
+      --model /models/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf
       --ctx-size 32768
       --temp 1.0
       --top-p 0.95
       --parallel 2
 
-  chat-fast:
-    ttl: 1800
-    cmd: >-
-      ${llama-chat-base}
-      --model /models/chat-fast.gguf
-      --ctx-size 16384
-      --temp 1.0
-      --top-p 0.95
-      --parallel 2
-
-  embed:
+  qwen3-embedding-0.6b:
+    name: "Qwen3 Embedding 0.6B (Q8_0)"
     ttl: 0
     cmd: >-
       /app/llama-server
       --host 127.0.0.1
       --port ${PORT}
-      --model /models/embed.gguf
+      --model /models/Qwen3-Embedding-0.6B-Q8_0.gguf
       --n-gpu-layers 999
       --ctx-size 8192
       --embedding
@@ -59,12 +47,11 @@ groups:
     swap: true
     exclusive: true
     members:
-      - chat-main
-      - chat-fast
+      - nemotron-3.5-bolt-e4b
 
   embed:
     swap: false
     exclusive: false
     persistent: true
     members:
-      - embed
+      - qwen3-embedding-0.6b

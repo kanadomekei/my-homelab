@@ -42,9 +42,9 @@ Design baseline: `docs/design/ai/local-llm-inference.md`.
    curl -fL -C - -o /var/lib/llama-models/Qwen3-Embedding-0.6B-Q8_0.gguf \
      https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf
 
-   ln -sf /var/lib/llama-models/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-main.gguf
-   ln -sf /var/lib/llama-models/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-fast.gguf
-   ln -sf /var/lib/llama-models/Qwen3-Embedding-0.6B-Q8_0.gguf /var/lib/llama-models/embed.gguf
+   ln -sf NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-main.gguf
+   ln -sf NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-fast.gguf
+   ln -sf Qwen3-Embedding-0.6B-Q8_0.gguf /var/lib/llama-models/embed.gguf
    ```
 
 4. Create `.env` from `.env.example` with a generated token (and record the

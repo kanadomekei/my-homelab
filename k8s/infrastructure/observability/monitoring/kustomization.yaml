@@ -6,4 +6,5 @@ resources:
   - helmrepository.yaml
   - externalsecret.yaml
   - dashboards.yaml
+  - ai-dashboard.yaml
   - helmrelease.yaml

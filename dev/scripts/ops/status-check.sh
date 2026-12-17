@@ -365,9 +365,9 @@ check_virtualization() {
 		"$computeinstance_ssh_ready" == "true" &&
 		"$computeinstance_restart_required" == "false" &&
 		"$computeinstance_disk_policy" == "Retain" &&
-		"$computeinstance_backup_enabled" == "false" &&
-		"$computeinstance_backup_schedule" == "manual" &&
-		"$computeinstance_backup_retention" == "168h" ]]; then
+		"$computeinstance_backup_enabled" == "true" &&
+		"$computeinstance_backup_schedule" == "weekly" &&
+		"$computeinstance_backup_retention" == "672h" ]]; then
 		pass "ComputeInstance status exposes storage, lifecycle, and backup fields"
 	else
 		fail "ComputeInstance status rootPVC=${computeinstance_root_pvc:-missing} vmReady=${computeinstance_vm_ready:-missing} sshReady=${computeinstance_ssh_ready:-missing} restartRequired=${computeinstance_restart_required:-missing} diskDeletionPolicy=${computeinstance_disk_policy:-missing} backupEnabled=${computeinstance_backup_enabled:-missing} backupSchedule=${computeinstance_backup_schedule:-missing} backupRetention=${computeinstance_backup_retention:-missing}"
@@ -623,6 +623,14 @@ check_platform_api() {
 	else
 		fail "LiteLLM PostgreSQL StatefulSet ready ${litellm_db_ready:-missing}"
 	fi
+
+	local open_webui_ready
+	open_webui_ready="$(kubectl -n open-webui get deploy open-webui -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
+	if same_ready_count "$open_webui_ready"; then
+		pass "Open WebUI deployment ready $open_webui_ready"
+	else
+		fail "Open WebUI deployment ready ${open_webui_ready:-missing}"
+	fi
 }
 
 check_public_endpoints() {
@@ -639,7 +647,8 @@ check_public_endpoints() {
 		https://crossview.kanadome.com \
 		https://vcluster.kanadome.com \
 		https://kubevirt-manager.kanadome.com \
-		https://llm.kanadome.com; do
+		https://llm.kanadome.com \
+		https://chat.kanadome.com; do
 		code="$(
 			curl -k -sS \
 				--retry 3 \

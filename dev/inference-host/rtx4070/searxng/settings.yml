@@ -1,0 +1,41 @@
+use_default_settings: true
+
+general:
+  instance_name: "Home-Cloud SearXNG"
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  default_lang: "ja-JP"
+  formats:
+    - html
+    - json
+
+server:
+  limiter: false
+  image_proxy: false
+  method: "GET"
+
+engines:
+  - name: google
+    disabled: true
+  - name: bing
+    disabled: true
+  - name: duckduckgo
+    disabled: true
+  - name: brave
+    disabled: true
+  - name: qwant
+    disabled: true
+  - name: startpage
+    disabled: true
+  - name: google cse
+    disabled: false
+  - name: yahoo
+    disabled: false
+  - name: yandex
+    disabled: false
+  - name: wikipedia
+    disabled: false
+  - name: github
+    disabled: false

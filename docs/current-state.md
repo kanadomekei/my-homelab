@@ -95,9 +95,7 @@ no Ceph OSD or control-plane role. See `runbooks/hyperv-talos-worker.md`.
 - Harbor LAN IP: `192.168.11.230`
 - Harbor TLS: cert-manager + Let's Encrypt DNS-01
 - Harbor storage: `ceph-block`, registry PVC `20Gi`
-- Development vCluster: `v0.34.1`
-- Development vCluster namespace: `vcluster-dev`
-- Development vCluster release: `dev-vcluster`, `5Gi` on `ceph-block`
+- vCluster instances: none; the unused `dev-vcluster` was removed
 - cert-manager: `v1.20.2`
 - cert-manager namespace: `cert-manager`
 - Kratix (no Promises defined yet): `latest` release manifest, digest

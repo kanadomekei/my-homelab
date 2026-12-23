@@ -6,4 +6,3 @@ resources:
   - apps/production/kite
   - databases/smoke/postgres-smoke
   - flux-kustomizations.yaml
-  - virtual-clusters/dev/dev-vcluster

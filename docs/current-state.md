@@ -27,8 +27,8 @@ no Ceph OSD or control-plane role. See `runbooks/hyperv-talos-worker.md`.
 ## Networking
 
 - CNI: Cilium `1.19.4`
-- A `kube-flannel` DaemonSet from the original install still runs, but Cilium has
-  disabled its CNI config, so Pods do not use it.
+- Talos default CNI (flannel): removed on 2026-12-23 and disabled with
+  `cluster.network.cni.name: none`
 - kube-proxy: disabled in Talos
 - Cilium kube-proxy replacement: enabled
 - Cilium L2 announcements: enabled

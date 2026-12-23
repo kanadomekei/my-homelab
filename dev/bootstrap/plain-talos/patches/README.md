@@ -22,6 +22,25 @@ LB IPAM, and L2 announcements.
 Use `cilium-with-kube-proxy.yaml` when rolling back to the current baseline
 where Cilium runs with kube-proxy retained.
 
+## Default CNI Removal
+
+Talos installs flannel unless the control plane config says otherwise, and
+recreates it if only the Kubernetes objects are deleted. Once Cilium is healthy,
+apply `cilium-no-default-cni.yaml` to the control-plane node, then delete the
+flannel objects:
+
+```bash
+talosctl -n 192.168.11.10 patch mc --mode=no-reboot \
+  -p @dev/bootstrap/plain-talos/patches/cilium-no-default-cni.yaml
+kubectl -n kube-system delete ds/kube-flannel cm/kube-flannel-cfg sa/flannel
+kubectl delete clusterrolebinding/flannel clusterrole/flannel
+```
+
+The generated configs under `.local/plain-talos-rebuild/` do not contain this
+patch: a rebuild uses flannel until Cilium takes over, because Flux needs Pod
+networking to install Cilium. Applying one of those configs to the running
+control plane therefore brings flannel back.
+
 ## Hyper-V Stoppable Worker
 
 `talos-hyperv-a6.yaml` contains the non-secret machine-specific settings for

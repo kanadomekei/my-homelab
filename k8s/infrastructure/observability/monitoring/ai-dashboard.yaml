@@ -249,7 +249,7 @@ data:
             },
             "overrides": []
           },
-          "gridPos": { "h": 6, "w": 8, "x": 0, "y": 13 },
+          "gridPos": { "h": 6, "w": 24, "x": 0, "y": 13 },
           "id": 7,
           "options": {
             "colorMode": "background",
@@ -258,45 +258,24 @@ data:
           },
           "targets": [
             {
-              "expr": "up{job=~\"litellm|gpu-exporter-rtx4070\"}",
+              "expr": "up{job=\"gpu-exporter-rtx4070\"}",
               "legendFormat": "{{ job }}",
               "refId": "A"
             }
           ],
-          "title": "AI Inference Scrape Health",
+          "title": "GPU Exporter Scrape Health",
           "type": "stat"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "fieldConfig": {
-            "defaults": { "unit": "bytes" },
-            "overrides": []
-          },
-          "gridPos": { "h": 6, "w": 16, "x": 8, "y": 13 },
-          "id": 8,
-          "targets": [
-            {
-              "expr": "sum by (namespace, pod) (container_memory_working_set_bytes{namespace=~\"ai-system|open-webui\", container!=\"\"})",
-              "legendFormat": "{{ namespace }}/{{ pod }}",
-              "refId": "A"
-            }
-          ],
-          "title": "AI Services Pod Memory (ai-system & open-webui)",
-          "type": "timeseries"
         }
       ],
       "preload": false,
       "refresh": "30s",
       "schemaVersion": 42,
-      "tags": ["home-lab", "ai", "gpu", "litellm"],
+      "tags": ["home-lab", "ai", "gpu"],
       "templating": { "list": [] },
       "time": { "from": "now-6h", "to": "now" },
       "timepicker": {},
       "timezone": "browser",
-      "title": "Home Lab AI Inference (RTX 4070 & LiteLLM)",
+      "title": "Home Lab AI Inference (RTX 4070)",
       "uid": "home-lab-ai-inference",
       "version": 1
     }

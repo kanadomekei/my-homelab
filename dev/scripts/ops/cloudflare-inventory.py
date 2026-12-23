@@ -27,9 +27,6 @@ EXPECTED_INGRESS = {
     "grafana.kanadome.com": "http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local:80",
     "crossview.kanadome.com": "http://crossview-service.crossview.svc.cluster.local:80",
     "vcluster.kanadome.com": "http://loft.vcluster-platform.svc.cluster.local:80",
-    "llm.kanadome.com": "http://litellm.ai-system.svc.cluster.local:4000",
-    "chat.kanadome.com": "http://open-webui.open-webui.svc.cluster.local:8080",
-    "llama.kanadome.com": "http://llama-swap-ui.ai-system.svc.cluster.local:8090",
 }
 
 FORBIDDEN_SERVICE_PATTERNS = (

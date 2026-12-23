@@ -4,7 +4,6 @@ kind: Kustomization
 resources:
   - apps/production/flux-operator
   - apps/production/kite
-  - apps/production/open-webui
   - databases/smoke/postgres-smoke
   - flux-kustomizations.yaml
   - virtual-clusters/dev/dev-vcluster

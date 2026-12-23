@@ -39,7 +39,7 @@ def test_platform_target_structure_exists():
         "crossplane/operator",
         "crossplane/packages",
         "kratix",
-        "services/ai/litellm",
+        "services/ai/inference-bridge",
         "services/compute/computeinstance",
         "services/compute/vm-catalog/standard",
         "services/compute/backup-automation",
@@ -63,7 +63,6 @@ def test_resources_use_resource_type_then_environment_layout():
     expected_paths = (
         "apps/production/flux-operator",
         "apps/production/kite",
-        "apps/production/open-webui",
         "databases/smoke/postgres-smoke",
         "databases/smoke/database-branch-smoke/source",
         "databases/smoke/database-branch-smoke/preview",

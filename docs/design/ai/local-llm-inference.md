@@ -104,14 +104,10 @@ a dense model, so beside the embedding model it drops to about 3 tokens/s.
 2. **Model selection** (done 2026-12-22, see below).
 3. **NVMe migration**: follow `inference-host-nvme-migration.md`. Model loads
    from the HDD are slow.
-4. **Cluster cleanup**, once the cluster is back:
-   - migrate chats from the in-cluster Open WebUI, if wanted;
-   - point apps at `llm-rtx4070.ai-system.svc.cluster.local:8080`;
-   - remove LiteLLM and its database, the in-cluster Open WebUI and SearXNG, the
-     `llama-swap-ui` bridge, and the `llm`, `chat`, and `llama` Cloudflare routes
-     with their status checks;
-   - keep the `llm-rtx4070` and `gpu-exporter-rtx4070` bridges and GPU metrics.
+4. **Cluster cleanup** (2026-12-23): LiteLLM and its database, the in-cluster
+   Open WebUI and SearXNG, the `llama-swap-ui` bridge, and the `llm`, `chat`, and
+   `llama` Cloudflare routes are removed. The old chats were not migrated.
 
-Until step 4 the cluster manifests describe the old design. LiteLLM still works
-against the new stack, but `llama.kanadome.com` does not, because port 8090 is
-gone.
+Cluster apps can reach the API at `llm-rtx4070.ai-system.svc.cluster.local:8080`,
+and Prometheus still collects GPU metrics, both through
+`k8s/control-plane/services/ai/inference-bridge`.

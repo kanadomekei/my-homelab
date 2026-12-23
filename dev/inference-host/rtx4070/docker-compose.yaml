@@ -2,7 +2,7 @@ name: rtx4070
 
 services:
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:cuda@sha256:54bab3660d0e6bb752670b55d33e2eea31e26f5dffcc184ce7a50229e0133bec
+    image: ghcr.io/mostlygeek/llama-swap:cuda@sha256:830d4c5f371f23cab1ea785be3696a8384b4ff24aaa355dc385d74316321bb3f
     container_name: llama-swap
     restart: unless-stopped
     command:

@@ -28,6 +28,7 @@ the `/v1/models` list, and the embedding model is hidden there. When moving
 | `gemma-4-12b` | | `unsloth/gemma-4-12B-it-qat-GGUF` (UD-Q4_K_XL) |
 | `ornith-1.0-9b` | | `unsloth/Ornith-1.0-9B-GGUF` (UD-Q6_K_XL) |
 | `muse-glimmer-1.5-30b` | | `unsloth/Muse-Glimmer-1.5-30B-GGUF` (UD-Q2_K_XL) |
+| `inkling-2-mini` | | `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF` (IQ3_S) |
 | `qwen3-embedding-0.6b` | `embed` | `Qwen/Qwen3-Embedding-0.6B-GGUF` |
 
 GGUF files live in `/var/lib/llama-models`. Only one chat model is loaded at a

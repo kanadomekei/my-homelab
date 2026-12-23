@@ -141,6 +141,24 @@ models:
       --top-p 0.95
       --parallel 1
 
+  # Same expert cache as Gemma, about 12 GB of RAM. This model runs its layers twice, and
+  # llama.cpp build 13368 cached each expert twice (half the speed); 13597 does not.
+  inkling-2-mini:
+    name: "Inkling 2 Mini 26B (GSQ-RCO IQ3_S)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-fit}
+      --model /models/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf
+      --ctx-size 32768
+      --n-gpu-layers all
+      --cpu-moe
+      --moe-cache-mib 5000
+      --load-mode none
+      --batch-size 4096 --ubatch-size 4096
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
   qwen3-embedding-0.6b:
     name: "Qwen3 Embedding 0.6B (Q8_0)"
     aliases:
@@ -170,6 +188,7 @@ groups:
       - ornith-1.0-9b
       - muse-glimmer-1.5-30b
       - gemma-4-26b-a4b
+      - inkling-2-mini
 
   embed:
     swap: false

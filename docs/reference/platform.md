@@ -375,15 +375,16 @@ DatabaseBranch adapter or a future `DatabaseClass`.
 
 See `../design/database/database-multi-engine.md` for the staged multi-engine plan.
 
-The first smoke workload is tracked separately under
-`k8s/resources/databases/smoke/percona-mysql-smoke`. It creates a small
-single-node `PerconaServerMySQL/mysql-smoke` in `percona-mysql-system`. This
-smoke shape uses unsafe single-node flags and is not a production MySQL
-topology. The smoke
-manifest keeps the disabled `backup.pitr.enabled: false` block explicit because
-the 1.1.0 operator status reconciler reads that field even when backups are not
-used. The MySQL container uses a `4Gi` memory limit because the first 1Gi smoke
-attempt was OOMKilled during InnoDB Cluster bootstrap.
+No MySQL instance runs at the moment. The always-on `mysql-smoke` cluster was
+removed in December 2026 because it was empty and used about 3.9 GiB of memory.
+After an operator upgrade, check the MySQL path with a temporary
+`DatabaseInstance`. Findings from the smoke cluster that still apply to raw
+`PerconaServerMySQL` objects on operator 1.1.0:
+
+- keep `backup.pitr.enabled: false` explicit even when backups are disabled,
+  because the status reconciler reads that field;
+- a 1Gi memory limit is too small: the MySQL container was OOMKilled while the
+  InnoDB Cluster bootstrapped.
 
 ## Crossview
 

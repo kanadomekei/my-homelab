@@ -49,7 +49,9 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 4. Apply the matching machine config if needed.
 5. Bootstrap the control plane.
 6. Install Cilium from GitOps with kube-proxy replacement and L2 announcements.
-   Talos machine config should keep `cluster.proxy.disabled: true`.
+   Talos machine config should keep `cluster.proxy.disabled: true`. Then remove
+   the default flannel CNI as described in
+   `dev/bootstrap/plain-talos/patches/README.md`.
 7. Install Rook/Ceph and confirm `ceph-block`.
 
 ## GitOps And Velero Recovery Order

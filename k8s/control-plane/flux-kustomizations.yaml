@@ -165,11 +165,13 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  # Named after the LiteLLM gateway it used to deploy. Renaming it could make
+  # Flux prune the ai-system namespace, so the old name stays.
   name: litellm-service
   namespace: flux-system
 spec:
   interval: 30m
-  path: ./k8s/control-plane/services/ai/litellm
+  path: ./k8s/control-plane/services/ai/inference-bridge
   prune: true
   sourceRef:
     kind: GitRepository

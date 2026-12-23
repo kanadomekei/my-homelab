@@ -1,91 +1,94 @@
 # RTX 4070 Ubuntu Inference Host
 
-This directory contains the Docker Compose stack for running local LLM
-inference (`llama-swap` + CUDA `llama-server`), Bearer-token auth (`caddy`),
-and GPU Prometheus telemetry (`nvidia_gpu_exporter`) on the Ubuntu workstation
-(`192.168.11.16`, NVIDIA GeForce RTX 4070 12 GiB VRAM).
+Docker Compose stack for the local LLM service on the Ubuntu workstation
+(`192.168.11.16`, GeForce RTX 4070 12 GiB). It does not need the cluster.
 
-Design baseline: `docs/design/ai/local-llm-inference.md`.
+Design: `docs/design/ai/local-llm-inference.md`.
 
-## Initial Model Set
+| Service | Address | Role |
+| --- | --- | --- |
+| `open-webui` | `127.0.0.1:3000` | Chat, RAG, web search |
+| `llama-swap` | `:8080` | OpenAI-compatible API and model UI (API key) |
+| `searxng` | internal only | Web search backend |
+| `nvidia-gpu-exporter` | `:9835` | GPU metrics for Prometheus |
 
-- `chat-main`: `unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF`
-  (`NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf`, 6.76 GB — near-lossless
-  quality with 32k context in 12 GiB VRAM; `UD-Q4_K_XL.gguf` at 4.71 GB is
-  available if you prefer faster HDD cold loads).
-- `chat-fast`: initially symlinked to `chat-main.gguf` until a dedicated second
-  chat model is added.
-- `embed`: `Qwen/Qwen3-Embedding-0.6B-GGUF`
-  (`Qwen3-Embedding-0.6B-Q8_0.gguf`, 0.60 GB, `--pooling last`, co-resident
-  with chat models).
+## Models
 
-## Prerequisites
+Use the alias in clients. `config.yaml` maps it to a model. Aliases are not in
+the `/v1/models` list, and the embedding model is hidden there. When moving
+`chat`, also change `DEFAULT_MODELS` in `docker-compose.yaml`.
 
-1. Assign `192.168.11.16` a static DHCP reservation on the LAN router.
-2. Stop `ollama.service` when running `llama-swap` so both do not compete for
-   the 12 GiB VRAM:
+| Model | Alias | Source |
+| --- | --- | --- |
+| `nemotron-3.5-bolt-e4b` | | `unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF` |
+| `qwen3.5-9b` | | `Qwen3.5-9B-UD-Q4_K_XL.gguf` |
+| `gemma-4-e4b` | | `gemma-4-E4B-it-UD-Q6_K_XL.gguf` |
+| `lfm2.5-24b-a2b` | | `LFM2.5-24B-A2B-QAD-Q2_K_L.gguf` |
+| `gemma-4-26b-a4b` | `chat`, `code` | `unsloth/gemma-4-26B-A4B-it-qat-GGUF` (UD-Q4_K_XL) |
+| `gemma-4-12b` | | `unsloth/gemma-4-12B-it-qat-GGUF` (UD-Q4_K_XL) |
+| `ornith-1.0-9b` | | `unsloth/Ornith-1.0-9B-GGUF` (UD-Q6_K_XL) |
+| `muse-glimmer-1.5-30b` | | `unsloth/Muse-Glimmer-1.5-30B-GGUF` (UD-Q2_K_XL) |
+| `inkling-2-mini` | | `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF` (IQ3_S) |
+| `qwen3-embedding-0.6b` | `embed` | `Qwen/Qwen3-Embedding-0.6B-GGUF` |
 
-   ```bash
-   sudo systemctl disable --now ollama
-   ```
+GGUF files live in `/var/lib/llama-models`. Only one chat model is loaded at a
+time; it unloads after an hour idle.
 
-3. Prepare `/var/lib/llama-models`, download the initial GGUF files, and create
-   the logical symlinks expected by `config.yaml`:
+## Setup
 
-   ```bash
-   sudo mkdir -p /var/lib/llama-models
-   sudo chown -R "$USER:$USER" /var/lib/llama-models
-
-   curl -fL -C - -o /var/lib/llama-models/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf \
-     https://huggingface.co/unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF/resolve/main/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf
-
-   curl -fL -C - -o /var/lib/llama-models/Qwen3-Embedding-0.6B-Q8_0.gguf \
-     https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf
-
-   ln -sf NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-main.gguf
-   ln -sf NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf /var/lib/llama-models/chat-fast.gguf
-   ln -sf Qwen3-Embedding-0.6B-Q8_0.gguf /var/lib/llama-models/embed.gguf
-   ```
-
-4. Create `.env` from `.env.example` with a generated token (and record the
-   same token in Vault under `litellm/config` key `rtx4070-api-key`):
+1. Give `192.168.11.16` a static DHCP reservation, and keep Ollama off so it
+   does not compete for VRAM: `sudo systemctl disable --now ollama`.
+2. Put the GGUF files named in `config.yaml` in `/var/lib/llama-models`.
+3. Create `.env`, then replace each token with `openssl rand -hex 32` output:
 
    ```bash
-   cp .env.example .env
-   chmod 600 .env
-   # Generate a token: openssl rand -hex 32
+   cp .env.example .env && chmod 600 .env
    ```
 
-5. Restrict inbound LAN access to the four Talos Kubernetes nodes via `ufw`:
+4. Keep the CDI spec in `/etc/cdi`. By default it is in `/var/run/cdi`, which is
+   empty at boot until after Docker starts, so the GPU containers would fail
+   with `unresolvable CDI devices` on every reboot:
 
    ```bash
-   for ip in 192.168.11.3 192.168.11.10 192.168.11.11 192.168.11.12; do
-     sudo ufw allow from "$ip" to any port 8080 proto tcp comment 'home-cloud litellm to llama-swap'
-     sudo ufw allow from "$ip" to any port 9835 proto tcp comment 'home-cloud prometheus to nvidia-gpu-exporter'
-   done
+   sudo mkdir -p /etc/cdi && echo 'NVIDIA_CTK_CDI_OUTPUT_FILE_PATH=/etc/cdi/nvidia.yaml' | sudo tee -a /etc/nvidia-container-toolkit/nvidia-cdi-refresh.env && sudo systemctl restart nvidia-cdi-refresh.service
    ```
 
-## Run & Verify
+5. Start the stack:
+
+   ```bash
+   docker compose up -d
+   ```
+
+6. Publish it to the tailnet over HTTPS. This persists across reboots:
+
+   ```bash
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:3000
+   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8080
+   ```
+
+7. Open the chat UI and create the first account at once. It becomes the admin,
+   and sign-up is closed afterwards.
+
+## Verify
 
 ```bash
-docker compose up -d
 docker compose ps
-curl -sS http://127.0.0.1:8080/healthz
+docker exec llama-swap nvidia-smi -L
 curl -sS -H "Authorization: Bearer $(grep '^INFERENCE_API_KEY=' .env | cut -d= -f2-)" \
-  http://127.0.0.1:8080/v1/models | jq .
-curl -sS http://127.0.0.1:9835/metrics | grep -E '^nvidia_smi_(memory|utilization|temperature)' | head
+  http://127.0.0.1:8080/v1/models | jq -r '.data[].id'
 ```
 
-For live TPS and model activity monitoring, Caddy exposes the UI-only proxy on
-port `8090` (blocking `/v1/*` and `/upstream/*` so inference stays behind
-Bearer-authenticated port `8080`), surfaced via Cloudflare Tunnel + Access at:
+If `nvidia-smi` fails inside the container, inference has silently fallen back to
+the CPU. Run `docker compose restart llama-swap`. If the container is stopped with
+a CDI error, run `docker compose up -d`.
 
-- `https://llama.kanadome.com/ui/`
+## Clients
 
-## Notes for Future OS Migration
+- Base URL: `https://<machine>.<tailnet>.ts.net:8443/v1`
+- API key: `INFERENCE_API_KEY`
+- Model: `chat`, `code`, or `embed`
 
-Because `/var/lib/llama-models` and this repository both live under `/`, an
-`rsync` migration from HDD (`sda2`) to NVMe (`nvme0n1p2`) carries the entire
-stack and downloaded GGUF files over without path changes. Once on NVMe, chat
-model `ttl` in `config.yaml` can be lowered (e.g. `600` seconds) for faster
-VRAM reclamation.
+## Moving to NVMe
+
+Models, volumes, and this repository are all under `/`, so they move with the OS.
+Procedure: `docs/design/ai/inference-host-nvme-migration.md`.

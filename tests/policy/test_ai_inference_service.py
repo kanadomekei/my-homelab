@@ -119,19 +119,40 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
     assert slices["llama-swap-ui"]["ports"][0]["port"] == 8090
 
 
-def test_ubuntu_inference_host_compose_pins_images_and_isolates_llama_swap():
-    """Verify the RTX 4070 Docker Compose stack pins digests and fronts llama-swap with Caddy."""
+def test_ubuntu_inference_host_compose_is_pinned_and_self_contained():
+    """Verify the PC stack pins digests, limits exposure, and uses CDI for the GPU."""
     compose = load_documents(INFERENCE_HOST / "docker-compose.yaml")[0]
     services = compose["services"]
 
-    assert set(services) == {"llama-swap", "caddy", "nvidia-gpu-exporter"}
+    assert set(services) == {
+        "llama-swap",
+        "open-webui",
+        "searxng",
+        "nvidia-gpu-exporter",
+    }
     for service in services.values():
         assert "@sha256:" in service["image"]
 
-    assert "ports" not in services["llama-swap"]
-    assert services["caddy"]["ports"] == ["0.0.0.0:8080:8080", "0.0.0.0:8090:8090"]
-    assert "INFERENCE_API_KEY" in services["caddy"]["environment"]
+    assert services["llama-swap"]["ports"] == ["0.0.0.0:8080:8080"]
+    assert services["open-webui"]["ports"] == ["127.0.0.1:3000:8080"]
+    assert "ports" not in services["searxng"]
     assert services["nvidia-gpu-exporter"]["ports"] == ["0.0.0.0:9835:9835"]
+
+    for name in ("llama-swap", "nvidia-gpu-exporter"):
+        assert services[name]["devices"] == ["nvidia.com/gpu=all"]
+
+
+def test_ubuntu_inference_host_llama_swap_requires_key_and_defines_roles():
+    """Verify llama-swap needs an API key from the environment and maps each role once."""
+    config = load_documents(INFERENCE_HOST / "config.yaml")[0]
+
+    assert config["apiKeys"] == ["${env.INFERENCE_API_KEY}"]
+    aliases = [
+        alias
+        for model in config["models"].values()
+        for alias in model.get("aliases", [])
+    ]
+    assert sorted(aliases) == ["chat", "code", "embed"]
 
 
 def test_open_webui_uses_vault_secrets_litellm_and_ceph_storage():

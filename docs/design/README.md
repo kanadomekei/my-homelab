@@ -16,9 +16,9 @@ operational references in `../archive/`.
 
 ## Current Notes
 
-- `ai/local-llm-inference.md`: RTX 4070 `llama-swap` + `llama.cpp` inference
-  host integrated into `home-cloud` via LiteLLM Proxy and Cloudflare Tunnel +
-  Access.
+- `ai/local-llm-inference.md`: self-contained local LLM service (llama-swap,
+  Open WebUI, SearXNG) on the RTX 4070 PC, reached over Tailscale.
+- `ai/inference-host-nvme-migration.md`: moving that PC from HDD to NVMe.
 
 - `platform/home-cloud-platform-vision.md`: target multi-tenant, AI-native
   developer platform architecture before detailed Platform API design.

@@ -1,6 +1,8 @@
+name: rtx4070
+
 services:
   llama-swap:
-    image: ghcr.io/mostlygeek/llama-swap:cuda@sha256:54bab3660d0e6bb752670b55d33e2eea31e26f5dffcc184ce7a50229e0133bec
+    image: ghcr.io/mostlygeek/llama-swap:cuda@sha256:830d4c5f371f23cab1ea785be3696a8384b4ff24aaa355dc385d74316321bb3f
     container_name: llama-swap
     restart: unless-stopped
     command:
@@ -8,33 +10,70 @@ services:
       - /app/config.yaml
       - -listen
       - 0.0.0.0:8080
-    volumes:
-      - ${LLAMA_MODELS_DIR:-/var/lib/llama-models}:/models:ro
-      - ./config.yaml:/app/config.yaml:ro
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities:
-                - gpu
-    networks:
-      - inference-internal
-
-  caddy:
-    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
-    container_name: llama-swap-auth-proxy
-    restart: unless-stopped
-    depends_on:
-      - llama-swap
     environment:
       INFERENCE_API_KEY: ${INFERENCE_API_KEY:?INFERENCE_API_KEY must be set in .env}
     ports:
+      # API and web UI, both behind apiKeys. Reached by the cluster over the LAN.
       - "0.0.0.0:8080:8080"
-      - "0.0.0.0:8090:8090"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${LLAMA_MODELS_DIR:-/var/lib/llama-models}:/models:ro
+      - ./config.yaml:/app/config.yaml:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    devices:
+      # CDI, not deploy.resources: with the latter the container can lose GPU
+      # access while running, and llama-server then silently falls back to CPU.
+      - nvidia.com/gpu=all
+    networks:
+      - inference-internal
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - llama-swap
+      - searxng
+    environment:
+      # This file is the source of truth; settings changed in the UI last only
+      # until the next restart. Chats, users, and documents are still persisted.
+      ENABLE_PERSISTENT_CONFIG: "false"
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: http://llama-swap:8080/v1
+      OPENAI_API_KEY: ${INFERENCE_API_KEY:?INFERENCE_API_KEY must be set in .env}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?WEBUI_SECRET_KEY must be set in .env}
+      # A listed model name, not an alias. Keep it on the model that has "chat".
+      DEFAULT_MODELS: gemma-4-26b-a4b
+      RAG_EMBEDDING_ENGINE: openai
+      RAG_OPENAI_API_BASE_URL: http://llama-swap:8080/v1
+      RAG_OPENAI_API_KEY: ${INFERENCE_API_KEY:?INFERENCE_API_KEY must be set in .env}
+      RAG_EMBEDDING_MODEL: embed
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: searxng
+      SEARXNG_QUERY_URL: http://searxng:8080/search?q=<query>
+      WEBUI_AUTH: "true"
+      # The first account (the admin) can still be created from the sign-up form.
+      ENABLE_SIGNUP: "false"
+    ports:
+      # Loopback only: Tailscale Serve publishes it over HTTPS to the tailnet.
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+    networks:
+      - inference-internal
+
+  searxng:
+    image: docker.io/searxng/searxng@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
+    container_name: searxng
+    restart: unless-stopped
+    environment:
+      SEARXNG_SETTINGS_PATH: /etc/searxng-config/settings.yml
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET must be set in .env}
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng-config/settings.yml:ro
     networks:
       - inference-internal
 
@@ -47,17 +86,14 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: utility
     ports:
       - "0.0.0.0:9835:9835"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities:
-                - gpu
+    devices:
+      - nvidia.com/gpu=all
     networks:
       - inference-internal
 
 networks:
   inference-internal:
     driver: bridge
+
+volumes:
+  open-webui-data:

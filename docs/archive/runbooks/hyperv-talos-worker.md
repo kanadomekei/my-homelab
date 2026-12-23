@@ -26,7 +26,7 @@ PowerShell session on `A6`, either locally or through Windows OpenSSH.
 | VM address | `192.168.11.12/24` | Static address configured by Talos. |
 | Gateway and DNS | `192.168.11.1` | Existing LAN router. |
 | Static MAC | `00:15:5D:0B:05:00` | Keeps Talos NIC name `enx00155d0b0500` stable after rebuild. |
-| Automatic start | `Nothing` | The optional worker starts only when requested. |
+| Automatic start | `StartIfRunning`, 60 s delay | The worker returns after a Windows restart if it was running, and stays off if it was stopped on purpose. |
 | Automatic stop | `ShutDown` | Hyper-V requests guest shutdown, but an operator must drain first. |
 | Checkpoints | standard and automatic checkpoints disabled | Prevents rollback of Kubernetes/Talos node identity and local runtime state. |
 | Nested virtualization | disabled | Ordinary Pods work; KubeVirt reports zero KVM devices on this Node. |
@@ -171,6 +171,25 @@ C:\ProgramData\Talos\hyperv-talos-worker.ps1 -Action Stop
 
 The Node remains registered, cordoned, and eventually `NotReady`. The control
 plane and all three Ceph OSD hosts remain on physical Talos nodes.
+
+## Automatic Start
+
+After a Windows restart, Hyper-V starts the VM again only if it was running when
+Windows shut down. `Ensure` applies this setting, but it requires the VM to be
+off. To change a running VM, use elevated PowerShell on `A6`:
+
+```powershell
+Set-VM -Name talos-hyperv-a6 `
+  -AutomaticStartAction StartIfRunning `
+  -AutomaticStartDelay 60
+```
+
+A Node that was drained before the restart stays cordoned, so uncordon it as
+described below. While Windows sleeps, the Node is `NotReady`.
+
+After changing `hyperv-talos-worker.ps1` in this repository, copy it to
+`C:\ProgramData\Talos` on `A6`. An older copy resets automatic start to `Nothing`
+when `Ensure` runs.
 
 ## Start And Return To Service
 

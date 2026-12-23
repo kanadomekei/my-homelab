@@ -10,6 +10,7 @@ param(
     [int]$ProcessorCount = 12,
     [UInt64]$MemoryStartupBytes = 16GB,
     [UInt64]$VhdSizeBytes = 100GB,
+    [int]$AutomaticStartDelaySeconds = 60,
     [string]$VhdPath = "C:\ProgramData\Microsoft\Windows\Virtual Hard Disks\talos-hyperv-a6.vhdx",
     [string]$IsoPath = "C:\ProgramData\Talos\metal-amd64-v1.12.6.iso",
     [string]$IsoUrl = "https://github.com/siderolabs/talos/releases/download/v1.12.6/metal-amd64.iso",
@@ -65,6 +66,7 @@ function Get-TalosVMStatus {
         SecureBoot = (Get-VMFirmware -VMName $VMName).SecureBoot
         IsoPath = $dvd.Path
         AutomaticStartAction = $vm.AutomaticStartAction
+        AutomaticStartDelay = $vm.AutomaticStartDelay
         AutomaticStopAction = $vm.AutomaticStopAction
         NestedVirtualization = $processor.ExposeVirtualizationExtensions
     }
@@ -154,7 +156,8 @@ function Ensure-TalosVM {
     Set-VMMemory -VMName $VMName -DynamicMemoryEnabled $false -StartupBytes $MemoryStartupBytes
     Set-VM `
         -Name $VMName `
-        -AutomaticStartAction Nothing `
+        -AutomaticStartAction StartIfRunning `
+        -AutomaticStartDelay $AutomaticStartDelaySeconds `
         -AutomaticStopAction ShutDown `
         -AutomaticCheckpointsEnabled $false `
         -CheckpointType Disabled

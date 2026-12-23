@@ -1,0 +1,14 @@
+[Unit]
+Description=Back up the Open WebUI data
+Wants=open-webui.service
+After=open-webui.service
+StartLimitIntervalSec=3600
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+ExecStart=%h/prod/my-homelab/hosts/rtx4070/backup.sh
+# After a boot the container can be up before Open WebUI has opened its data.
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=600

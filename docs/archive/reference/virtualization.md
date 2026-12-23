@@ -234,7 +234,8 @@ The Talos `v1.12.6` installer image for this cluster is:
 factory.talos.dev/metal-installer/3da7f440f279f4814fa73bdf83c84710a8e93c40a4a3cbba4d969f14afb96298:v1.12.6
 ```
 
-The nodes were rolled one at a time with that generated installer image. The
+The three physical nodes were rolled one at a time with that generated installer
+image. The Hyper-V worker `talos-hyperv-a6` does not have the extension. The
 Kubernetes `RuntimeClass/kata` is managed by GitOps.
 
 ## Vendored Manifests

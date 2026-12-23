@@ -38,7 +38,7 @@ kubectl -n rook-ceph get cephcluster rook-ceph
 Expected:
 
 - all nodes are `Ready`;
-- Cilium and Cilium Envoy are ready on all three nodes;
+- Cilium and Cilium Envoy are ready on every node;
 - kube-proxy is absent because Cilium kube-proxy replacement is enabled;
 - Flux-managed resources are `Ready=True`;
 - Ceph reports `HEALTH_OK`.

@@ -1,0 +1,3 @@
+[Volume]
+VolumeName=open-webui-data
+GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod

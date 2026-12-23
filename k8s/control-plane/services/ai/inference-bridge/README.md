@@ -15,5 +15,5 @@ Prometheus scrapes the exporter through `additionalScrapeConfigs` in
 bridge only has an `EndpointSlice`.
 
 No app uses `llm-rtx4070` yet. An app that does needs the key from
-`INFERENCE_API_KEY` in `dev/inference-host/rtx4070/.env`, stored in Vault under
+`INFERENCE_API_KEY` in `hosts/rtx4070/.env`, stored in Vault under
 the app's own path.

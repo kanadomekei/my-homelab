@@ -1,7 +1,7 @@
 # 推論ホストの Ubuntu を HDD から NVMe へ移す手順書
 
 作成日: 2026-12-19（実機確認済み）。関連: `local-llm-inference.md`、
-`dev/inference-host/rtx4070/README.md`。
+`hosts/rtx4070/README.md`。
 
 ## 0. 前提
 
@@ -12,8 +12,8 @@
 
 - Secure Boot は無効なので、署名や MOK の作業はいりません。
 - `/etc/fstab` はルート、EFI、`/swap.img` の 3 行だけです。
-- Docker の 4 コンテナ（llama-swap、open-webui、searxng、nvidia-gpu-exporter）は
-  `unless-stopped` なので、NVMe で起動すれば自動で立ち上がります。
+- Podman の 4 サービス（llama-swap、open-webui、searxng、nvidia-gpu-exporter）は
+  systemd のユーザーサービスなので、NVMe で起動すれば自動で立ち上がります。
 - 停止時間は約 1.5〜2.5 時間です。その間は推論もチャット画面も使えません。Talos クラスタ本体には影響しません。
 - 切り戻し: HDD は読み取り専用でマウントするだけです。失敗したら、F11 の Boot Menu で
   旧 `Ubuntu` エントリ（HDD）を選べば元どおり起動します。
@@ -28,7 +28,7 @@ Ubuntu の `grubx64.efi` は、`--bootloader-id` に関係なく、必ず `EFI/u
 ## 1. 事前準備（シャットダウン前）
 
 1. **復旧用データを PC の外に控える。** 対象は `.local/`、`.flux/`、
-   `dev/inference-host/rtx4070/.env`、kopia のパスワード、R2 のキーです。
+   `hosts/rtx4070/.env`、kopia のパスワード、R2 のキーです。
 2. **ディスクの識別情報を控える。** 公開リポジトリには書きません。Ubuntu が動いている
    うちに次を実行し、ルートと EFI の UUID、NVMe の型番をメモします。
 
@@ -202,14 +202,14 @@ findmnt / /boot/efi
 
 ```bash
 swapon --show
-docker ps
+systemctl --user is-active llama-swap open-webui searxng nvidia-gpu-exporter
 nvidia-smi
 ```
 
 確認すること:
 
 - `swapon` に `/swap.img` が出ている。
-- `docker ps` に 4 つのコンテナが並んでいる。
+- 4 つのサービスがすべて `active` になっている。
 - `nvidia-smi` で GPU が見えている。
 
 最後に、Tailscale 経由で Open WebUI を開き、推論が通ることを確かめます。
@@ -220,5 +220,5 @@ nvidia-smi
 - 不要になった Windows のブートエントリを削除します:
   `sudo efibootmgr -b 0000 -B`
 - 安定を確認したら、HDD をフォーマットしてバックアップ用ドライブにします。
-- `dev/inference-host/rtx4070/config.yaml` の chat モデルの `ttl` を短くする件
+- `hosts/rtx4070/llama-swap/config.yaml` の chat モデルの `ttl` を短くする件
   （例: `600`）は、移行とは別の変更として後で行います。

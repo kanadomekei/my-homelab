@@ -1,0 +1,19 @@
+[Unit]
+Description=SearXNG: web search backend
+
+[Container]
+GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod
+Image=docker.io/searxng/searxng@sha256:dd79ab04f65f3a68b5fcf5530b6fb51958b2e1e965c9e771318571e600fcd5f2
+ContainerName=searxng
+Network=inference.network
+Volume=%h/prod/my-homelab/hosts/rtx4070/searxng:/etc/searxng-config:ro
+Environment=SEARXNG_SETTINGS_PATH=/etc/searxng-config/settings.yml
+Secret=searxng-secret,type=env,target=SEARXNG_SECRET
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,199 @@
+# llama-swap configuration for the RTX 4070 (12 GiB VRAM) Ubuntu inference host.
+#
+# Clients should use the role aliases (chat / code / embed) so a role can move to
+# another model here without touching them. Aliases are not listed by /v1/models,
+# because Open WebUI would show each model twice.
+
+# Large models take over five minutes from a busy HDD.
+healthCheckTimeout: 900
+logLevel: info
+
+# Required on the API and the web UI. Loading fails if the variable is unset.
+apiKeys:
+  - "${env.INFERENCE_API_KEY}"
+
+macros:
+  llama-chat-base: >-
+    /app/llama-server
+    --host 127.0.0.1
+    --port ${PORT}
+    --n-gpu-layers 999
+    --flash-attn on
+    --cache-type-k q8_0
+    --cache-type-v q8_0
+    --jinja
+
+  # For models larger than free VRAM: llama-server decides how much to keep on the
+  # GPU. Load the embedding model first so that its VRAM is already counted.
+  llama-chat-fit: >-
+    /app/llama-server
+    --host 127.0.0.1
+    --port ${PORT}
+    --fit on
+    --fit-target 512
+    --flash-attn on
+    --cache-type-k q8_0
+    --cache-type-v q8_0
+    --jinja
+
+hooks:
+  on_startup:
+    preload:
+      - qwen3-embedding-0.6b
+
+models:
+  nemotron-3.5-bolt-e4b:
+    name: "NVIDIA Nemotron 3.5 Bolt E4B (UD-Q6_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/NVIDIA-Nemotron-3.5-Bolt-E4B-UD-Q6_K_XL.gguf
+      --ctx-size 32768
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  qwen3.5-9b:
+    name: "Qwen 3.5 9B (UD-Q4_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/Qwen3.5-9B-UD-Q4_K_XL.gguf
+      --ctx-size 32768
+      --temp 0.6
+      --top-p 0.95
+      --parallel 1
+
+  gemma-4-e4b:
+    name: "Gemma 4 E4B Instruct (UD-Q6_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/gemma-4-E4B-it-UD-Q6_K_XL.gguf
+      --ctx-size 32768
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  lfm2.5-24b-a2b:
+    name: "LiquidAI LFM2.5 24B-A2B MoE (QAD-Q2_K_L)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/LFM2.5-24B-A2B-QAD-Q2_K_L.gguf
+      --ctx-size 16384
+      --temp 0.3
+      --top-p 0.9
+      --parallel 1
+
+  gemma-4-12b:
+    name: "Gemma 4 12B Instruct QAT (UD-Q4_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf
+      --ctx-size 32768
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  ornith-1.0-9b:
+    name: "Ornith 1.0 9B (UD-Q6_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-base}
+      --model /models/Ornith-1.0-9B-UD-Q6_K_XL.gguf
+      --ctx-size 32768
+      --temp 0.6
+      --top-p 0.95
+      --parallel 1
+
+  muse-glimmer-1.5-30b:
+    name: "Muse Glimmer 1.5 30B (UD-Q2_K_XL)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-fit}
+      --model /models/Muse-Glimmer-1.5-30B-UD-Q2_K_XL.gguf
+      --ctx-size 8192
+      --fit-target 200
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  # All experts stay in pinned RAM (about 15 GB while loaded) and the recently used ones
+  # in a 3713 MiB VRAM cache: about 80 tokens/s instead of 35 with --fit alone. The size
+  # assumes only the embedding model shares the GPU; lower it if loading runs out of VRAM.
+  gemma-4-26b-a4b:
+    name: "Gemma 4 26B-A4B Instruct QAT (UD-Q4_K_XL)"
+    aliases:
+      - chat
+      - code
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-fit}
+      --model /models/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
+      --ctx-size 32768
+      --n-gpu-layers all
+      --cpu-moe
+      --moe-cache-mib 3713
+      --load-mode none
+      --batch-size 8192 --ubatch-size 8192
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  # Same expert cache as Gemma, about 12 GB of RAM. This model runs its layers twice, and
+  # llama.cpp build 13368 cached each expert twice (half the speed); 13597 does not.
+  inkling-2-mini:
+    name: "Inkling 2 Mini 26B (GSQ-RCO IQ3_S)"
+    ttl: 3600
+    cmd: >-
+      ${llama-chat-fit}
+      --model /models/Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf
+      --ctx-size 32768
+      --n-gpu-layers all
+      --cpu-moe
+      --moe-cache-mib 5000
+      --load-mode none
+      --batch-size 4096 --ubatch-size 4096
+      --temp 1.0
+      --top-p 0.95
+      --parallel 1
+
+  qwen3-embedding-0.6b:
+    name: "Qwen3 Embedding 0.6B (Q8_0)"
+    aliases:
+      - embed
+    unlisted: true
+    ttl: 0
+    cmd: >-
+      /app/llama-server
+      --host 127.0.0.1
+      --port ${PORT}
+      --model /models/Qwen3-Embedding-0.6B-Q8_0.gguf
+      --n-gpu-layers 999
+      --ctx-size 8192
+      --embedding
+      --pooling last
+
+groups:
+  chat:
+    swap: true
+    exclusive: true
+    members:
+      - nemotron-3.5-bolt-e4b
+      - qwen3.5-9b
+      - gemma-4-e4b
+      - lfm2.5-24b-a2b
+      - gemma-4-12b
+      - ornith-1.0-9b
+      - muse-glimmer-1.5-30b
+      - gemma-4-26b-a4b
+      - inkling-2-mini
+
+  embed:
+    swap: false
+    exclusive: false
+    persistent: true
+    members:
+      - qwen3-embedding-0.6b

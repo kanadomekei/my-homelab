@@ -1,0 +1,18 @@
+[Unit]
+Description=NVIDIA GPU metrics for Prometheus
+
+[Container]
+GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod
+Image=docker.io/utkuozdemir/nvidia_gpu_exporter@sha256:f15ad30a2f0176bfe4a16f1218c9a4a1e42fbf962ed701b0ad7b1250148ef5f9
+ContainerName=nvidia-gpu-exporter
+Network=inference.network
+PublishPort=0.0.0.0:9835:9835
+AddDevice=nvidia.com/gpu=all
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

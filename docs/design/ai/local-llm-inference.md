@@ -20,7 +20,7 @@ This replaces the first design, which put the gateway (LiteLLM) and chat UI
 Own devices (home or away)
   |  Tailscale, HTTPS
   v
-Ubuntu PC: dev/inference-host/rtx4070/ (Docker Compose)
+Ubuntu PC: hosts/rtx4070/ (rootless Podman, systemd)
   |
   +-- Open WebUI (127.0.0.1:3000) --> SearXNG (internal only)
   |        |
@@ -40,22 +40,24 @@ home-cloud cluster: apps, Prometheus
 | API gateway | llama-swap only; no LiteLLM, PostgreSQL, or Caddy | Its `apiKeys` cover the API and web UI, which is enough for one user. |
 | Remote access | Tailscale Serve | Already on the PC, and API clients need no extra Cloudflare Access headers. |
 | Model names | Role aliases `chat`, `code`, `embed` | A role can move to another model without changing clients. |
-| Open WebUI settings | `ENABLE_PERSISTENT_CONFIG=false` | The Compose file stays the source of truth. |
+| Open WebUI settings | `ENABLE_PERSISTENT_CONFIG=false` | The Quadlet file stays the source of truth. |
 | Embedding device | GPU, resident | About 16,700 tokens/s against 160 on 8 CPU threads, for about 1.7 GiB of VRAM. |
 | GPU access | CDI (`nvidia.com/gpu=all`) | See below. |
+| Container runtime | Rootless Podman 6 with Quadlet (from 2026-12-23) | No root daemon; systemd starts, restarts, and logs the services. Ubuntu ships 4.9, so Podman comes from the nixpkgs commit pinned in `flake.lock`. |
 
 ### GPU access through CDI
 
 On 2026-12-22 the containers lost GPU access while running (`Failed to
 initialize NVML: Unknown Error`) although the host GPU was healthy.
-`llama-server` did not fail; it silently ran on the CPU. The containers used
-Compose `deploy.resources` GPU reservations, so the stack now uses CDI devices.
+`llama-server` did not fail; it silently ran on the CPU. The containers ran in
+Docker with Compose `deploy.resources` GPU reservations, so the stack moved to
+CDI devices.
 
 The trigger was not identified. A cgroup update (`docker update`) broke neither
 method when tested, so CDI is a precaution, not a proven fix. The README has the
-check and recovery steps.
+check.
 
-CDI needs its spec before Docker starts. On 2026-12-22 a reboot left the GPU
+CDI needs its spec before the containers start. On 2026-12-22 a reboot left the GPU
 containers stopped because `/var/run/cdi` was still empty; the README moves the
 spec to `/etc/cdi`.
 
@@ -91,16 +93,16 @@ a dense model, so beside the embedding model it drops to about 3 tokens/s.
 ## Accepted Trade-offs
 
 - No per-client usage history, budgets, or permissions; all API keys are equal.
-- Chats live in a Docker volume on the PC, outside the cluster's Velero backups.
+- Chats live in a Podman volume on the PC, outside the cluster's Velero backups.
   **A backup for `open-webui-data` is still to be added.**
 - 12 GiB of VRAM holds one chat model at a time. Coding use is realistic for
   small edits and questions, not large autonomous tasks.
 - Port 8080 listens on the LAN so the cluster can reach it. The API key protects
-  it; Docker-published ports are not reliably filtered by `ufw`.
+  it; `ufw` is off on this PC.
 
 ## Rollout
 
-1. **PC stack**: run the Compose stack and publish it on the tailnet.
+1. **PC stack**: run the stack and publish it on the tailnet.
 2. **Model selection** (done 2026-12-22, see below).
 3. **NVMe migration**: follow `inference-host-nvme-migration.md`. Model loads
    from the HDD are slow.

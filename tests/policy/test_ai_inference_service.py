@@ -5,7 +5,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "k8s/control-plane/services/ai/inference-bridge"
-INFERENCE_HOST = ROOT / "dev/inference-host/rtx4070"
+INFERENCE_HOST = ROOT / "hosts/rtx4070"
 
 
 def load_documents(path: Path):
@@ -57,10 +57,25 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
     assert slices["gpu-exporter-rtx4070"]["ports"][0]["port"] == 9835
 
 
-def test_ubuntu_inference_host_compose_is_pinned_and_self_contained():
+def load_quadlet(path: Path):
+    """Return the [Container] settings of a Quadlet file as key -> list of values."""
+    settings = {}
+    section = None
+    for line in path.read_text().splitlines():
+        if line.startswith("["):
+            section = line
+        elif section == "[Container]" and "=" in line and not line.startswith("#"):
+            key, value = line.split("=", 1)
+            settings.setdefault(key, []).append(value)
+    return settings
+
+
+def test_ubuntu_inference_host_quadlet_is_pinned_and_self_contained():
     """Verify the PC stack pins digests, limits exposure, and uses CDI for the GPU."""
-    compose = load_documents(INFERENCE_HOST / "docker-compose.yaml")[0]
-    services = compose["services"]
+    services = {
+        path.stem: load_quadlet(path)
+        for path in (INFERENCE_HOST / "quadlet").glob("*.container")
+    }
 
     assert set(services) == {
         "llama-swap",
@@ -69,20 +84,23 @@ def test_ubuntu_inference_host_compose_is_pinned_and_self_contained():
         "nvidia-gpu-exporter",
     }
     for service in services.values():
-        assert "@sha256:" in service["image"]
+        assert "@sha256:" in service["Image"][0]
+        # Tokens come from Podman secrets, never from the file.
+        for variable in service.get("Environment", []):
+            assert not variable.split("=")[0].endswith(("_KEY", "_SECRET"))
 
-    assert services["llama-swap"]["ports"] == ["0.0.0.0:8080:8080"]
-    assert services["open-webui"]["ports"] == ["127.0.0.1:3000:8080"]
-    assert "ports" not in services["searxng"]
-    assert services["nvidia-gpu-exporter"]["ports"] == ["0.0.0.0:9835:9835"]
+    assert services["llama-swap"]["PublishPort"] == ["0.0.0.0:8080:8080"]
+    assert services["open-webui"]["PublishPort"] == ["127.0.0.1:3000:8080"]
+    assert "PublishPort" not in services["searxng"]
+    assert services["nvidia-gpu-exporter"]["PublishPort"] == ["0.0.0.0:9835:9835"]
 
     for name in ("llama-swap", "nvidia-gpu-exporter"):
-        assert services[name]["devices"] == ["nvidia.com/gpu=all"]
+        assert services[name]["AddDevice"] == ["nvidia.com/gpu=all"]
 
 
 def test_ubuntu_inference_host_llama_swap_requires_key_and_defines_roles():
     """Verify llama-swap needs an API key from the environment and maps each role once."""
-    config = load_documents(INFERENCE_HOST / "config.yaml")[0]
+    config = load_documents(INFERENCE_HOST / "llama-swap/config.yaml")[0]
 
     assert config["apiKeys"] == ["${env.INFERENCE_API_KEY}"]
     aliases = [

@@ -4,7 +4,7 @@ This directory contains long-lived component and capability references.
 
 Use these pages to understand what is installed, how a subsystem is designed,
 and what the normal operating assumptions are. Put step-by-step procedures in
-`../runbooks/`, active design work in `../../design/`, and durable decisions in
+`../runbooks/`, active design work in `../design/`, and durable decisions in
 `../decisions/`.
 
 | Area | File |

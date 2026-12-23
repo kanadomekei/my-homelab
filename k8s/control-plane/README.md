@@ -14,5 +14,5 @@ services/        # compute, database, and virtual-cluster services
 ui/              # platform UI and inspection tools
 ```
 
-See `../../../docs/archive/architecture/gitops-architecture.md` for the full layer model and placement
+See `../../docs/architecture/gitops-architecture.md` for the full layer model and placement
 rules.

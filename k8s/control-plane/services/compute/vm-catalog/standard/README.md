@@ -64,5 +64,5 @@ The cluster-scoped instance types are:
 | `vm-standard-medium` | 2 | 2Gi |
 | `vm-standard-large` | 4 | 4Gi |
 
-Use `docs/archive/examples/standard-vm/debian-12.yaml` as the first VM manifest
+Use `docs/examples/standard-vm/debian-12.yaml` as the first VM manifest
 template.

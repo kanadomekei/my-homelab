@@ -1,8 +1,8 @@
 # Design Notes
 
 This directory records active design work for the future platform. It is split
-by topic so the current architecture discussion stays separate from older
-operational references in `../archive/`.
+by topic so the current architecture discussion stays separate from the
+operational docs in `../runbooks/` and `../reference/`.
 
 ## Sections
 
@@ -41,5 +41,5 @@ operational references in `../archive/`.
   DatabaseBranch creation.
 
 Once a design becomes stable, keep the current shape here or promote it into a
-future first-class architecture document. Older reference material currently
-lives under `../archive/`.
+future first-class architecture document. Operational docs
+live next to this directory, under `../`.

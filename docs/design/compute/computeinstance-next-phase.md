@@ -505,8 +505,8 @@ Near-term approach:
 
 - keep `spec.image` as an enum;
 - keep `spec.size` as an enum;
-- document catalog entries in `../reference/platform.md` and
-  `../reference/virtualization.md`;
+- document catalog entries in `../../reference/platform.md` and
+  `../../reference/virtualization.md`;
 - keep KubeVirt `VirtualMachineClusterInstancetype` as the size implementation;
 - add images only after they pass smoke tests.
 

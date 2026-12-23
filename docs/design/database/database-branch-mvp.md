@@ -698,7 +698,7 @@ Initial implementation path:
   GitOps preview path for create/delete changes;
 - GitHub Actions preview PR automation is deferred until the Portal or
   Platform API ownership model is clearer;
-- examples live in `docs/archive/examples/database-branch`;
+- examples live in `docs/examples/database-branch`;
 - preview apps consume the branch Secret's `uri` key as `DATABASE_URL`;
 - direct GitHub Actions writes to Kubernetes are not part of the MVP.
 

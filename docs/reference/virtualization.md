@@ -79,7 +79,7 @@ pool.
 The disposable standard VM examples remain in:
 
 ```text
-../../docs/archive/examples/standard-vm
+../../docs/examples/standard-vm
 ```
 
 The Crossplane ComputeInstance API is tracked in:
@@ -119,7 +119,7 @@ same namespace as the `ComputeInstance`.
 Future Kairos, bootable-container, and App VM ideas are intentionally kept out
 of the current production API until their artifact and lifecycle behavior is
 validated. The deferred design and validation plan is tracked in
-`../../design/compute/vm-future-directions.md`.
+`../design/compute/vm-future-directions.md`.
 
 For new VMs, `storage.root` creates a fresh root `DataVolume` and PVC from the
 catalog `DataSource`. `storage.deletionPolicy` makes the root disk lifecycle
@@ -246,10 +246,10 @@ reconciliation time.
 
 Tracked manifest areas:
 
-- `gitops/infrastructure/virtualization/kubevirt/operator`
-- `gitops/infrastructure/virtualization/kubevirt/instance`
-- `gitops/infrastructure/virtualization/cdi/operator`
-- `gitops/infrastructure/virtualization/cdi/instance`
+- `k8s/infrastructure/virtualization/kubevirt/operator`
+- `k8s/infrastructure/virtualization/kubevirt/instance`
+- `k8s/infrastructure/virtualization/cdi/operator`
+- `k8s/infrastructure/virtualization/cdi/instance`
 - `k8s/control-plane/ui/kubevirt-manager`
 - `k8s/control-plane/services/compute/vm-catalog/standard`
 

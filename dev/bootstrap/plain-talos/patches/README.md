@@ -33,5 +33,5 @@ Include `kubelet-serving-certificates.yaml` when generating the worker config.
 
 The matching VM lifecycle script is
 `dev/scripts/ops/hyperv-talos-worker.ps1`. See
-`docs/archive/runbooks/hyperv-talos-worker.md` for provisioning, drain, stop,
+`docs/runbooks/hyperv-talos-worker.md` for provisioning, drain, stop,
 start, and recovery procedures.

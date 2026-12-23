@@ -58,7 +58,7 @@ disables kube-proxy through Talos machine configuration and points Cilium at
 the local KubePrism endpoint, `localhost:7445`.
 
 The production VM LAN range is `192.168.11.240-192.168.11.249` and is managed
-by `gitops/infrastructure/network/cilium-l2`. The router DHCP scope must
+by `k8s/infrastructure/network/cilium-l2`. The router DHCP scope must
 exclude this range; Git can reserve it for Cilium but cannot enforce the router
 DHCP setting. The first GitOps-managed VM request is
 `ComputeInstance/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the

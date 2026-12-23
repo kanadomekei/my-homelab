@@ -162,7 +162,7 @@ no Ceph OSD or control-plane role. See `runbooks/hyperv-talos-worker.md`.
 
 The LLM service runs on the RTX 4070 PC (`192.168.11.16`), not in the cluster.
 The `ai-system` namespace only holds Services that point at the PC. See
-`../design/ai/local-llm-inference.md`.
+`design/ai/local-llm-inference.md`.
 
 ## Serverless
 

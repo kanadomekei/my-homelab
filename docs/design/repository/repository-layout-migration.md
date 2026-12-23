@@ -9,7 +9,7 @@ platform source code.
 - Keep custom platform software under `platform/`.
 - Keep Flux and Kubernetes desired state under `k8s/`.
 - Keep development, bootstrap, CI, and operational helpers under `dev/`.
-- Keep examples with the rest of the documentation under `docs/archive/examples/`.
+- Keep examples with the rest of the documentation under `docs/examples/`.
 - Keep the top-level directory list short and easy to scan.
 - Avoid changing Kubernetes namespace names, resource names, CRD names, or
   Flux `Kustomization.metadata.name` values as part of layout cleanup.
@@ -37,7 +37,11 @@ my-homelab/
 
   docs/
     design/
-    archive/
+    runbooks/
+    reference/
+    examples/
+    decisions/
+    architecture/
 
   tests/
 ```
@@ -58,7 +62,8 @@ my-homelab/
 | `dev/bootstrap` | Cluster bootstrap, reinstall, PXE, and disaster-recovery inputs. |
 | `dev/nix` | Nix helper notes and future Nix modules or package definitions. |
 | `docs/design` | Active platform design notes and staged implementation plans. |
-| `docs/archive` | Older references, runbooks, examples, decisions, and current-state notes. |
+| `docs/runbooks`, `docs/reference` | Operational procedures and component references. |
+| `docs/examples`, `docs/decisions`, `docs/architecture` | Example manifests, decision records, and architecture descriptions. |
 | `tests` | Repository policy tests and future smoke test harnesses. |
 
 ## Mapping
@@ -80,7 +85,7 @@ database
   -> platform/database
 
 examples
-  -> docs/archive/examples
+  -> docs/examples
 ```
 
 The existing `platform/api`, `platform/portal`, and `platform/controllers`

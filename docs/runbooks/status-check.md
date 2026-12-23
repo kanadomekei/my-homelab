@@ -150,8 +150,6 @@ flux -n crossview get helmrelease crossview
 kubectl -n crossview get deploy,pods,svc,pvc
 flux -n vcluster-platform get helmrelease vcluster-platform
 kubectl -n vcluster-platform get deploy,pods,svc,pvc,externalsecret
-flux -n vcluster-dev get helmrelease dev-vcluster
-kubectl -n vcluster-dev get statefulset,pods,svc,pvc
 flux -n cert-manager get helmrelease cert-manager
 kubectl -n cert-manager get deploy,pods
 kubectl -n kratix-platform-system get deploy,pods,certificate,issuer
@@ -180,8 +178,6 @@ Expected:
 - Crossview PVC is bound;
 - `Deployment/loft` is ready;
 - `PVC/loft-audit` is bound;
-- `StatefulSet/dev-vcluster` is ready;
-- the development vCluster PVC is bound;
 - `Deployment/cert-manager`, `Deployment/cert-manager-webhook`, and
   `Deployment/cert-manager-cainjector` are ready;
 - `Deployment/kratix-platform-controller-manager` is ready;

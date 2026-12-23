@@ -532,23 +532,11 @@ The built-in cost control dashboard is disabled. It otherwise provisions
 Platform-managed Prometheus instances with large persistent volumes, while this
 cluster already runs kube-prometheus-stack.
 
-## Development vCluster
-
-A small OSS vCluster instance validates the virtual cluster path before adding
-self-service templates.
-
-| Item | Value |
-| --- | --- |
-| Namespace | `vcluster-dev` |
-| Helm chart | `loft/vcluster` |
-| Chart version | `0.34.1` |
-| Release | `dev-vcluster` |
-| GitOps path | `k8s/resources/virtual-clusters/dev/dev-vcluster` |
-| Storage | `5Gi` on `ceph-block` |
-
-This virtual cluster is for platform validation and development workflows. Do
-not treat it as a production tenant until backup, quota, network policy, and
-identity boundaries are defined.
+No virtual cluster exists at the moment. The unused `dev-vcluster` was removed in
+December 2026; its manifests are in the Git history under
+`k8s/resources/virtual-clusters/dev/dev-vcluster`. Do not treat a new one as a
+production tenant until backup, quota, network policy, and identity boundaries
+are defined.
 
 ## Kratix
 

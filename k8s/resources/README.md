@@ -10,7 +10,7 @@ apps/
   production/
 databases/
   smoke/
-virtual-clusters/
+virtual-clusters/   # none at the moment
   dev/
 vms/
   production/

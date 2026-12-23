@@ -1,12 +1,16 @@
 # Documentation
 
-This directory is intentionally small at the top level.
-
 - `design/`: active design notes for the home-cloud platform direction.
-- `archive/`: older references, runbooks, examples, decisions, and current-state
-  notes that are still useful but no longer part of the main discussion flow.
+- `current-state.md`: what runs in the cluster today.
+- `architecture.md` and `architecture/`: how the cluster and the GitOps layers
+  are structured.
+- `operations.md`: daily operation command map.
+- `runbooks/`: step-by-step procedures and restore drill evidence.
+- `reference/`: component and capability references.
+- `examples/`: example manifests used by tests and runbooks.
+- `decisions/`: architecture decision records.
 
-## Start Here
+## Platform Design
 
 Read these first when discussing the next platform architecture:
 
@@ -21,18 +25,6 @@ Read these first when discussing the next platform architecture:
    restore direction.
 6. `design/compute/vm-future-directions.md`: deferred Kairos, NixOS, and App VM ideas.
 
-## Archive
-
-`archive/` contains the previous operational documentation set:
-
-- `archive/architecture/` and `archive/architecture.md`
-- `archive/reference/`
-- `archive/runbooks/`
-- `archive/examples/`
-- `archive/decisions/`
-- `archive/current-state.md`
-- `archive/operations.md`
-
-These files are not deleted because they still contain useful operational
-history, examples, and command references. Treat them as historical material
-unless a newer `design/` document says otherwise.
+When a `design/` document and an operational one disagree, check the live cluster
+and fix the one that is wrong. Scripts and tests read files under `runbooks/` and
+`examples/`, so update them when moving those paths.

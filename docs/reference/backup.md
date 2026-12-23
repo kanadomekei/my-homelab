@@ -65,20 +65,20 @@ safety net:
 - expire objects under `velero/plain-talos/backups/` after 120 days.
 
 Never add an age-based expiration rule that covers `velero/plain-talos/kopia/`.
-Kopia keeps long-lived blobs such as `kopia.repository.f` (repository format and
+Kopia keeps long-lived blobs such as `kopia.repository` (repository format and
 wrapped encryption key) and pack blobs that later snapshots still reference.
 Object age says nothing about whether a blob is still in use, so an R2 expiry
 on that prefix corrupts the repository once its oldest blobs age out. Kopia
 garbage collection runs through the Velero repository maintenance jobs.
 
 This happened once: the original rule covered all of `velero/plain-talos/`, the
-repositories created on 2026-06-07 lost `kopia.repository.f` on 2026-10-05, and
+repositories created on 2026-06-07 lost `kopia.repository` on 2026-10-05, and
 every app-data backup after that failed with `repository not initialized in the
 provided storage`. Snapshots in the broken repositories were unrecoverable. The
 repositories were deleted and re-initialized on 2026-12-16.
 
 The intended rule set is tracked in
-`../../../dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json`.
+`../../dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json`.
 `update` replaces every rule on the bucket, so review the current rules and
 the dry-run request before applying:
 
@@ -146,7 +146,7 @@ create the temporary read-only snapshot source Pod, create the Velero CSI
 Backup, verify that a CSI snapshot completed, remove the helper Pod, and
 restore the original power state.
 
-API direction is tracked in `../../design/compute/computeinstance-next-phase.md`. The
+API direction is tracked in `../design/compute/computeinstance-next-phase.md`. The
 current split is:
 
 - `ComputeInstance` keeps backup policy metadata only;

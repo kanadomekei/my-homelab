@@ -41,13 +41,15 @@ See `architecture/gitops-layout.md` for the ownership rules.
 
 ## Nodes
 
-The cluster uses three physical nodes on `192.168.11.0/24`.
+The cluster uses three physical nodes and one optional Hyper-V worker on
+`192.168.11.0/24`.
 
 | Node | Role | IP | Install disk | Ceph OSD partition |
 | --- | --- | --- | --- | --- |
 | `talos-70c40` | control plane | `192.168.11.10` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
 | `talos-1bf2c` | worker | `192.168.11.3` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
 | `talos-e39bb` | worker | `192.168.11.11` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
+| `talos-hyperv-a6` | optional worker | `192.168.11.12` | virtual disk | none |
 
 ## Storage
 
@@ -108,4 +110,4 @@ domain is needed. Knative routes use `knative.kanadome.com` by default.
 KubeVirt and CDI provide VM support. KubeVirt Manager provides a UI.
 
 Kata Containers is available through the Talos `kata-containers` system
-extension on every node and the GitOps-managed `RuntimeClass/kata`.
+extension on the three physical nodes and the GitOps-managed `RuntimeClass/kata`.

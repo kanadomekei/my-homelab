@@ -116,7 +116,7 @@ opens a pull request.
 The same workflow also accepts `repository_dispatch` events with type
 `databasebranch-preview`, so application repositories can request a preview DB
 without carrying the YAML generation logic themselves. The dispatch contract is
-defined in `../../design/database/databasebranch-preview-integration.md`.
+defined in `../design/database/databasebranch-preview-integration.md`.
 
 The workflow is intentionally Git-only. It does not write directly to the
 Kubernetes API.

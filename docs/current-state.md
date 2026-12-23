@@ -1,6 +1,6 @@
 # Current State
 
-Checked on 2026-06-09.
+Checked against the live cluster on 2026-12-23.
 
 ## Cluster
 
@@ -15,10 +15,20 @@ Checked on 2026-06-09.
 | `talos-70c40` | control plane | `192.168.11.10` |
 | `talos-1bf2c` | worker | `192.168.11.3` |
 | `talos-e39bb` | worker | `192.168.11.11` |
+| `talos-hyperv-a6` | optional worker (Hyper-V VM on Windows host `A6`) | `192.168.11.12` |
+
+The onboard NIC of `talos-70c40` (`eno1`, `1c:83:41:29:9b:e1`) failed. Since
+2026-12-23 the node uses a USB adapter (Realtek RTL8153, `r8152`,
+`ec:1a:c3:49:99:4c`), selected by MAC address in the Talos machine config.
+
+`talos-hyperv-a6` carries the `platform.kanadome.com/stoppable` taint and holds
+no Ceph OSD or control-plane role. See `runbooks/hyperv-talos-worker.md`.
 
 ## Networking
 
-- CNI: Cilium
+- CNI: Cilium `1.19.4`
+- A `kube-flannel` DaemonSet from the original install still runs, but Cilium has
+  disabled its CNI config, so Pods do not use it.
 - kube-proxy: disabled in Talos
 - Cilium kube-proxy replacement: enabled
 - Cilium L2 announcements: enabled
@@ -29,9 +39,9 @@ Checked on 2026-06-09.
 
 ## Storage
 
-- Target storage: Rook/Ceph
+- Storage: Rook `v1.20.0`, Ceph `19.2.3`
 - Default StorageClass: `ceph-block`
-- OSD target: `/dev/nvme0n1p5` labeled `r-osd-data` on all three nodes
+- OSD target: `/dev/nvme0n1p5` labeled `r-osd-data` on the three physical nodes
 - Ceph status: `HEALTH_OK`
 - OSDs: 3 up/in
 - PGs: `active+clean`
@@ -50,7 +60,7 @@ Checked on 2026-06-09.
 
 ## Security
 
-- Vault is deployed in HA mode with integrated Raft storage on `ceph-block`.
+- Vault `1.21.2` is deployed in HA mode with integrated Raft storage on `ceph-block`.
 - Vault uses manual unseal.
 - External Secrets Operator reads application secrets from Vault.
 - Current Vault-backed application secrets are documented in
@@ -90,7 +100,7 @@ Checked on 2026-06-09.
 - Development vCluster release: `dev-vcluster`, `5Gi` on `ceph-block`
 - cert-manager: `v1.20.2`
 - cert-manager namespace: `cert-manager`
-- Kratix: `latest` release manifest, digest
+- Kratix (no Promises defined yet): `latest` release manifest, digest
   `sha256:4365eae6d6b93367cfbef7324b5f4b6663a1b22c69265bf3fa216307e2d2ef7a`
 - Kratix namespace: `kratix-platform-system`
 - Crossplane provider-kubernetes: `v1.2.1`
@@ -126,6 +136,8 @@ Checked on 2026-06-09.
 
 - Prometheus, Alertmanager, Grafana, kube-state-metrics, and node-exporter are
   installed through kube-prometheus-stack in the `monitoring` namespace.
+- `metrics-server` provides `kubectl top` data.
+- GPU metrics come from the RTX 4070 PC through the `gpu-exporter-rtx4070` bridge.
 - Alert rules cover Flux, Velero, Vault sealed state, and Ceph health.
 - Alertmanager currently uses a local `null` receiver until an external
   notification target is chosen.
@@ -146,6 +158,12 @@ Checked on 2026-06-09.
 - Scheduled app-data backups use filesystem backup; VM PVC snapshots are manual
   and should be taken while the VM is stopped.
 
+## Local LLM
+
+The LLM service runs on the RTX 4070 PC (`192.168.11.16`), not in the cluster.
+The `ai-system` namespace only holds Services that point at the PC. See
+`design/ai/local-llm-inference.md`.
+
 ## Serverless
 
 - Knative Serving: `v1.22.1`
@@ -161,7 +179,7 @@ Checked on 2026-06-09.
 - CDI: `v1.65.0`
 - KubeVirt Manager: deployed from bundled upstream manifest
 - KubeVirt Manager URL: `https://kubevirt-manager.kanadome.com`
-- Kata Containers: installed on all nodes through the Talos `kata-containers` system extension
+- Kata Containers: installed on the three physical nodes through the Talos `kata-containers` system extension
 - Kata extension version: `3.26.0`
 - `RuntimeClass/kata`: managed by GitOps
 - Standard VM catalog: Debian 12 genericcloud image in `vm-images`

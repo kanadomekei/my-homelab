@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPUTEINSTANCE = (
     ROOT / "k8s/control-plane/services/compute/computeinstance"
 )
-EXAMPLES = ROOT / "docs/archive/examples/computeinstance"
+EXAMPLES = ROOT / "docs/examples/computeinstance"
 
 
 def load_document(path: Path):

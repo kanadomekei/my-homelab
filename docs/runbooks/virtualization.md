@@ -651,14 +651,14 @@ its root disk from `DataSource/vm-images/debian-12-genericcloud-amd64` and uses
 a cloud-init Secret for SSH key injection.
 
 ```bash
-kubectl apply -f docs/archive/examples/standard-vm/debian-12-cloudinit.example.yaml
-kubectl apply -f docs/archive/examples/standard-vm/debian-12.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12-cloudinit.example.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12.yaml
 kubectl -n vm-workloads get datavolume,pvc,vm
 ```
 
 Before starting the VM, replace
 `AAAA_REPLACE_WITH_YOUR_PUBLIC_KEY` in
-`docs/archive/examples/standard-vm/debian-12-cloudinit.example.yaml` with the
+`docs/examples/standard-vm/debian-12-cloudinit.example.yaml` with the
 operator SSH public key. The committed example intentionally contains only a
 placeholder. Keep the Secret data key named `userdata`; KubeVirt reads that key
 when `cloudInitNoCloud.secretRef` is used.
@@ -705,7 +705,7 @@ the virt-launcher Pod network namespace, not to the guest VM SSH service.
 NodePort access is kept as a fallback LAN exposure example:
 
 ```bash
-kubectl apply -f docs/archive/examples/standard-vm/debian-12-nodeport.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12-nodeport.yaml
 ssh -p 30222 validator@<node-lan-ip>
 ```
 
@@ -714,7 +714,7 @@ Change `nodePort: 30222` before applying if that port is already used.
 Cilium LoadBalancer IPAM and L2 announcement canary examples are tracked in:
 
 ```text
-docs/archive/examples/cilium-lb-ipam-l2
+docs/examples/cilium-lb-ipam-l2
 ```
 
 The 2026-06-08 canary verified VM SSH through Cilium LB IPAM and L2
@@ -776,7 +776,7 @@ Stop it before snapshots or before deleting the namespace:
 ```bash
 virtctl -n vm-workloads stop debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=delete --timeout=5m
-kubectl delete -f docs/archive/examples/standard-vm/debian-12-nodeport.yaml \
+kubectl delete -f docs/examples/standard-vm/debian-12-nodeport.yaml \
   --ignore-not-found=true
 kubectl delete namespace vm-workloads --wait=true
 ```
@@ -895,10 +895,10 @@ them without fetching remote YAML during reconciliation.
 
 When updating, record the source version and regenerate these directories:
 
-- `gitops/infrastructure/virtualization/kubevirt/operator`
-- `gitops/infrastructure/virtualization/kubevirt/instance`
-- `gitops/infrastructure/virtualization/cdi/operator`
-- `gitops/infrastructure/virtualization/cdi/instance`
+- `k8s/infrastructure/virtualization/kubevirt/operator`
+- `k8s/infrastructure/virtualization/kubevirt/instance`
+- `k8s/infrastructure/virtualization/cdi/operator`
+- `k8s/infrastructure/virtualization/cdi/instance`
 - `k8s/control-plane/ui/kubevirt-manager`
 
 Validate the rendered manifests:

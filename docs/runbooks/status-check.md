@@ -222,7 +222,7 @@ Run the Velero restore drill at least monthly and after backup or storage
 changes. Follow:
 
 ```bash
-docs/archive/runbooks/velero-restore-drill.md
+docs/runbooks/velero-restore-drill.md
 ```
 
 Check Cloudflare Tunnel remote config and confirm there is no Traefik fallback:
@@ -266,7 +266,7 @@ Run and record these drills:
 Follow:
 
 ```bash
-docs/archive/runbooks/velero-restore-drill.md
+docs/runbooks/velero-restore-drill.md
 ```
 
 Then verify the restore drill evidence ledger:
@@ -301,4 +301,4 @@ kubectl -n velero get schedule
 
 For GitOps-managed namespaces, restore drills must exclude Flux and External
 Secrets resources unless the drill is intentionally testing controller recovery.
-See `docs/archive/runbooks/velero-restore-drill.md`.
+See `docs/runbooks/velero-restore-drill.md`.

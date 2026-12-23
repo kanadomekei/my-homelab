@@ -24,4 +24,4 @@ The first persistent VM request is:
 | `debian-12-lan` | auto from `vm-lan` | `kanadome` | `small` | `debian-12` |
 
 The production VM LAN IP range is managed in
-`gitops/infrastructure/network/cilium-l2`.
+`k8s/infrastructure/network/cilium-l2`.

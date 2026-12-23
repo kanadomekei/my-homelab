@@ -669,7 +669,7 @@ check_r2_lifecycle() {
 		fail "R2 velero/plain-talos/backups 120-day expiration rule is missing"
 	fi
 
-	# Kopia keeps long-lived blobs (kopia.repository.f, packs); any age-based
+	# Kopia keeps long-lived blobs (kopia.repository, packs); any age-based
 	# expiry that reaches velero/plain-talos/kopia/ corrupts the repositories.
 	local kopia_expiry
 	kopia_expiry="$(jq -r '.rules[]? | select(.enabled != false)

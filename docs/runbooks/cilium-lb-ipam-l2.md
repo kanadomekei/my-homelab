@@ -69,7 +69,7 @@ Expected after promotion:
 - `CLUSTER_PROXY_DISABLED=true` on every Talos node;
 - `kube-proxy` DaemonSet is absent.
 
-The production VM LAN pool is tracked in `gitops/infrastructure/network/cilium-l2`:
+The production VM LAN pool is tracked in `k8s/infrastructure/network/cilium-l2`:
 
 - range: `192.168.11.240-192.168.11.249`;
 - first persistent VM request: `ComputeInstance/vm-workloads/debian-12-lan`;
@@ -219,8 +219,8 @@ Use a reserved IP that is not already assigned to a persistent VM.
 For manual debugging, start with a single demo VM and the same reserved LAN IP:
 
 ```bash
-kubectl apply -f docs/archive/examples/standard-vm/debian-12-cloudinit.example.yaml
-kubectl apply -f docs/archive/examples/standard-vm/debian-12.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12-cloudinit.example.yaml
+kubectl apply -f docs/examples/standard-vm/debian-12.yaml
 virtctl -n vm-workloads start debian-12-demo
 kubectl -n vm-workloads wait vmi/debian-12-demo --for=condition=Ready --timeout=5m
 

@@ -119,6 +119,9 @@ models:
       --top-p 0.95
       --parallel 1
 
+  # All experts stay in pinned RAM (about 15 GB while loaded) and the recently used ones
+  # in a 3713 MiB VRAM cache: about 80 tokens/s instead of 35 with --fit alone. The size
+  # assumes only the embedding model shares the GPU; lower it if loading runs out of VRAM.
   gemma-4-26b-a4b:
     name: "Gemma 4 26B-A4B Instruct QAT (UD-Q4_K_XL)"
     aliases:
@@ -129,6 +132,11 @@ models:
       ${llama-chat-fit}
       --model /models/gemma-4-26B-A4B-it-qat-UD-Q4_K_XL.gguf
       --ctx-size 32768
+      --n-gpu-layers all
+      --cpu-moe
+      --moe-cache-mib 3713
+      --load-mode none
+      --batch-size 8192 --ubatch-size 8192
       --temp 1.0
       --top-p 0.95
       --parallel 1

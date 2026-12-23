@@ -80,8 +80,7 @@ no Ceph OSD or control-plane role. See `runbooks/hyperv-talos-worker.md`.
 - Percona MySQL operator: `ps-operator` chart `1.1.0`
 - Percona MySQL namespace: `percona-mysql-system`
 - Percona MySQL scope: watches all namespaces for `DatabaseInstance`
-  generated MySQL runtimes, with a small `mysql-smoke` workload for runtime
-  validation
+  generated MySQL runtimes; no MySQL instance runs at the moment
 - PostgreSQL smoke cluster: `postgres-smoke/smoke-pg`, 1 instance, `1Gi` on
   `ceph-block`
 - vCluster Platform: `v4.9.1`

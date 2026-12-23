@@ -66,7 +66,6 @@ def test_resources_use_resource_type_then_environment_layout():
         "databases/smoke/postgres-smoke",
         "databases/smoke/database-branch-smoke/source",
         "databases/smoke/database-branch-smoke/preview",
-        "databases/smoke/percona-mysql-smoke",
         "vms/production/debian-12-lan",
     )
     legacy_paths = (

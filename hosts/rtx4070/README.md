@@ -120,6 +120,25 @@ To update Podman, build the new version, change `P=` in `root-setup.sh`, then ru
 `root-setup.sh` and `install.sh` again. The AppArmor profile names the exact
 build, so without this step the containers do not start.
 
+## Backup
+
+`open-webui-backup.timer` runs `backup.sh` every day at 04:30, or after the next
+boot if the PC was off. It saves chats, users, uploads, and the RAG index to
+`~/backups/open-webui` and keeps 30 files. The model cache is left out.
+
+The files are on the same disk as the data, so they do not survive a disk
+failure. They hold private chats and password hashes: keep them out of Git.
+
+| Task | Command |
+| --- | --- |
+| Back up now | `systemctl --user start open-webui-backup` |
+| Check the last run | `systemctl --user status open-webui-backup` |
+| Restore | `./restore.sh ~/backups/open-webui/<file>` |
+
+The restore moves the current data to `before-restore-<time>/` in the volume. On a
+new PC, run `install.sh` and wait for the chat page before restoring. Keep `.env`
+too: a new `WEBUI_SECRET_KEY` signs everyone out.
+
 ## Clients
 
 - Base URL: `https://<machine>.<tailnet>.ts.net:8443/v1`

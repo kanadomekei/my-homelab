@@ -94,7 +94,8 @@ a dense model, so beside the embedding model it drops to about 3 tokens/s.
 
 - No per-client usage history, budgets, or permissions; all API keys are equal.
 - Chats live in a Podman volume on the PC, outside the cluster's Velero backups.
-  **A backup for `open-webui-data` is still to be added.**
+  A daily backup stays on the same disk; **a copy outside the PC is still to be
+  added.**
 - 12 GiB of VRAM holds one chat model at a time. Coding use is realistic for
   small edits and questions, not large autonomous tasks.
 - Port 8080 listens on the LAN so the cluster can reach it. The API key protects

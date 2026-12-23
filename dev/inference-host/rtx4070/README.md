@@ -1,4 +1,8 @@
-# RTX 4070 Ubuntu Inference Host
+# RTX 4070 Ubuntu Inference Host (old Docker setup)
+
+> Replaced by `hosts/rtx4070` on 2026-12-23. The stopped Docker containers still
+> mount files from this folder, so it stays until going back is no longer needed.
+> Do not run both: they use the same ports.
 
 Docker Compose stack for the local LLM service on the Ubuntu workstation
 (`192.168.11.16`, GeForce RTX 4070 12 GiB). It does not need the cluster.

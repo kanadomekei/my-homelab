@@ -1,0 +1,40 @@
+[Unit]
+Description=Open WebUI: chat, RAG, and web search
+Wants=llama-swap.service searxng.service
+After=llama-swap.service searxng.service
+
+[Container]
+GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod
+Image=ghcr.io/open-webui/open-webui@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
+ContainerName=open-webui
+Network=inference.network
+# Loopback only: Tailscale Serve publishes it over HTTPS to the tailnet.
+PublishPort=127.0.0.1:3000:8080
+Volume=open-webui-data.volume:/app/backend/data
+# This file is the source of truth; settings changed in the UI last only until
+# the next restart. Chats, users, and documents are still persisted.
+Environment=ENABLE_PERSISTENT_CONFIG=false
+Environment=ENABLE_OLLAMA_API=false
+Environment=OPENAI_API_BASE_URL=http://llama-swap:8080/v1
+# A listed model name, not an alias. Keep it on the model that has "chat".
+Environment=DEFAULT_MODELS=gemma-4-26b-a4b
+Environment=RAG_EMBEDDING_ENGINE=openai
+Environment=RAG_OPENAI_API_BASE_URL=http://llama-swap:8080/v1
+Environment=RAG_EMBEDDING_MODEL=embed
+Environment=ENABLE_WEB_SEARCH=true
+Environment=WEB_SEARCH_ENGINE=searxng
+Environment=SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
+Environment=WEBUI_AUTH=true
+# The first account (the admin) can still be created from the sign-up form.
+Environment=ENABLE_SIGNUP=false
+Secret=inference-api-key,type=env,target=OPENAI_API_KEY
+Secret=inference-api-key,type=env,target=RAG_OPENAI_API_KEY
+Secret=webui-secret-key,type=env,target=WEBUI_SECRET_KEY
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

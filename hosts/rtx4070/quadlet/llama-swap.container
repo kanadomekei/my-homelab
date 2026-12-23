@@ -1,0 +1,31 @@
+[Unit]
+Description=llama-swap: LLM API and model UI
+
+[Container]
+GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod
+Image=ghcr.io/mostlygeek/llama-swap@sha256:830d4c5f371f23cab1ea785be3696a8384b4ff24aaa355dc385d74316321bb3f
+ContainerName=llama-swap
+Network=inference.network
+# API and web UI, both behind apiKeys. Reached by the cluster over the LAN.
+PublishPort=0.0.0.0:8080:8080
+AddDevice=nvidia.com/gpu=all
+Volume=/var/lib/llama-models:/models:ro
+# The directory, not the file: Git replaces files, and a mounted file would keep
+# showing the old content.
+Volume=%h/prod/my-homelab/hosts/rtx4070/llama-swap:/config:ro
+Secret=inference-api-key,type=env,target=INFERENCE_API_KEY
+# The image entrypoint already carries "-config /app/config.yaml"; replace it.
+Entrypoint=/app/llama-swap
+Exec=-config /config/config.yaml -listen 0.0.0.0:8080 -watch-config
+HealthCmd=curl -fsS http://localhost:8080/health
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+
+[Service]
+Restart=always
+RestartSec=5
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

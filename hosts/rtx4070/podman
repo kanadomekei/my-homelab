@@ -1,0 +1,7 @@
+#!/bin/sh
+# Podman 6 with the storage of the LLM stack. The podman in PATH is Ubuntu's
+# older version and does not see these containers.
+exec "$HOME/.local/opt/podman/bin/podman" \
+  --root "$HOME/.local/share/podman6/storage" \
+  --runroot "/run/user/$(id -u)/podman6" \
+  --tmpdir "/run/user/$(id -u)/podman6/libpod" "$@"

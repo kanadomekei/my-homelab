@@ -44,10 +44,10 @@ spec:
       storageClassName: ceph-block
     podSecurityContext:
       fsGroup: 1000
+    # The platform returns duplicate series on /metrics, which keeps
+    # PrometheusDuplicateTimestamps firing. No dashboard or alert uses them.
     serviceMonitor:
-      enabled: true
-      labels:
-        release: kube-prometheus-stack
+      enabled: false
     resources:
       requests:
         cpu: 250m

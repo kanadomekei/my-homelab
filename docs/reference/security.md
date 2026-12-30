@@ -69,12 +69,11 @@ Current Vault-backed Secrets:
 | Kubernetes Secret | Vault Path |
 | --- | --- |
 | `velero/velero-cloud-credentials` | `secret/data/velero/cloudflare-r2` |
+| `velero/velero-repo-credentials` | `secret/data/velero/kopia` |
 | `cloudflare-tunnel/home-lab-tunnel-token` | `secret/data/cloudflare/home-lab-tunnel` |
 | `kite-system/kite-config` | `secret/data/kite/config` |
 | `kite-system/kite-runtime` | `secret/data/kite/runtime` |
 | `monitoring/grafana-admin-credentials` | `secret/data/grafana/admin` |
-| `crossview/crossview-secrets` | `secret/data/crossview/config` |
-| `vcluster-platform/vcluster-platform-admin` | `secret/data/vcluster-platform/admin` |
 | `harbor/harbor-secrets` | `secret/data/harbor/config` |
 | `harbor/harbor-robot-platform-publisher` | `secret/data/harbor/robot/platform-publisher` |
 | `cert-manager/cloudflare-dns-api-token` | `secret/data/cert-manager/cloudflare-dns` |
@@ -95,23 +94,6 @@ Operator; that creates a bootstrap dependency loop.
 
 ## Local Sensitive Files
 
-These files or directories may contain credentials, private keys, or cluster
-admin material:
-
-```text
-/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/
-/home/kanadome/prod/my-homelab/.local/vault-init.json
-/home/kanadome/prod/my-homelab/.local/vault-snapshots/
-/home/kanadome/prod/my-homelab/kubeconfig
-/home/kanadome/prod/my-homelab/talosconfig
-/home/kanadome/prod/my-homelab/talosconfig.encrypted
-```
-
-Validate local handling with:
-
-```bash
-scripts/ci/vault-material-status.py
-```
-
-CI runs the same policy in restricted mode through
-`scripts/ci/gitops-preflight.sh offline`.
+Everything that can rebuild or control the cluster stays below `.local/`, which Git
+ignores. `scripts/ci/vault-material-status.py` checks file modes and that nothing is
+tracked. CI also scans the tracked files for secrets.

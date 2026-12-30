@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "timezone": "Asia/Tokyo",
+  "schedule": ["* 6-9 * * 6"],
+  "prConcurrentLimit": 5,
+  "minimumReleaseAge": "7 days",
+  "flux": { "managerFilePatterns": ["/^k8s/.+\\.ya?ml$/"] },
+  "kubernetes": { "managerFilePatterns": ["/^k8s/.+\\.ya?ml$/"] },
+  "ignorePaths": ["k8s/clusters/plain-talos/flux-system/**", "k8s/platform/kubevirt-operator/**", "k8s/platform/cdi-operator/**"],
+  "packageRules": [
+    {
+      "description": "Storage, network and secrets: one at a time, with the reminder to read the upgrade notes.",
+      "matchFileNames": ["k8s/core/**"],
+      "labels": ["core"],
+      "prBodyNotes": ["Read the upgrade notes. Check that Ceph is HEALTH_OK and that the etcd and Vault backups are fresh before merging."]
+    },
+    {
+      "description": "Small updates of everything else come in one PR.",
+      "matchFileNames": ["k8s/platform/**", "k8s/workloads/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "platform updates"
+    }
+  ]
+}

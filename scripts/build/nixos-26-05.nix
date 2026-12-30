@@ -40,7 +40,7 @@
     vim
   ];
 
-  # ComputeInstance cloud-init uses /bin/bash like the other catalog images.
+  # The VM cloud-init uses /bin/bash like the other catalog images.
   systemd.tmpfiles.rules = [
     "L+ /bin/bash - - - - ${pkgs.bashInteractive}/bin/bash"
   ];

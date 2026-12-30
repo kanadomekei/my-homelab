@@ -59,12 +59,15 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 After the base Talos/Kubernetes/Rook/Ceph layer is healthy, recover the
 GitOps-managed platform and application data in this order:
 
-1. Bootstrap Flux from Git at `k8s/clusters/plain-talos`.
-2. Confirm Flux controllers, Cilium, Rook/Ceph, Vault, External Secrets, and
-   Velero are healthy.
-3. Manually unseal Vault.
-4. Restore or recreate the minimum Vault secrets required by ESO:
+1. Bootstrap Flux from Git at `k8s/clusters/plain-talos`. The units install in the
+   order of their dependencies. Those that need Vault wait.
+2. Confirm that the units `cilium`, `rook-ceph` and `external-secrets` are ready.
+3. Restore Vault from its newest Raft snapshot and unseal it. Use the original unseal
+   keys. See `vault-manual-unseal.md`.
+4. If there is no Vault snapshot, recreate at least these secrets:
    - `secret/data/velero/cloudflare-r2`;
+   - `secret/data/velero/kopia`, with the **old** password, or the file backups
+     cannot be read;
    - `secret/data/cloudflare/home-lab-tunnel`;
    - app secrets that must exist before their HelmReleases reconcile.
 5. Confirm `BackupStorageLocation/r2` is `Available`.
@@ -74,64 +77,12 @@ GitOps-managed platform and application data in this order:
 7. Restore stateful PVCs in this order:
    - Vault from Raft snapshot first, Velero PVC restore only as a fallback;
    - Kite with the GitOps-safe restore procedure;
-   - VM PVCs with VM stopped and CSI snapshots;
+   - the VM disk, see "Restoring The VM For Real" in `velero-restore-drill.md`;
    - other app namespaces.
 8. Reconcile Flux and compare restored state with Git desired state.
 
 Do not restore old Vault data over a healthy Vault cluster unless the intended
 outcome is a full point-in-time rollback of every Vault-backed secret.
-
-## Current Rook/Ceph Status
-
-Checked on 2026-06-08:
-
-- all three nodes are `Ready`;
-- `/dev/nvme0n1p5` is labeled `r-osd-data` on all three nodes;
-- `rook-ceph-osd-0` runs on `talos-70c40`;
-- `rook-ceph-osd-1` runs on `talos-e39bb`;
-- `rook-ceph-osd-2` runs on `talos-1bf2c`;
-- Ceph health is `HEALTH_OK`;
-- all PGs are `active+clean`;
-- `ceph-block` is available as the target StorageClass;
-- Cilium is installed with kube-proxy replacement and L2 announcements;
-- Talos has kube-proxy disabled through `cluster.proxy.disabled: true`;
-- the production VM LAN pool is `192.168.11.240-192.168.11.249`;
-- `ComputeInstance/vm-workloads/debian-12-lan` is the first persistent VM request and
-  receives SSH exposure from the `vm-lan` pool;
-- Flux reconciles Vault, External Secrets Operator, Kite, Cilium,
-  Cloudflare Tunnel, Rook/Ceph, KubeVirt, CDI, KubeVirt Manager, and the Kata
-  RuntimeClass;
-- Talos nodes are currently running the `kata-containers` system extension.
-
-## Rebuild Tabletop Evidence
-
-Checked on 2026-06-07 without destructive changes:
-
-- local recovery files exist:
-  - `.local/plain-talos-rebuild/kube/kubeconfig`;
-  - `.local/plain-talos-rebuild/talosconfig`;
-  - `.local/vault-init.json`;
-- Vault Raft snapshot exists locally with mode `0600`:
-  - `.local/vault-snapshots/vault-raft-20260607125638.snap`;
-- all nodes are `Ready`;
-- Ceph health is `HEALTH_OK`;
-- `BackupStorageLocation/r2` is `Available`;
-- Flux has no not-ready Kustomizations or HelmReleases;
-- Vault Pods are `1/1 Running`;
-- Velero schedules are enabled:
-  - daily resource and app-data backups;
-  - weekly resource and app-data backups;
-  - monthly resource and app-data backups;
-- restore drill evidence exists:
-  - namespace restore smoke: `manual-smoke-20260607112156`;
-  - Kite PVC restore: `manual-kite-20260607111848`;
-  - KubeVirt VM PVC CSI snapshot restore:
-    `manual-kubevirt-vm-pvc-20260607131129`;
-  - Vault Raft snapshot backup:
-    `.local/vault-snapshots/vault-raft-20260607125638.snap`.
-
-This evidence proves the current cluster has the required recovery inputs. It
-does not replace an actual destructive rebuild drill.
 
 ## Validation
 
@@ -149,9 +100,7 @@ kubectl -n vault get pods
 Expected:
 
 - all nodes are `Ready`;
-- Cilium and Cilium Envoy are `3/3`;
-- kube-proxy is `3/3` while Cilium kube-proxy replacement is disabled, and
-  absent after Cilium kube-proxy replacement is enabled;
+- Cilium and Cilium Envoy are ready on every node, and kube-proxy is absent;
 - Ceph is `HEALTH_OK`;
 - `ceph-block` is present;
 - Flux not-ready output is empty;

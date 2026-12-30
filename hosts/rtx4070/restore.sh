@@ -18,6 +18,6 @@ tar -tzf "$file" | grep -x webui.db >/dev/null
   done
   mkdir -p uploads vector_db
   tar -xzf -
-' < "$file"
+' <"$file"
 [[ $volume != open-webui-data ]] || systemctl --user start open-webui
 echo "restored $file into $volume"

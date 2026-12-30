@@ -17,6 +17,7 @@ cephClusterSpec:
   mgr:
     count: 2
     allowMultiplePerNode: false
+    modules: []
   dashboard:
     enabled: true
     ssl: false

@@ -12,7 +12,7 @@ trap 'rm -f "$file.part" "$file.raw"' EXIT
 
 # talosctl checks the snapshot after the download and fails if it is damaged.
 timeout 300 talosctl --talosconfig .local/plain-talos-rebuild/talosconfig \
-  -e "$node" -n "$node" etcd snapshot "$file.raw"
+	-e "$node" -n "$node" etcd snapshot "$file.raw"
 zstd -q -T2 "$file.raw" -o "$file.part"
 zstd -q -t "$file.part"
 mv "$file.part" "$file"

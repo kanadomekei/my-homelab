@@ -8,7 +8,7 @@ mkdir -p "$units" "$HOME/.config/systemd/user"
 ln -sfn "$PWD/quadlet" "$units/rtx4070"
 # Quadlet units wait for this helper, which ships with Podman.
 ln -sfn "$(readlink -f "$HOME/.local/opt/podman")/share/systemd/user/podman-user-wait-network-online.service" \
-  "$HOME/.config/systemd/user/podman-user-wait-network-online.service"
+	"$HOME/.config/systemd/user/podman-user-wait-network-online.service"
 systemctl --user link "$PWD"/systemd/{open-webui,etcd}-backup.{service,timer}
 systemctl --user daemon-reload
 systemctl --user start llama-swap searxng nvidia-gpu-exporter open-webui

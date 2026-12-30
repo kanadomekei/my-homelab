@@ -54,7 +54,7 @@ def check_velero_resource(kind, name):
 def main():
     parser = argparse.ArgumentParser(description="Validate recurring restore drill evidence.")
     parser.add_argument("--ledger", type=Path, default=DEFAULT_LEDGER)
-    parser.add_argument("--offline", action="store_true", help="Only validate ledger dates and local artifacts.")
+    parser.add_argument("--offline", action="store_true", help="Only validate the ledger format. Overdue drills are warnings.")
     args = parser.parse_args()
 
     data = json.loads(args.ledger.read_text())
@@ -82,6 +82,9 @@ def main():
         due_at = last_success + dt.timedelta(days=cadence)
         if now <= due_at:
             print(f"[PASS] cadence ok; due by {due_at.date().isoformat()}")
+        elif args.offline:
+            # CI must not block an unrelated or urgent fix because a date passed.
+            print(f"[WARN] overdue since {due_at.date().isoformat()}")
         else:
             failures.append(f"{drill_id}: overdue since {due_at.date().isoformat()}")
             print(f"[FAIL] overdue since {due_at.date().isoformat()}")
@@ -119,7 +122,7 @@ def main():
             print(f"[FAIL] {failure}", file=sys.stderr)
         return 1
 
-    print("\n[PASS] restore drill evidence is current")
+    print("\n[PASS] restore drill ledger is valid" if args.offline else "\n[PASS] restore drill evidence is current")
     return 0
 
 

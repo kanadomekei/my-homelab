@@ -24,8 +24,8 @@ tabletop section first, and run namespace/PVC restore drills from
 | Role | Hostname | IP | Install disk | Ceph OSD target |
 | --- | --- | --- | --- | --- |
 | control plane | `talos-70c40` | `192.168.11.10` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-| worker | `talos-1bf2c` | `192.168.11.3` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-| worker | `talos-e39bb` | `192.168.11.11` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
+| control plane | `talos-1bf2c` | `192.168.11.3` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
+| control plane | `talos-e39bb` | `192.168.11.11` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
 
 ## Local Generated Files
 
@@ -47,7 +47,8 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 2. PXE boot the target node.
 3. Select the matching plain Talos install entry.
 4. Apply the matching machine config if needed.
-5. Bootstrap the control plane.
+5. Bootstrap `talos-70c40` only. The other two join its etcd by themselves; wait for
+   each to become a full member.
 6. Install Cilium from GitOps with kube-proxy replacement and L2 announcements.
    Talos machine config should keep `cluster.proxy.disabled: true`. Then remove
    the default flannel CNI as described in

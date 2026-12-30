@@ -1,0 +1,58 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: debian-12-lan
+  namespace: vm-workloads
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    app.kubernetes.io/name: debian-12-lan
+    app.kubernetes.io/part-of: vm-workloads
+spec:
+  runStrategy: Always
+  instancetype:
+    kind: VirtualMachineClusterInstancetype
+    name: vm-standard-small
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: debian-12-lan
+        kubevirt.io/domain: debian-12-lan
+    spec:
+      domain:
+        devices:
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              masquerade: {}
+              ports:
+                - name: ssh
+                  port: 22
+                  protocol: TCP
+        features:
+          acpi: {}
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          # Created once from the image catalog. It is not in Git, so Flux never
+          # deletes it. The weekly Velero backup covers it.
+          persistentVolumeClaim:
+            claimName: debian-12-lan-root
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: debian-12-lan-cloudinit
+            networkData: |
+              version: 2
+              ethernets:
+                enp1s0:
+                  dhcp4: true
+                  dhcp6: false

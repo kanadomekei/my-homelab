@@ -219,6 +219,7 @@ check_velero() {
 	else
 		check_velero_schedule "$schedules_json" velero-cluster-resources-daily "0 18 * * *" 168h false
 		check_velero_schedule "$schedules_json" velero-app-data-daily "30 18 * * *" 168h true
+		check_velero_schedule "$schedules_json" velero-vm-weekly "10 10 * * 0" 672h false
 		check_velero_schedule "$schedules_json" velero-cluster-resources-weekly "0 19 * * 0" 672h false
 		check_velero_schedule "$schedules_json" velero-app-data-weekly "30 19 * * 0" 672h true
 		check_velero_schedule "$schedules_json" velero-cluster-resources-monthly "0 20 1 * *" 2160h false
@@ -319,7 +320,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase missing_devices datasource computeinstance_phase computeinstance_root_pvc computeinstance_vm_ready computeinstance_ssh_ready computeinstance_restart_required computeinstance_disk_policy computeinstance_backup_enabled computeinstance_backup_schedule computeinstance_backup_retention vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
+	local kubevirt_phase cdi_phase missing_devices datasource vm_ready vm_phase vm_pvc vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -352,40 +353,12 @@ check_virtualization() {
 		fi
 	done
 
-	computeinstance_phase="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-	if [[ -n "$computeinstance_phase" && "$computeinstance_phase" != "WaitingForSSHKeySecret" ]]; then
-		pass "ComputeInstance vm-workloads/debian-12-lan phase is $computeinstance_phase"
-	else
-		fail "ComputeInstance vm-workloads/debian-12-lan phase is ${computeinstance_phase:-missing}"
-	fi
-
-	computeinstance_root_pvc="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.rootPVC}' 2>/dev/null || true)"
-	computeinstance_vm_ready="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.vmReady}' 2>/dev/null || true)"
-	computeinstance_ssh_ready="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.sshReady}' 2>/dev/null || true)"
-	computeinstance_restart_required="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.restartRequired}' 2>/dev/null || true)"
-	computeinstance_disk_policy="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.diskDeletionPolicy}' 2>/dev/null || true)"
-	computeinstance_backup_enabled="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupEnabled}' 2>/dev/null || true)"
-	computeinstance_backup_schedule="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupSchedule}' 2>/dev/null || true)"
-	computeinstance_backup_retention="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.backupRetention}' 2>/dev/null || true)"
-	if [[ "$computeinstance_root_pvc" == "debian-12-lan-root" &&
-		"$computeinstance_vm_ready" == "true" &&
-		"$computeinstance_ssh_ready" == "true" &&
-		"$computeinstance_restart_required" == "false" &&
-		"$computeinstance_disk_policy" == "Retain" &&
-		"$computeinstance_backup_enabled" == "true" &&
-		"$computeinstance_backup_schedule" == "weekly" &&
-		"$computeinstance_backup_retention" == "672h" ]]; then
-		pass "ComputeInstance status exposes storage, lifecycle, and backup fields"
-	else
-		fail "ComputeInstance status rootPVC=${computeinstance_root_pvc:-missing} vmReady=${computeinstance_vm_ready:-missing} sshReady=${computeinstance_ssh_ready:-missing} restartRequired=${computeinstance_restart_required:-missing} diskDeletionPolicy=${computeinstance_disk_policy:-missing} backupEnabled=${computeinstance_backup_enabled:-missing} backupSchedule=${computeinstance_backup_schedule:-missing} backupRetention=${computeinstance_backup_retention:-missing}"
-	fi
-
 	vm_ready="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}' 2>/dev/null || true)"
 	vm_phase="$(kubectl -n vm-workloads get vmi debian-12-lan -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$vm_phase" == "Running" && "$vm_ready" == "True" ]]; then
-		pass "generated VM vm-workloads/debian-12-lan is Running and Ready"
+		pass "VM vm-workloads/debian-12-lan is Running and Ready"
 	else
-		fail "generated VM vm-workloads/debian-12-lan phase=${vm_phase:-missing} ready=${vm_ready:-missing}"
+		fail "VM vm-workloads/debian-12-lan phase=${vm_phase:-missing} ready=${vm_ready:-missing}"
 	fi
 
 	vm_pvc="$(kubectl -n vm-workloads get pvc debian-12-lan-root -o jsonpath='{.status.phase}' 2>/dev/null || true)"
@@ -393,33 +366,6 @@ check_virtualization() {
 		pass "VM root PVC debian-12-lan-root is Bound"
 	else
 		fail "VM root PVC debian-12-lan-root phase is ${vm_pvc:-missing}"
-	fi
-
-	vm_root_volume_pvc="$(kubectl -n vm-workloads get vm debian-12-lan -o jsonpath='{.spec.template.spec.volumes[?(@.name=="rootdisk")].persistentVolumeClaim.claimName}' 2>/dev/null || true)"
-	if [[ "$vm_root_volume_pvc" == "debian-12-lan-root" ]]; then
-		pass "VM rootdisk uses existing PVC debian-12-lan-root"
-	else
-		fail "VM rootdisk PVC is ${vm_root_volume_pvc:-missing}"
-	fi
-
-	vm_data_volume_template="$(kubectl -n vm-workloads get vm debian-12-lan -o jsonpath='{.spec.dataVolumeTemplates[0].metadata.name}' 2>/dev/null || true)"
-	if [[ -z "$vm_data_volume_template" ]]; then
-		pass "VM rootdisk has no dataVolumeTemplates"
-	else
-		fail "VM still has dataVolumeTemplates entry ${vm_data_volume_template}"
-	fi
-
-	if kubectl -n vm-workloads get datavolume debian-12-lan-root >/dev/null 2>&1; then
-		fail "legacy DataVolume/debian-12-lan-root still exists"
-	else
-		pass "legacy DataVolume/debian-12-lan-root is absent"
-	fi
-
-	vm_root_owner_refs="$(kubectl -n vm-workloads get pvc debian-12-lan-root -o jsonpath='{range .metadata.ownerReferences[*]}{.kind}/{.name}{" "}{end}' 2>/dev/null || true)"
-	if [[ -z "$vm_root_owner_refs" ]]; then
-		pass "VM root PVC has no ownerReferences"
-	else
-		fail "VM root PVC still has ownerReferences: $vm_root_owner_refs"
 	fi
 
 	vm_lb_ip="$(kubectl -n vm-workloads get svc debian-12-lan-ssh -o jsonpath='{.status.loadBalancer.ingress[0].ip}' 2>/dev/null || true)"

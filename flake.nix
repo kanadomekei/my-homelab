@@ -80,8 +80,6 @@
             pkgs.gh
             pkgs.gitleaks
             pkgs.kubeconform
-            pkgs.go
-            pkgs.ko
             pkgs.crane
             pkgs.shellcheck
             pkgs.shfmt
@@ -110,7 +108,6 @@
             packages = [
               pkgs.git
               pkgs.gitleaks
-              pkgs.go
               pkgs.kubeconform
               pkgs.kubectl
               pkgs.kubernetes-helm

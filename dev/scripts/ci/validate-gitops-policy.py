@@ -22,7 +22,6 @@ CRITICAL_KUSTOMIZATIONS = {
     ("flux-system", "compute-vm-catalog"),
     ("flux-system", "crossplane-packages"),
     ("flux-system", "computeinstance-service"),
-    ("flux-system", "computeinstance-backup"),
     ("flux-system", "vm-workloads"),
 }
 

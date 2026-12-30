@@ -163,3 +163,17 @@ spec:
           includedNamespaces:
             - kite-system
             - vault
+      # The VM keeps running. Velero takes a CSI snapshot and copies the disk to
+      # R2, so the backup survives a loss of Ceph. It is crash-consistent.
+      vm-weekly:
+        disabled: false
+        schedule: "10 10 * * 0"
+        template:
+          ttl: 672h
+          storageLocation: r2
+          excludedResources:
+            - secrets
+          snapshotMoveData: true
+          defaultVolumesToFsBackup: false
+          includedNamespaces:
+            - vm-workloads

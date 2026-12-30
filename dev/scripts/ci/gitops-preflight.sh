@@ -47,7 +47,6 @@ cd "$ROOT_DIR"
 
 require_command git
 require_command gitleaks
-require_command go
 require_command helm
 require_command kubectl
 require_command kubeconform
@@ -87,13 +86,6 @@ check_python() {
 	pytest tests
 }
 
-check_go() {
-	local controller
-	for controller in platform/controllers/*/; do
-		(cd "$controller" && go test ./...)
-	done
-}
-
 check_files() {
 	git diff --check
 	local shell_files
@@ -106,7 +98,7 @@ check_files() {
 }
 
 # The checks do not depend on each other, so they run at the same time.
-checks=(manifests python go files)
+checks=(manifests python files)
 pids=()
 for check in "${checks[@]}"; do
 	"check_${check}" >"${RENDER_DIR}/${check}.log" 2>&1 &

@@ -67,26 +67,6 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: computeinstance-backup
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: computeinstance-service
-    - name: vm-workloads
-  interval: 30m
-  path: ./k8s/control-plane/services/compute/backup-automation
-  deletionPolicy: Orphan
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  suspend: false
-  timeout: 10m
-  wait: false
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
   name: kubevirt-manager
   namespace: flux-system
 spec:

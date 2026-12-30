@@ -58,6 +58,7 @@ metadata:
 spec:
   path: ./k8s/core/rook-ceph-config
   dependsOn:
+    - name: cilium
     - name: rook-ceph
     - name: snapshot-controller
   deletionPolicy: Orphan

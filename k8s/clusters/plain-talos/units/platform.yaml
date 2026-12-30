@@ -15,6 +15,7 @@ metadata:
 spec:
   path: ./k8s/platform/monitoring
   dependsOn:
+    - name: cilium
     - name: secret-store
   wait: true
   deletionPolicy: Orphan

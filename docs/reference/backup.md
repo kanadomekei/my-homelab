@@ -82,7 +82,16 @@ Alerts fire when a daily, weekly or monthly backup is overdue.
 copy is like a disk after a power cut: the file system recovers, but a database
 inside the VM may lose its last writes. Stop such a database first.
 
-A restore writes to every Ceph disk. Avoid running one during other heavy work.
+A restore writes to every Ceph disk, and etcd shares those disks. `writeSparseFiles: true`
+in the `Restore` skips the empty blocks. On 2026-12-30 the same disk was restored both
+ways: the worst Ceph commit latency was 14 ms with the setting and 3.5 s without. The
+admission policy `velero-vm-restore-sparse` refuses a restore that may include VM disks
+and lacks it.
+
+There is no general speed limit. A CPU limit on the copying Pods was considered, but
+writing empty blocks needs almost no CPU, so it would slow the harmless restores most.
+Backups only read from Ceph and did not raise the latency. Still avoid a restore during
+other heavy work.
 
 ## Retention
 

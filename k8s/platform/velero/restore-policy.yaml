@@ -1,0 +1,39 @@
+# Refuse a Restore that would write the empty blocks of a VM disk. That slows every
+# Ceph disk, and etcd shares those disks. Velero has no default for this setting.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: velero-vm-restore-sparse
+spec:
+  # A mistake in this policy must not block a recovery.
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [velero.io]
+        apiVersions: ["*"]
+        operations: [CREATE]
+        resources: [restores]
+  variables:
+    - name: included
+      expression: "has(object.spec.includedNamespaces) ? object.spec.includedNamespaces : []"
+    - name: excluded
+      expression: "has(object.spec.excludedNamespaces) ? object.spec.excludedNamespaces : []"
+    # No list, or "*", means every namespace in the backup.
+    - name: coversVMs
+      expression: >-
+        (size(variables.included) == 0 || '*' in variables.included || 'vm-workloads' in variables.included)
+        && !('vm-workloads' in variables.excluded)
+  validations:
+    - expression: >-
+        !variables.coversVMs || (has(object.spec.uploaderConfig)
+        && has(object.spec.uploaderConfig.writeSparseFiles)
+        && object.spec.uploaderConfig.writeSparseFiles)
+      message: "This restore may include VM disks. Set spec.uploaderConfig.writeSparseFiles: true (velero CLI: --write-sparse-files)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: velero-vm-restore-sparse
+spec:
+  policyName: velero-vm-restore-sparse
+  validationActions: [Deny]

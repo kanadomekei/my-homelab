@@ -5,5 +5,4 @@ resources:
   - crossplane/operator
   - flux-kustomizations.yaml
   - services/databases/cloudnative-pg
-  - services/databases/percona-mysql
   - services/registry/harbor

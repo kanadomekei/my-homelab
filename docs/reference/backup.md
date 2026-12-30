@@ -56,7 +56,8 @@ cluster. Ceph and Vault data are not in etcd and need their own recovery.
 
 `vault-backup.timer` on the RTX 4070 PC saves a Raft snapshot every day at 04:50
 to `~/backups/vault` and keeps 14. The content is encrypted by Vault and needs
-the unseal keys. Restore: `../runbooks/vault-manual-unseal.md`.
+the unseal keys. The timer logs in as the ServiceAccount `vault/vault-backup`, whose
+Vault role may only read a snapshot. Restore: `../runbooks/vault-manual-unseal.md`.
 
 ## Not Backed Up
 

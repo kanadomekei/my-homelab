@@ -11,9 +11,11 @@ file="$dir/vault-$(date +%Y%m%d-%H%M%S).snap"
 trap 'rm -f "$file.part"' EXIT
 
 pod="$(kubectl -n vault get pods -l vault-active=true -o name)"
-# The token goes through stdin, so it is in no process list or audit log.
-jq -r .root_token .local/vault-init.json | timeout 120 kubectl -n vault exec -i "$pod" -- sh -ec '
-	read -r VAULT_TOKEN
+# The login is valid for ten minutes and may only read a snapshot. Its token goes
+# through stdin, so it is in no process list.
+jwt="$(kubectl -n vault create token vault-backup --duration=10m)"
+printf '%s\n' "$jwt" | timeout 120 kubectl -n vault exec -i "$pod" -- sh -ec '
+	VAULT_TOKEN="$(vault write -field=token auth/kubernetes/login role=backup jwt=-)"
 	export VAULT_TOKEN
 	trap "rm -f /tmp/backup.snap" EXIT
 	vault operator raft snapshot save /tmp/backup.snap >&2

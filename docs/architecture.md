@@ -1,113 +1,55 @@
 # Architecture
 
-## Target Shape
-
-```text
-Talos Linux
-  -> Kubernetes
-  -> Flux
-  -> Cilium
-  -> Rook/Ceph
-  -> Vault + External Secrets Operator
-  -> Crossplane
-  -> Apps, observability, and virtualization add-ons
-```
-
-This document describes the currently installed plain Kubernetes homelab.
-
-## GitOps Layers
-
-GitOps manifests are organized into three layers:
-
-```text
-infrastructure
-  -> control-plane
-    -> resources
-```
-
-`infrastructure` contains the cluster substrate: Cilium, Cloudflare Tunnel,
-Rook/Ceph, Vault, External Secrets Operator, cert-manager, Velero,
-observability, Knative, KubeVirt, CDI, KubeVirt Manager, and Kata RuntimeClass.
-
-`control-plane` contains the self-service and PaaS layer: Crossplane,
-Crossplane packages, ComputeInstance API, VM catalogs, CloudNativePG, Percona
-MySQL operator, DatabaseInstance, DatabaseBranch, vCluster Platform, Crossview,
-and Kratix.
-
-`resources` contains the actual things used on the platform: ComputeInstances,
-PostgreSQL clusters, apps, and development vClusters.
-
-See `architecture/gitops-layout.md` for the ownership rules.
+Versions are in the manifests, not here. This page holds what Git cannot show.
 
 ## Nodes
 
-The cluster uses three physical nodes and one optional Hyper-V worker on
-`192.168.11.0/24`.
+| Node | Role | IP | Notes |
+| --- | --- | --- | --- |
+| `talos-70c40` | control plane | `192.168.11.10` | Ceph OSD on `/dev/nvme0n1p5` |
+| `talos-1bf2c` | worker | `192.168.11.3` | Ceph OSD on `/dev/nvme0n1p5` |
+| `talos-e39bb` | worker | `192.168.11.11` | Ceph OSD on `/dev/nvme0n1p5` |
+| `talos-hyperv-a6` | optional worker | `192.168.11.12` | Hyper-V VM on the Windows PC `A6`; may be off at any time |
 
-| Node | Role | IP | Install disk | Ceph OSD partition |
-| --- | --- | --- | --- | --- |
-| `talos-70c40` | control plane | `192.168.11.10` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-| `talos-1bf2c` | worker | `192.168.11.3` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-| `talos-e39bb` | worker | `192.168.11.11` | `/dev/nvme0n1` | `/dev/nvme0n1p5` |
-| `talos-hyperv-a6` | optional worker | `192.168.11.12` | virtual disk | none |
+The onboard network port of `talos-70c40` (`eno1`, `1c:83:41:29:9b:e1`) is
+broken. The node uses a USB adapter (Realtek RTL8153, `ec:1a:c3:49:99:4c`), which
+the Talos config selects by MAC address.
 
-## Storage
+The Ubuntu PC (`192.168.11.16`) is not part of the cluster. It runs the
+[local LLM](reference/local-llm.md) and stores the etcd and Vault backups.
 
-Rook/Ceph is the storage foundation. `ceph-block` should be the default
-StorageClass for PVCs.
+## How The Parts Depend On Each Other
 
-Object storage should come from Ceph RGW when needed.
+```text
+Talos -> Kubernetes -> Cilium
+                    -> Rook/Ceph -> Vault -> External Secrets -> everything with a password
+                    -> cert-manager, KubeVirt, CDI
+```
 
-## Network Access
+Vault needs Ceph for its disks and a person to unseal it. Until then, existing
+Secrets keep working but new ones are not created.
 
-Cilium provides pod networking with kube-proxy replacement enabled. Hubble is
-enabled. Cilium LB IPAM and L2 announcements are the VM LAN exposure path, so
-KubeVirt VM Services can use `type: LoadBalancer` with reserved LAN addresses.
-Cilium talks to the Kubernetes API through Talos KubePrism at `localhost:7445`.
+## Flux Units
 
-Public HTTP access is handled by Cloudflare Tunnel. The in-cluster cloudflared
-Deployment is managed by GitOps, while DNS and tunnel ingress rules are managed
-remotely in Cloudflare.
+Each directory below `k8s/core`, `k8s/platform` and `k8s/workloads` is one Flux
+Kustomization, declared in `k8s/clusters/plain-talos/units`. One broken component
+therefore does not block the others.
 
-## Secret Management
+- An object that needs a CRD from a chart goes in a separate unit
+  (`*-config`, `secret-store`) that depends on the chart's unit. Otherwise an empty
+  cluster could never apply the first unit.
+- Units with data or shared services use `deletionPolicy: Orphan`, and their
+  namespaces and HelmReleases use `prune: disabled`. Removing them from Git does
+  not delete them; delete them by hand when that is really wanted.
+- Do not commit what a controller creates, such as Backups, Jobs, or exported
+  YAML with `status`.
 
-Vault is deployed in HA mode with integrated Raft storage on `ceph-block`.
-External Secrets Operator materializes selected application secrets from Vault
-into Kubernetes Secrets.
+## Decisions
 
-Vault uses manual unseal.
-
-## Platform API
-
-Crossplane provides the control plane for future self-service platform
-resources. It should define higher-level APIs for resources such as databases,
-VM requests, and application environments, while Flux remains the GitOps
-source-of-truth reconciler.
-
-The first concrete API is `ComputeInstance`, backed by Crossplane,
-provider-kubernetes, KubeVirt, CDI, Ceph, and Cilium L2 LoadBalancer IPAM.
-Git stores user intent and platform configuration; Crossplane-generated
-`VirtualMachine`, SSH `Service`, and cloud-init `Secret` resources are not
-committed back to Git.
-The older VM request API has been removed, so `ComputeInstance` is the only
-supported VM platform API.
-
-For databases, `DatabaseInstance` provides durable PostgreSQL through
-CloudNativePG and durable MySQL through Percona Operator for MySQL based on
-Percona Server for MySQL. `DatabaseBranch` is still PostgreSQL-only and
-provides temporary schema-only branches for PR and preview workflows. Atlas
-validates migrations in CI; it does not create branch databases.
-
-## Serverless
-
-Knative Serving provides serverless application primitives. Kourier is the
-default Knative ingress implementation and is kept internal as a `ClusterIP`
-Service. Public access should be added through Cloudflare Tunnel when a Knative
-domain is needed. Knative routes use `knative.kanadome.com` by default.
-
-## Virtualization
-
-KubeVirt and CDI provide VM support. KubeVirt Manager provides a UI.
-
-Kata Containers is available through the Talos `kata-containers` system
-extension on the three physical nodes and the GitOps-managed `RuntimeClass/kata`.
+| Decision | Reason |
+| --- | --- |
+| Vault with manual unseal, not encrypted files in Git | The repository is public, and an encrypted file in it stays readable forever once its key leaks |
+| Plain KubeVirt manifests, no Crossplane or own API (2026-12-30) | There is one VM and one user. The own platform APIs, portal and controllers cost more than they saved. The code is kept at the tag `archive/platform-20261230` |
+| The LLM runs on the PC, not in the cluster | It must work while the cluster is down |
+| VM disks are copied to R2 while the VM runs | The copy survives a loss of Ceph, and nobody has to stop the VM |
+| Pod access to Vault, monitoring and Ceph is limited by network policy | Any other Pod could otherwise read metrics or reach the storage |

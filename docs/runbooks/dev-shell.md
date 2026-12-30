@@ -42,63 +42,12 @@ load the same shell automatically.
 
 ## Included Tools
 
-Core tools:
-
-```text
-git
-gh
-jq
-yq
-curl
-wget
-openssh
-rsync
-ripgrep
-python with PyYAML
-atlas
-```
-
-Kubernetes:
-
-```text
-kubectl
-kustomize
-helm
-talosctl
-flux
-```
-
-Cloudflare:
-
-```text
-cloudflared
-cf
-```
+`flake.nix` lists them. `nix develop .#ci` is a small shell with only what the CI
+checks need.
 
 `cf` (the Cloudflare CLI) comes from a separately pinned `nixpkgs-cf` flake
 input, because it needs a newer Node.js than the main `nixpkgs` pin provides.
 Update it on its own with `nix flake update nixpkgs-cf`.
-
-Extra cluster tools are included when available in the selected `nixpkgs`:
-
-```text
-kubectx
-kubectl-neat
-kubeconform
-stern
-```
-
-Operations tools are included when available in the selected `nixpkgs`:
-
-```text
-velero
-cilium
-ceph
-sops
-age
-vcluster
-virtctl
-```
 
 ## Local Environment Defaults
 
@@ -116,28 +65,9 @@ These files remain local secrets and must not be committed.
 
 ## Update Tool Versions
 
-Update the flake lock:
-
 ```bash
 nix flake update
-```
-
-Then test:
-
-```bash
-nix develop -c kubectl version --client
-nix develop -c talosctl version --client
-nix develop -c flux --version
-nix develop -c cloudflared --version
-nix develop -c cf --version
-nix develop -c velero version --client-only
-nix develop -c cilium version --client
-nix develop -c ceph --version
-nix develop -c sops --version
-nix develop -c age --version
-nix develop -c vcluster --version
-nix develop -c virtctl version --client
-nix develop -c atlas version
+nix develop -c scripts/ci/gitops-preflight.sh
 ```
 
 ## Cloudflare CLI Access

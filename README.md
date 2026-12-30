@@ -1,64 +1,48 @@
 # my-homelab
 
-This repository contains the `home-cloud` Kubernetes platform. It started as a
-home server, but the target shape is a developer-focused IaaS/PaaS platform with
-a Svelte portal, Go Platform API, GitOps-managed platform foundations, and
-AI-assisted operations.
-
-## Start Here
-
-1. Documentation map: `docs/README.md`
-2. Current cluster summary: `docs/current-state.md`
-3. Architecture details: `docs/architecture.md`
-4. Daily operations: `docs/operations.md`
-5. Component references: `docs/reference/README.md`
-6. Runbook index: `docs/runbooks/README.md`
-7. Development shell: `docs/runbooks/dev-shell.md`
-
-## Current Scope
-
-The current deployed cluster is a plain Talos/Kubernetes homelab:
-
-- Talos Linux bootstrap and recovery;
-- Flux-managed Kubernetes add-ons;
-- Cilium networking and Hubble;
-- Rook/Ceph storage and dashboard;
-- Vault and External Secrets Operator;
-- Crossplane platform API foundation;
-- Kite;
-- KubeVirt, CDI, KubeVirt Manager, and Kata Containers.
+The configuration of a home Kubernetes cluster (`home-cloud`) and of the PC that
+runs its local LLM. The goal is stable home operation: few parts, tested
+backups, and recovery steps that fit on one page.
 
 ## Layout
 
-- `platform/api/`: Future Go Platform API.
-- `platform/portal/`: Future SvelteKit portal.
-- `platform/controllers/`: Platform-owned Kubernetes controllers.
-- `k8s/infrastructure/`: Cluster-wide substrate such as networking,
-  storage, security, backup, observability, serverless, and virtualization
-  operators.
-- `k8s/control-plane/`: Platform APIs, catalogs, platform UIs,
-  Crossplane packages, database operators, registry, and virtual-cluster
-  services.
-- `k8s/resources/`: Concrete ComputeInstances, database clusters,
-  apps, virtual cluster instances, smoke resources, and production resources.
-- `dev/bootstrap/`: Initial install, reinstall, and recovery inputs.
-- `dev/nix/`: Nix-related helper notes and future Nix modules.
-- `scripts/`: Local, CI, build, smoke, and operational helper scripts.
-- `docs/`: Documentation entry point.
-- `docs/design/`: Active platform architecture and API design notes.
-- `docs/runbooks/`, `docs/reference/`: Operational procedures and component
-  references. See `docs/README.md` for the rest.
-- `platform/database/`: Database migration inputs validated by CI.
-- `tests/`: Repository policy tests.
+| Path | Content |
+| --- | --- |
+| `k8s/clusters/plain-talos` | Entry point for Flux. `units/` lists every component and what it depends on |
+| `k8s/core` | Network, storage, secrets and certificates. Nothing else works without them |
+| `k8s/platform` | Backup, monitoring, registry, virtualization and UIs |
+| `k8s/workloads` | What the cluster is for: the VM and the bridge to the LLM PC |
+| `talos` | Node configuration without secrets, and PXE boot |
+| `cloudflare` | R2 lifecycle rules |
+| `hosts/rtx4070` | The Ubuntu PC: LLM stack and the backup timers |
+| `scripts` | `ci/` checks the repository, `ops/` acts on the cluster, `build/` makes images |
+| `tests` | Tests for the policy check and the PC configuration |
+| `docs` | [Architecture](docs/architecture.md), references and runbooks |
 
-## Sensitive Local Files
+## Daily Use
 
-These live files are intentionally not committed:
+```bash
+nix develop                          # all tools; see docs/runbooks/dev-shell.md
+scripts/ops/status-check.sh daily    # is everything healthy?
+scripts/ops/status-check.sh weekly   # also public endpoints, R2 and recovery drills
+scripts/ci/gitops-preflight.sh       # the same checks as CI
+```
 
-- `/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/`
-- `/home/kanadome/prod/my-homelab/.local/vault-init.json`
-- `/home/kanadome/prod/my-homelab/kubeconfig`
-- `/home/kanadome/prod/my-homelab/talosconfig`
-- `/home/kanadome/prod/my-homelab/talosconfig.encrypted`
+A merge to `main` reaches the cluster within a minute. How to change something:
+[docs/runbooks/gitops-change-management.md](docs/runbooks/gitops-change-management.md).
 
-Do not paste API tokens, kubeconfig contents, or private keys into these docs.
+## When Something Breaks
+
+| Symptom | Runbook |
+| --- | --- |
+| Anything looks wrong | [status-check](docs/runbooks/status-check.md) |
+| Vault is sealed, or a node was restarted | [vault-manual-unseal](docs/runbooks/vault-manual-unseal.md) |
+| Data was lost | [velero-restore-drill](docs/runbooks/velero-restore-drill.md) |
+| The control plane or the whole cluster was lost | [plain-k8s-destructive-rebuild](docs/runbooks/plain-k8s-destructive-rebuild.md) |
+| The optional Hyper-V node | [hyperv-talos-worker](docs/runbooks/hyperv-talos-worker.md) |
+
+## Secrets
+
+This repository is public. Secrets live in Vault, and the files that can rebuild
+the cluster live in `.local/`, which Git ignores. Do not write weaknesses or the
+location of recovery copies into this repository.

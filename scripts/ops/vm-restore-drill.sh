@@ -32,6 +32,9 @@ spec:
   namespaceMapping:
     $SOURCE_NS: $DRILL_NS
   restorePVs: true
+  # Skip the empty blocks. Writing them all slows every Ceph disk for minutes.
+  uploaderConfig:
+    writeSparseFiles: true
 YAML
 
 # The disk is only provisioned once a Pod asks for it, so create the Pod first.

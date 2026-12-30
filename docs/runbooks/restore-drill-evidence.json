@@ -36,18 +36,18 @@
       "cadence_days": 100,
       "last_success_at": "2026-12-16T11:24:37Z",
       "local_artifact": ".local/vault-snapshots/vault-raft-20261216194219.snap",
-      "result": "Raft snapshot saved locally with mode 0600 after the post-outage unseal; Raft peers verified (vault-2 leader, 3 voters). Backup app-data-repo-reinit-20261216 is Completed with vault data and audit volumes for all three Pods. ClusterSecretStore vault is Valid. All 5 unseal shares (threshold 3) and the root token are available outside the cluster in .local/vault-init.json. Restore order confirmed: stop writers, restore, unseal before ESO-dependent apps, accept point-in-time rollback of Vault-backed secrets.",
-      "cleanup": "Snapshot retained locally. Follow-up: copy it and the unseal material to encrypted off-machine storage; not done in this drill."
+      "result": "Raft snapshot saved after the post-outage unseal; 3 voters verified; the app-data backup contains the volumes of all three Pods. Unseal material verified outside the cluster. Restore order confirmed: stop writers, restore, unseal before ESO-dependent apps, accept a point-in-time rollback of Vault-backed secrets.",
+      "cleanup": "Snapshot retained."
     },
     {
       "id": "kubevirt-vm-pvc-snapshot",
-      "name": "KubeVirt VM PVC snapshot drill",
+      "name": "VM disk restore from R2",
       "cadence_days": 100,
-      "last_success_at": "2026-12-16T11:26:21Z",
-      "backup": "auto-computeinstance-weekly-vm-workloads-debian-12-lan-20261213101001",
-      "restore": "vm-pvc-restore-drill-20261216202513",
-      "result": "Automated ComputeInstance/debian-12-lan weekly backup (1/1 CSI snapshot) restored 7/7 items into vm-workloads-restore-drill with ComputeInstance, VM, Service, and Pod resources excluded so no duplicate VM or LAN IP could start. Restored PVC/debian-12-lan-root (17Gi) Bound from the CSI snapshot; a read-only check Pod read disk.img (boot signature 55aa, 64 MiB read at 1 GiB). Production VM was not stopped and stayed Running and reachable on 192.168.11.240:22.",
-      "cleanup": "Restore namespace and its Retain-policy VolumeSnapshotContent deleted; the backup snapshot was not touched."
+      "last_success_at": "2026-12-30T01:10:42Z",
+      "backup": "manual-vm-datamover-20261230",
+      "restore": "vm-restore-drill-20261230100305",
+      "result": "The disk of debian-12-lan was backed up to R2 while the VM ran, and restored into a scratch namespace by scripts/ops/vm-restore-drill.sh. The boot signature, the GPT header and the ext4 superblock of the root partition were correct. The VM was not restarted.",
+      "cleanup": "Scratch namespace deleted by the script."
     },
     {
       "id": "destructive-rebuild-tabletop",
@@ -55,7 +55,7 @@
       "cadence_days": 200,
       "last_success_at": "2026-12-16T11:26:35Z",
       "result": "GitOps + Velero recovery order checked: Talos v1.12.6 machine configs and talosconfig, kubeconfig, Vault init material and Raft snapshot present under .local; Flux GitRepository Ready; R2 BSL Available; latest cluster-resources backup Completed; Ceph HEALTH_OK.",
-      "cleanup": "No destructive cluster changes performed. Follow-up: rebuild inputs exist only on the operator machine's .local directory and need an encrypted off-machine copy."
+      "cleanup": "No destructive cluster changes performed."
     }
   ]
 }

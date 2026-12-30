@@ -101,15 +101,7 @@ a dense model, so beside the embedding model it drops to about 3 tokens/s.
 - Port 8080 listens on the LAN so the cluster can reach it. The API key protects
   it; `ufw` is off on this PC.
 
-## Rollout
-
-1. **PC stack**: run the stack and publish it on the tailnet.
-2. **Model selection** (done 2026-12-22, see below).
-3. **NVMe migration**: follow `inference-host-nvme-migration.md`. Model loads
-   from the HDD are slow.
-4. **Cluster cleanup** (2026-12-23): LiteLLM and its database, the in-cluster
-   Open WebUI and SearXNG, the `llama-swap-ui` bridge, and the `llm`, `chat`, and
-   `llama` Cloudflare routes are removed. The old chats were not migrated.
+## Use From The Cluster
 
 Cluster apps can reach the API at `llm-rtx4070.ai-system.svc.cluster.local:8080`,
 and Prometheus still collects GPU metrics, both through

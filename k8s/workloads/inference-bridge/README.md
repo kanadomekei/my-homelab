@@ -2,7 +2,7 @@
 
 Selector-less `Service` + `EndpointSlice` pairs in namespace `ai-system` that
 point at the Ubuntu RTX 4070 PC (`192.168.11.16`). The LLM service itself runs
-on that PC, not in the cluster; see `docs/design/ai/local-llm-inference.md`.
+on that PC, not in the cluster; see `docs/reference/local-llm.md`.
 
 | Service | Port | Use |
 | --- | --- | --- |

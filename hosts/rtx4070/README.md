@@ -4,7 +4,7 @@ Local LLM service on the Ubuntu workstation (`192.168.11.16`, GeForce RTX 4070
 12 GiB). It runs in rootless Podman 6 as systemd user services, described by the
 Quadlet files in `quadlet/`. It does not need the cluster.
 
-Design: `docs/design/ai/local-llm-inference.md`.
+Design: `docs/reference/local-llm.md`.
 
 | Service | Address | Role |
 | --- | --- | --- |
@@ -150,8 +150,3 @@ every day. The scripts need `talosctl`, `kubectl`, `jq`, `zstd`, and the files i
 - Base URL: `https://<machine>.<tailnet>.ts.net:8443/v1`
 - API key: `INFERENCE_API_KEY`
 - Model: `chat`, `code`, or `embed`
-
-## Moving to NVMe
-
-Models, volumes, and this repository are all under `/`, so they move with the OS.
-Procedure: `docs/design/ai/inference-host-nvme-migration.md`.

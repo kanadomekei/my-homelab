@@ -12,15 +12,9 @@ GitOps path:
 k8s/platform/monitoring
 ```
 
-The chart is pinned to `kube-prometheus-stack` `86.0.0`.
-
 Prometheus retains seven days of metrics and stores data on a `20Gi`
 `ceph-block` PVC. Alertmanager uses a `2Gi` `ceph-block` PVC. Grafana uses a
 `5Gi` `ceph-block` PVC.
-
-The initial Alertmanager receiver is intentionally a local `null` receiver.
-This makes alert state visible in Prometheus and Alertmanager without sending
-external notifications before the notification target is chosen.
 
 Prometheus and Grafana are exposed through the Home-lab Cloudflare Tunnel:
 
@@ -51,28 +45,24 @@ The stack scrapes the default Kubernetes targets plus explicit home-lab targets:
 
 - Flux controller Pods in `flux-system`;
 - Velero metrics service at `velero.velero.svc:8085`;
-- active Vault service at `vault-active.vault.svc:8200`;
+- every Vault member at `vault-<n>.vault-internal.vault.svc:8200`;
 - Ceph manager metrics at `rook-ceph-mgr.rook-ceph.svc:9283`.
 
 Talos control-plane component scrapes for etcd, kube-controller-manager, and
 kube-scheduler are disabled for now to avoid false-positive alerts until their
 metrics endpoints are explicitly configured.
 
-## Home-Lab Alerts
+## Alerts
 
-Custom rules are installed through `additionalPrometheusRulesMap`:
+Own rules are in `additionalPrometheusRulesMap` of the HelmRelease. They cover Flux
+units, backup age, sealed Vault members, and Ceph. Look at them at
+`https://prometheus.kanadome.com/alerts`, or run `status-check.sh daily`.
 
-- `FluxControllerReconcileErrors`
-- `FluxControllerReconcilePanics`
-- `VeleroBackupFailed`
-- `VeleroBackupPartiallyFailed`
-- `VeleroRestorePartiallyFailed`
-- `VaultSealed`
-- `VaultMetricsMissing`
-- `CephHealthNotOk`
-- `CephOsdDown`
-- `CephOsdOut`
-- `CephClusterNearFull`
+`Watchdog` always fires. It proves that alerting works.
+
+**No alert is sent anywhere yet.** Alertmanager has only a `null` receiver until a
+destination is chosen. A destination outside the home should also notice when
+`Watchdog` stops, because a dead cluster cannot report itself.
 
 ## Vault Metrics
 
@@ -84,14 +74,3 @@ Vault metrics require both:
 
 These are configured in `k8s/core/vault/helmrelease.yaml`.
 Vault still uses manual unseal; metrics only provide visibility and alerting.
-
-## Next Notification Step
-
-Choose a notification destination before treating alerting as complete:
-
-- Slack, Discord, or email through Alertmanager;
-- Flux Notification Controller for GitOps-specific events;
-- a local webhook receiver.
-
-After the destination is chosen, replace the Alertmanager `null` receiver with
-the real receiver and keep `Watchdog` routed to `null`.

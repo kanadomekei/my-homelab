@@ -9,7 +9,7 @@ and exposes them through CDI `DataSource` objects. Workload VMs should clone
 from those `DataSource` objects instead of importing the same HTTP image
 repeatedly.
 
-| ComputeInstance image | DataSource | Source |
+| Image | DataSource | Source |
 | --- | --- | --- |
 | `debian-12` | `debian-12-genericcloud-amd64` | Debian 12 genericcloud |
 | `ubuntu-24.04` | `ubuntu-24-04-noble-cloudimg-amd64` | Ubuntu 24.04 Noble cloud image |
@@ -21,7 +21,7 @@ configuration with the `nixos-26.05` nixpkgs branch and upload it to the
 catalog `DataVolume`:
 
 ```bash
-scripts/build/nixos-computeinstance-image-upload.sh
+scripts/build/nixos-image-upload.sh
 ```
 
 The `DataVolume` explicitly sets:
@@ -48,8 +48,7 @@ The NixOS catalog entry uses `source.upload` because the qcow2 is generated
 locally by Nix. Flux creates the `DataVolume`, `DataSource`, and
 `VolumeCloneSource`; the upload script fills the catalog PVC through CDI.
 
-`clone-rbac.yaml` grants `vm-workloads/default` and the provider-kubernetes
-compute service account permission to read catalog `DataSource`,
+`clone-rbac.yaml` grants `vm-workloads/default` permission to read catalog `DataSource`,
 `VolumeCloneSource`, and source PVC objects, plus `create` on the CDI
 `datavolumes/source` subresource. CDI requires these source-namespace
 permissions before a workload namespace can clone from `vm-images`.
@@ -64,5 +63,4 @@ The cluster-scoped instance types are:
 | `vm-standard-medium` | 2 | 2Gi |
 | `vm-standard-large` | 4 | 4Gi |
 
-Use `docs/examples/standard-vm/debian-12.yaml` as the first VM manifest
-template.
+To add a VM, see `docs/reference/virtualization.md`.

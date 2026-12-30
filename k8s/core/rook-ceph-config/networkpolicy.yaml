@@ -1,0 +1,26 @@
+# Volumes are mounted by the nodes, so nodes reach every Ceph port. Pods in
+# other namespaces only get the metrics and the dashboard.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rook-ceph-ingress
+  namespace: rook-ceph
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+    - fromEntities: [host, remote-node, kube-apiserver]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - {port: "9283", protocol: TCP}
+            - {port: "9926", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudflare-tunnel
+      toPorts:
+        - ports:
+            - {port: "7000", protocol: TCP}

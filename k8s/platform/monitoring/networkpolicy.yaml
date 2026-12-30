@@ -1,0 +1,26 @@
+# The tunnel publishes Grafana and Prometheus behind Cloudflare Access. Nodes
+# run the health checks and call the operator's admission webhook.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: monitoring-ingress
+  namespace: monitoring
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - {}
+    - fromEntities: [host, remote-node, kube-apiserver]
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudflare-tunnel
+      toPorts:
+        - ports:
+            - {port: "3000", protocol: TCP}
+            - {port: "9090", protocol: TCP}
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kite-system
+      toPorts:
+        - ports:
+            - {port: "9090", protocol: TCP}

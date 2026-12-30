@@ -43,12 +43,12 @@ The individual commands are:
 
 ```bash
 git diff --check
-kubectl kustomize k8s/clusters/plain-talos >/tmp/plain-talos-rendered.yaml
-nix develop -c python dev/scripts/ci/validate-gitops-policy.py /tmp/plain-talos-rendered.yaml
+nix develop -c dev/scripts/ci/render-gitops.py /tmp/rendered --helm
+nix develop -c python dev/scripts/ci/validate-gitops-policy.py /tmp/rendered/flux-system.yaml
 nix develop -c bash -lc "find dev/scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
 nix develop -c python dev/scripts/ci/restore-drill-status.py --offline
 nix develop -c python dev/scripts/ci/vault-material-status.py --ci
-kubectl apply --dry-run=server -f /tmp/plain-talos-rendered.yaml
+kubectl apply --dry-run=server -f /tmp/rendered/flux-system.yaml
 ```
 
 For one layer:

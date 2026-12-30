@@ -264,7 +264,7 @@ EOF
 reconcile_restore() {
 	local namespace="$1"
 	local name="$2"
-	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_image source_size source_username source_ssh_secret source_uid job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase target_vm_run_strategy target_vmi_name
+	local deletion_timestamp phase backup_name target_namespace target_name target_power lan_enabled backup_phase velero_backup source_name source_root_pvc source_image source_size source_username source_ssh_secret job velero_restore started_at job_succeeded job_failed restore_phase target_root_pvc target_pvc_phase target_vm_run_strategy target_vmi_name
 
 	deletion_timestamp="$(kubectl -n "$namespace" get "computeinstancerestore/${name}" -o jsonpath='{.metadata.deletionTimestamp}' 2>/dev/null || true)"
 	if [[ -n "$deletion_timestamp" ]]; then
@@ -326,7 +326,6 @@ reconcile_restore() {
 	fi
 	velero_backup="$(backup_jsonpath "$namespace" "$backup_name" '{.status.veleroBackupName}')"
 	source_name="$(backup_jsonpath "$namespace" "$backup_name" '{.status.target.name}')"
-	source_uid="$(backup_jsonpath "$namespace" "$backup_name" '{.status.target.uid}')"
 	source_root_pvc="$(backup_jsonpath "$namespace" "$backup_name" '{.status.rootPVC}')"
 	source_image="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.image}')"
 	source_size="$(backup_jsonpath "$namespace" "$backup_name" '{.status.sourceSpec.size}')"

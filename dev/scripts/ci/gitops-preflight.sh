@@ -3,7 +3,10 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODE="${1:-offline}"
-RENDERED="${RENDERED:-/tmp/plain-talos-rendered.yaml}"
+RENDER_DIR="$(mktemp -d)"
+RENDERED="${RENDER_DIR}/flux-system.yaml"
+CRD_SCHEMAS="https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6"
+trap 'rm -rf "$RENDER_DIR"' EXIT
 KUSTOMIZATION="${FLUX_KUSTOMIZATION:-flux-system}"
 NAMESPACE="${FLUX_NAMESPACE:-flux-system}"
 KUBERNETES_VERSION="${KUBERNETES_VERSION:-1.34.0}"
@@ -43,7 +46,9 @@ esac
 cd "$ROOT_DIR"
 
 require_command git
+require_command gitleaks
 require_command go
+require_command helm
 require_command kubectl
 require_command kubeconform
 require_command pytest
@@ -55,40 +60,68 @@ if [[ "$MODE" == "live" ]]; then
 	require_command flux
 fi
 
-section "Render"
-kubectl kustomize k8s/clusters/plain-talos >"$RENDERED"
-printf '[PASS] rendered %s\n' "$RENDERED"
+check_manifests() {
+	python dev/scripts/ci/render-gitops.py "$RENDER_DIR" --helm --kube-version "$KUBERNETES_VERSION"
+	local all_rendered="${RENDER_DIR}/all" file
+	for file in "$RENDER_DIR"/*.yaml; do
+		case "$file" in */helm-*) continue ;; esac
+		printf -- '---\n'
+		cat "$file"
+	done >"$all_rendered"
+	python dev/scripts/ci/validate-gitops-policy.py "$all_rendered"
+	dev/scripts/ci/validate-plain-cluster-bootstrap.sh "$all_rendered"
+	kubeconform \
+		-summary \
+		-ignore-missing-schemas \
+		-skip CustomResourceDefinition \
+		-n 16 \
+		-kubernetes-version "$KUBERNETES_VERSION" \
+		-schema-location default \
+		-schema-location "${CRD_SCHEMAS}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
+		"$RENDER_DIR"/*.yaml
+}
 
-section "Repository checks"
-git diff --check
-python dev/scripts/ci/validate-gitops-policy.py "$RENDERED"
-pycache_dir="$(mktemp -d)"
-find dev/scripts -type f -name '*.py' -print0 |
-	PYTHONPYCACHEPREFIX="$pycache_dir" xargs -0 python -m py_compile
-rm -rf "$pycache_dir"
-python dev/scripts/ci/restore-drill-status.py --offline
-python dev/scripts/ci/vault-material-status.py --ci
-pytest tests
-(
-	cd platform/controllers/computeinstance-automation
-	go test ./...
-)
-(
-	cd platform/controllers/database-branch
-	go test ./...
-)
-shfmt -d dev/scripts
-find dev/scripts -type f -name '*.sh' -print0 | xargs -0 shellcheck
-printf '[PASS] repository checks passed\n'
+check_python() {
+	python dev/scripts/ci/restore-drill-status.py --offline
+	python dev/scripts/ci/vault-material-status.py --ci
+	pytest tests
+}
 
-section "Schema checks"
-kubeconform \
-	-summary \
-	-ignore-missing-schemas \
-	-kubernetes-version "$KUBERNETES_VERSION" \
-	"$RENDERED"
-dev/scripts/ci/validate-plain-cluster-bootstrap.sh
-printf '[PASS] schema and bootstrap checks passed\n'
+check_go() {
+	local controller
+	for controller in platform/controllers/*/; do
+		(cd "$controller" && go test ./...)
+	done
+}
+
+check_files() {
+	git diff --check
+	local shell_files
+	mapfile -t shell_files < <(git grep -lIE '^#!.*\b(ba)?sh$' | sort)
+	shfmt -d "${shell_files[@]}"
+	shellcheck -S warning "${shell_files[@]}"
+	# Scan the tracked files only: .local holds real secrets on purpose.
+	git checkout-index -a --prefix="${RENDER_DIR}/tree/"
+	gitleaks dir --no-banner --redact "${RENDER_DIR}/tree"
+}
+
+# The checks do not depend on each other, so they run at the same time.
+checks=(manifests python go files)
+pids=()
+for check in "${checks[@]}"; do
+	"check_${check}" >"${RENDER_DIR}/${check}.log" 2>&1 &
+	pids+=("$!")
+done
+failed=()
+for index in "${!checks[@]}"; do
+	wait "${pids[$index]}" || failed+=("${checks[$index]}")
+	section "Check: ${checks[$index]}"
+	cat "${RENDER_DIR}/${checks[$index]}.log"
+done
+if ((${#failed[@]})); then
+	printf '\n[FAIL] failed checks: %s\n' "${failed[*]}" >&2
+	exit 1
+fi
 
 if [[ "$MODE" == "offline" ]]; then
 	printf '\n[PASS] GitOps offline preflight completed\n'

@@ -79,6 +79,8 @@
           ciTools = [
             pkgs.atlas
             pkgs.gh
+            pkgs.gitleaks
+            pkgs.kubeconform
             pkgs.go
             pkgs.ko
             pkgs.nodejs_24
@@ -93,7 +95,6 @@
           optionalClusterTools =
             optionalPackage "kubectx"
             ++ optionalPackage "kubectl-neat"
-            ++ optionalPackage "kubeconform"
             ++ optionalPackage "stern";
 
           operationsTools =
@@ -108,6 +109,21 @@
             ++ optionalPackage "qemu";
         in
         {
+          # Only what dev/scripts/ci/gitops-preflight.sh offline needs.
+          ci = pkgs.mkShell {
+            packages = [
+              pkgs.git
+              pkgs.gitleaks
+              pkgs.go
+              pkgs.kubeconform
+              pkgs.kubectl
+              pkgs.kubernetes-helm
+              pkgs.shellcheck
+              pkgs.shfmt
+              python
+            ];
+          };
+
           default = pkgs.mkShell {
             packages =
               baseTools

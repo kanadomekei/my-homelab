@@ -11,7 +11,7 @@ file="$dir/open-webui-$(date +%Y%m%d-%H%M%S).tar.gz"
 trap 'rm -f "$file.part"' EXIT
 
 # SQLite files are copied with the backup API, so a write in progress is safe.
-./podman exec -i open-webui python3 - > "$file.part" <<'PY'
+./podman exec -i open-webui python3 - >"$file.part" <<'PY'
 import os, sqlite3, sys, tarfile, tempfile
 
 os.chdir("/app/backend/data")

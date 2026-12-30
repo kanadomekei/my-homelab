@@ -1,27 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-OVERLAY="${1:-k8s/clusters/plain-talos}"
-OVERLAY_PATH="${ROOT_DIR}/${OVERLAY}"
-
-if ! command -v kubectl >/dev/null 2>&1; then
-	echo "kubectl is required" >&2
-	exit 2
-fi
-
-if [[ ! -d "$OVERLAY_PATH" ]]; then
-	echo "overlay not found: $OVERLAY_PATH" >&2
-	exit 2
-fi
-
-rendered="$(mktemp)"
-trap 'rm -f "$rendered"' EXIT
-
-kubectl kustomize "$OVERLAY_PATH" >"$rendered"
-
-echo "Rendered $OVERLAY"
-echo
+rendered="${1:?usage: validate-plain-cluster-bootstrap.sh RENDERED_YAML}"
 
 forbidden=(
 	'apps\.cozystack\.io'

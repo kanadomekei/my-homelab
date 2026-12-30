@@ -729,7 +729,7 @@ usage() {
 Usage: $0 [daily|weekly|quarterly]
 
 daily      Kubernetes, Flux, Ceph, Vault, Velero, snapshots, virtualization, platform API
-weekly     daily checks plus public endpoints, R2 lifecycle, and Cloudflare inventory
+weekly     daily checks plus public endpoints, R2 lifecycle, Cloudflare inventory, and restore drill dates
 quarterly  weekly checks plus local rebuild tabletop inputs
 EOF
 }
@@ -778,8 +778,11 @@ if [[ "$failed" == false ]]; then
 		fi
 	fi
 
-	if [[ "$MODE" == "quarterly" ]]; then
+	if [[ "$MODE" == "weekly" || "$MODE" == "quarterly" ]]; then
 		check_restore_drill_evidence
+	fi
+
+	if [[ "$MODE" == "quarterly" ]]; then
 		check_vault_recovery_material
 		check_rebuild_tabletop_inputs
 	fi

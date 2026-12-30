@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   dependsOn:
-    - name: computeinstance-service
+    - name: compute-vm-catalog
   interval: 30m
   path: ./k8s/resources/vms/production
   deletionPolicy: Orphan

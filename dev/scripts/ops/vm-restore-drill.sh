@@ -74,7 +74,8 @@ spec:
     - name: disk
       persistentVolumeClaim: {claimName: $PVC}
 YAML
-for _ in $(seq 120); do
+# Reading the whole disk back from R2 takes tens of minutes.
+for _ in $(seq 540); do
 	phase="$(kubectl -n velero get "restores.velero.io/$restore" -o jsonpath='{.status.phase}')"
 	case "$phase" in
 	Completed) break ;;

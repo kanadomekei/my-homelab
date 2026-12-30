@@ -2,7 +2,7 @@
 set -euo pipefail
 
 pxe_root="${PXE_ROOT:-/home/kanadome/plain-talos-pxe}"
-port="${PXE_HTTP_PORT:-8080}"
+port="${PXE_HTTP_PORT:-8090}"
 dnsmasq_container="${PXE_DNSMASQ_CONTAINER:-dnsmasq}"
 
 "$(dirname "${BASH_SOURCE[0]}")/sync-pxe-root.sh"
@@ -27,8 +27,8 @@ sleep 1
 ss -ltnp | rg ":${port}\\b"
 ss -lunp | rg ':(67|69)\b'
 
-for path in boot.ipxe talos-70c40-controlplane.yaml talos-1bf2c-worker.yaml talos-e39bb-worker.yaml; do
-	code="$(curl -sS -o /dev/null -w '%{http_code}' "http://192.168.11.9:${port}/${path}")"
+for path in boot.ipxe talos-70c40-controlplane.yaml talos-1bf2c-controlplane.yaml talos-e39bb-controlplane.yaml; do
+	code="$(curl -sS -o /dev/null -w '%{http_code}' "http://192.168.11.16:${port}/${path}")"
 	echo "${code} ${path}"
 	test "${code}" = 200
 done

@@ -61,7 +61,8 @@ After the base Talos/Kubernetes/Rook/Ceph layer is healthy, recover the
 GitOps-managed platform and application data in this order:
 
 1. Bootstrap Flux from Git at `k8s/clusters/plain-talos`. The units install in the
-   order of their dependencies. Those that need Vault wait.
+   order of their dependencies. `secret-store` becomes ready only when Vault is
+   unsealed, and everything that needs a Secret waits for it.
 2. Confirm that the units `cilium`, `rook-ceph` and `external-secrets` are ready.
 3. Restore Vault from its newest Raft snapshot and unseal it. Use the original unseal
    keys. See `vault-manual-unseal.md`.

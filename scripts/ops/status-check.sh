@@ -109,7 +109,7 @@ check_daily() {
 	section "Backups"
 	expect_none "failed or paused in Velero" bad_velero
 	local name recent
-	for name in etcd vault; do
+	for name in etcd vault open-webui; do
 		recent="$(find "$HOME/backups/$name" -maxdepth 1 -type f -name "${name}-*" ! -name '*.part' -mmin -2880 2>/dev/null | sort | tail -1)"
 		if [[ -n "$recent" ]]; then pass "$name backup: $recent"; else fail "no $name backup on this PC in 48 hours"; fi
 	done

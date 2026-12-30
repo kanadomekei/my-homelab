@@ -60,9 +60,8 @@ certificates, Flux units, backup age, sealed Vault members, and Ceph. Look at th
 
 `Watchdog` always fires. It proves that alerting works.
 
-**No alert is sent anywhere yet.** Alertmanager has only a `null` receiver until a
-destination is chosen. A destination outside the home should also notice when
-`Watchdog` stops, because a dead cluster cannot report itself.
+**No alert is sent anywhere, on purpose** (decided 2026-12-30). Alertmanager has only a
+`null` receiver, so look at the alerts regularly.
 
 ## Vault Metrics
 

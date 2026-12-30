@@ -24,6 +24,35 @@ S3-compatible object store.
 Velero is installed through Flux and depends on External Secrets Operator
 materializing the R2 credentials from Vault.
 
+## etcd
+
+The cluster has one control plane, so its etcd holds the only live copy of the
+cluster state. `etcd-backup.timer` on the RTX 4070 PC saves a snapshot every day
+at 04:45, or after the next boot if the PC was off. Files go to
+`~/backups/etcd` as `etcd-<time>.db.zst`; the newest 14 are kept.
+
+The snapshots contain Kubernetes Secrets. Keep them out of Git, and do not
+upload them unencrypted. They survive a loss of the control plane, but not of
+the PC.
+
+| Task | Command |
+| --- | --- |
+| Back up now | `systemctl --user start etcd-backup` |
+| Check the last run | `systemctl --user status etcd-backup` |
+| Unpack a snapshot | `zstd -d <file> -o etcd.db` |
+
+Restore only when etcd is lost: it replaces the whole cluster state. On a
+control plane that was installed again with the same machine config and has an
+empty etcd, run this in place of the normal bootstrap:
+
+```bash
+talosctl -n 192.168.11.10 bootstrap --recover-from=./etcd.db
+```
+
+On 2026-12-30 a snapshot was loaded into a throwaway local etcd and all keys were
+readable. The Talos recovery itself has not been drilled. Ceph and Vault data are not
+in etcd and need their own recovery.
+
 ## Snapshot Support
 
 - The CSI snapshot controller is installed.

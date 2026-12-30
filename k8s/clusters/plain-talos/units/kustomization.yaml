@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - core.yaml
+  - platform.yaml
+  - workloads.yaml
+
+# Settings shared by every unit.
+patches:
+  - target:
+      kind: Kustomization
+    patch: |
+      apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      metadata:
+        name: all
+      spec:
+        interval: 30m
+        retryInterval: 2m
+        timeout: 15m
+        prune: true
+        suspend: false
+        sourceRef:
+          kind: GitRepository
+          name: flux-system

@@ -41,7 +41,7 @@ immediately.
 The standard VM image catalog is managed in:
 
 ```text
-../../k8s/control-plane/services/compute/vm-catalog/standard
+../../k8s/platform/vm-catalog
 ```
 
 The catalog images are exposed as CDI `DataSource` objects in `vm-images`:
@@ -57,8 +57,8 @@ New VMs should clone from those `DataSource` objects instead of importing
 public HTTP images repeatedly. Debian, Ubuntu, and Fedora are imported from
 public cloud image URLs. NixOS is generated with the `nixos-26.05` nixpkgs
 branch from
-`../../dev/scripts/build/nixos-26-05-computeinstance.nix` and uploaded to CDI with
-`../../dev/scripts/build/nixos-computeinstance-image-upload.sh`.
+`../../scripts/build/nixos-26-05-computeinstance.nix` and uploaded to CDI with
+`../../scripts/build/nixos-computeinstance-image-upload.sh`.
 
 The current GitOps-managed standard VM workload is tracked as a
 `ComputeInstance` in:
@@ -72,7 +72,7 @@ generates the concrete KubeVirt `VirtualMachine`, cloud-init `Secret`, and SSH
 `Service`. Generated resources should not be committed back to Git.
 
 The production VM LAN pool is `192.168.11.240-192.168.11.249` and is tracked
-in `../../k8s/infrastructure/network/cilium-l2`. The router DHCP scope must
+in `../../k8s/core/cilium-config`. The router DHCP scope must
 exclude that range. `debian-12-lan` currently uses auto assignment from that
 pool.
 
@@ -153,7 +153,7 @@ The status fields intended for a future UI/API are `phase`, `rootPVC`,
 Service has a LoadBalancer IP; it does not replace an actual SSH login test.
 
 Day-2 lifecycle operations use `spec.power` as the source of truth. The helper
-`../../dev/scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
+`../../scripts/ops/computeinstance-lifecycle.sh` wraps stop, start, planned restart,
 and stopped resize operations so operators do not need to hand-roll
 `kubectl patch` sequences. CPU/memory size changes are applied through
 `spec.size` and should be followed by a planned restart when KubeVirt reports
@@ -219,7 +219,7 @@ system extension on every node. This is not a Kubernetes-only change.
 The schematic is tracked at:
 
 ```text
-../../dev/bootstrap/plain-talos/kata-containers-schematic.yaml
+../../talos/kata-containers-schematic.yaml
 ```
 
 The Image Factory schematic ID is:
@@ -246,11 +246,11 @@ reconciliation time.
 
 Tracked manifest areas:
 
-- `k8s/infrastructure/virtualization/kubevirt/operator`
-- `k8s/infrastructure/virtualization/kubevirt/instance`
-- `k8s/infrastructure/virtualization/cdi/operator`
-- `k8s/infrastructure/virtualization/cdi/instance`
-- `k8s/control-plane/ui/kubevirt-manager`
-- `k8s/control-plane/services/compute/vm-catalog/standard`
+- `k8s/platform/kubevirt-operator`
+- `k8s/platform/kubevirt`
+- `k8s/platform/cdi-operator`
+- `k8s/platform/cdi`
+- `k8s/platform/kubevirt-manager`
+- `k8s/platform/vm-catalog`
 
 Use `../runbooks/virtualization.md` when updating these manifests.

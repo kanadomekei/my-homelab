@@ -31,7 +31,7 @@ The platform layer is split by responsibility:
 | Flux Kustomization | GitOps path | Purpose |
 | --- | --- | --- |
 | `crossplane-packages` | `k8s/control-plane/crossplane/packages` | Crossplane provider and function packages |
-| `compute-vm-catalog` | `k8s/control-plane/services/compute/vm-catalog/standard` | Standard VM images and instance types |
+| `compute-vm-catalog` | `k8s/platform/vm-catalog` | Standard VM images and instance types |
 | `computeinstance-service` | `k8s/control-plane/services/compute/computeinstance` | ComputeInstance XRD, Composition, and ProviderConfig |
 | `computeinstance-backup` | `k8s/control-plane/services/compute/backup-automation` | ComputeInstance backup, schedule, and restore controllers |
 | `databaseinstance-service` | `k8s/control-plane/services/databases/databaseinstance` | DatabaseInstance XRD, Composition, and ProviderConfig |
@@ -116,7 +116,7 @@ Supported catalog images:
 | `nixos-26.05` | `vm-images/nixos-26-05-cloudinit-amd64` |
 
 The NixOS catalog image is generated from
-`dev/scripts/build/nixos-26-05-computeinstance.nix` with
+`scripts/build/nixos-26-05-computeinstance.nix` with
 `nixos-generators -f kubevirt` and uploaded to CDI. It is not fetched from a
 public HTTP qcow2 URL.
 
@@ -272,7 +272,7 @@ owner user before `status.ready` becomes true. For now, `DatabaseBranch`
 should only target PostgreSQL `DatabaseInstance` resources.
 
 The first GitOps-managed smoke workload lives at
-`k8s/resources/databases/smoke/database-branch-smoke`. Flux applies
+`k8s/workloads/database-branch-smoke`. Flux applies
 `database-branch-smoke-source` first to request `DatabaseInstance/app-main` and
 seed a small source schema. The `database-branch-smoke-preview` Kustomization is
 the PR-like preview slot: add a temporary `DatabaseBranch` manifest there while
@@ -318,7 +318,7 @@ Current implementation state:
 Generate a PR preview branch manifest with:
 
 ```sh
-nix develop -c dev/scripts/ops/databasebranch-preview-gitops.sh create \
+nix develop -c scripts/ops/databasebranch-preview-gitops.sh create \
   --app-repo kanadomekei/example-app \
   --pr 123
 ```
@@ -425,7 +425,7 @@ self-service APIs.
 | Helm chart | `cnpg/cloudnative-pg` |
 | Chart version | `0.28.2` |
 | App version | `1.29.1` |
-| GitOps path | `k8s/control-plane/services/databases/cloudnative-pg` |
+| GitOps path | `k8s/platform/cloudnative-pg` |
 | Scope | cluster-wide |
 | PodMonitor | enabled |
 | Grafana dashboard | installed in `monitoring` |
@@ -453,7 +453,7 @@ storage path.
 | Storage | `1Gi` on `ceph-block` |
 | Database | `app` |
 | Owner | `app` |
-| GitOps path | `k8s/resources/databases/smoke/postgres-smoke` |
+| GitOps path | `k8s/workloads/postgres-smoke` |
 
 This is a smoke-test database, not a production application database. It has no
 scheduled backup policy yet.
@@ -469,7 +469,7 @@ including future controller and build output images.
 | Helm chart | `harbor/harbor` |
 | Chart version | `1.19.0` |
 | App version | `v2.15.0` |
-| GitOps path | `k8s/control-plane/services/registry/harbor` |
+| GitOps path | `k8s/platform/harbor` |
 | Exposure | LAN-only Cilium `LoadBalancer` |
 | URL | `https://harbor.lan.kanadome.com` |
 | LAN IP | `192.168.11.230` |

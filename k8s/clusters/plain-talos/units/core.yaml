@@ -1,0 +1,117 @@
+# Nothing else works without these. Removing a unit from Git leaves its objects
+# in the cluster, so a mistake here cannot delete storage, network or secrets.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cilium
+  namespace: flux-system
+spec:
+  path: ./k8s/core/cilium
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cilium-config
+  namespace: flux-system
+spec:
+  path: ./k8s/core/cilium-config
+  dependsOn:
+    - name: cilium
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubelet-cert-approver
+  namespace: flux-system
+spec:
+  path: ./k8s/core/kubelet-cert-approver
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: snapshot-controller
+  namespace: flux-system
+spec:
+  path: ./k8s/core/snapshot-controller
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rook-ceph
+  namespace: flux-system
+spec:
+  path: ./k8s/core/rook-ceph
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: rook-ceph-config
+  namespace: flux-system
+spec:
+  path: ./k8s/core/rook-ceph-config
+  dependsOn:
+    - name: rook-ceph
+    - name: snapshot-controller
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: vault
+  namespace: flux-system
+spec:
+  path: ./k8s/core/vault
+  dependsOn:
+    - name: rook-ceph-config
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: external-secrets
+  namespace: flux-system
+spec:
+  path: ./k8s/core/external-secrets
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: secret-store
+  namespace: flux-system
+spec:
+  path: ./k8s/core/secret-store
+  dependsOn:
+    - name: external-secrets
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager
+  namespace: flux-system
+spec:
+  path: ./k8s/core/cert-manager
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-config
+  namespace: flux-system
+spec:
+  path: ./k8s/core/cert-manager-config
+  dependsOn:
+    - name: cert-manager
+    - name: secret-store
+  deletionPolicy: Orphan

@@ -102,7 +102,7 @@
             ++ optionalPackage "qemu";
         in
         {
-          # Only what dev/scripts/ci/gitops-preflight.sh offline needs.
+          # Only what scripts/ci/gitops-preflight.sh offline needs.
           ci = pkgs.mkShell {
             packages = [
               pkgs.git
@@ -127,7 +127,7 @@
               ++ operationsTools;
 
             shellHook = ''
-              export PATH="$PWD/dev/scripts:$PATH"
+              export PATH="$PWD/scripts:$PATH"
 
               if [ -f "$PWD/.local/plain-talos-rebuild/kube/kubeconfig" ]; then
                 export KUBECONFIG="$PWD/.local/plain-talos-rebuild/kube/kubeconfig"

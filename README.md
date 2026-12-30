@@ -43,7 +43,7 @@ The current deployed cluster is a plain Talos/Kubernetes homelab:
   apps, virtual cluster instances, smoke resources, and production resources.
 - `dev/bootstrap/`: Initial install, reinstall, and recovery inputs.
 - `dev/nix/`: Nix-related helper notes and future Nix modules.
-- `dev/scripts/`: Local, CI, build, smoke, and operational helper scripts.
+- `scripts/`: Local, CI, build, smoke, and operational helper scripts.
 - `docs/`: Documentation entry point.
 - `docs/design/`: Active platform architecture and API design notes.
 - `docs/runbooks/`, `docs/reference/`: Operational procedures and component

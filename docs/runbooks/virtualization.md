@@ -93,7 +93,7 @@ nix develop -c env \
   COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
   COMPUTEINSTANCE_LIFECYCLE_ACTION=planned-restart \
   COMPUTEINSTANCE_LIFECYCLE_REQUIRE_RESTART_REQUIRED=true \
-  dev/scripts/ops/computeinstance-lifecycle.sh
+  scripts/ops/computeinstance-lifecycle.sh
 ```
 
 Use `COMPUTEINSTANCE_LIFECYCLE_REQUIRE_RESTART_REQUIRED=true` when the restart
@@ -134,12 +134,12 @@ Use `spec.power` as the declarative power control:
 nix develop -c env \
   COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
   COMPUTEINSTANCE_LIFECYCLE_ACTION=stop \
-  dev/scripts/ops/computeinstance-lifecycle.sh
+  scripts/ops/computeinstance-lifecycle.sh
 
 nix develop -c env \
   COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
   COMPUTEINSTANCE_LIFECYCLE_ACTION=start \
-  dev/scripts/ops/computeinstance-lifecycle.sh
+  scripts/ops/computeinstance-lifecycle.sh
 ```
 
 Equivalent manual commands:
@@ -172,7 +172,7 @@ nix develop -c env \
   COMPUTEINSTANCE_LIFECYCLE_NAME=debian-12-lan \
   COMPUTEINSTANCE_LIFECYCLE_ACTION=resize \
   COMPUTEINSTANCE_LIFECYCLE_SIZE=medium \
-  dev/scripts/ops/computeinstance-lifecycle.sh
+  scripts/ops/computeinstance-lifecycle.sh
 ```
 
 `COMPUTEINSTANCE_LIFECYCLE_ROOT_SIZE` can be used for generated root disks
@@ -214,7 +214,7 @@ Velero CSI snapshot backups.
 ## ComputeInstance Backup Automation MVP
 
 The scheduled implementation is a small Kubernetes `CronJob` wrapper around
-`dev/scripts/ops/computeinstance-backup.sh`. Do not replace it with a
+`scripts/ops/computeinstance-backup.sh`. Do not replace it with a
 custom controller or Crossplane/Kratix workflow until this simple path is no
 longer enough. The helper contains the important safety behavior, and the
 CronJob keeps the first automation easy to inspect and disable.
@@ -300,7 +300,7 @@ Preferred helper:
 nix develop -c env \
   COMPUTEINSTANCE_BACKUP_NAME=debian-12-lan \
   COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true \
-  dev/scripts/ops/computeinstance-backup.sh
+  scripts/ops/computeinstance-backup.sh
 ```
 
 `COMPUTEINSTANCE_BACKUP_ALLOW_DISABLED=true` is only for operator-forced manual
@@ -372,7 +372,7 @@ Preferred helper:
 nix develop -c env \
   COMPUTEINSTANCE_RESTORE_BACKUP_NAME=manual-computeinstance-debian-12-lan-YYYYMMDDHHMMSS \
   COMPUTEINSTANCE_RESTORE_NAME=debian-12-lan \
-  dev/scripts/ops/computeinstance-restore-drill.sh
+  scripts/ops/computeinstance-restore-drill.sh
 ```
 
 ```bash
@@ -420,7 +420,7 @@ Ubuntu/Fedora for direct CDI HTTP import.
 The source configuration is:
 
 ```text
-dev/scripts/build/nixos-26-05-computeinstance.nix
+scripts/build/nixos-26-05-computeinstance.nix
 ```
 
 It enables cloud-init NoCloud, systemd-networkd, OpenSSH, passwordless sudo for
@@ -432,7 +432,7 @@ Build and upload the catalog image. The helper defaults to
 `nixos-26.05` ComputeInstance enum:
 
 ```bash
-nix develop -c dev/scripts/build/nixos-computeinstance-image-upload.sh
+nix develop -c scripts/build/nixos-computeinstance-image-upload.sh
 ```
 
 Expected:
@@ -448,7 +448,7 @@ nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=nixos-26-05-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=nixos-26.05 \
   COMPUTEINSTANCE_SMOKE_ROOT_SIZE=16Gi \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 ```
 
 Expected:
@@ -469,32 +469,32 @@ resources and SSH, deletes the instance request, and confirms the generated
 resources and root PVC follow the requested deletion policy.
 
 ```bash
-nix develop -c dev/scripts/smoke/computeinstance-smoke-test.sh
+nix develop -c scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=debian-12-delete-test \
   COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Delete \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=debian-12-retain-test \
   COMPUTEINSTANCE_SMOKE_DELETION_POLICY=Retain \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=debian-12-lifecycle-test \
   COMPUTEINSTANCE_SMOKE_LIFECYCLE_CHECK=true \
   COMPUTEINSTANCE_SMOKE_LIFECYCLE_RESIZE_SIZE=medium \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=ubuntu-24-04-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=ubuntu-24.04 \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=fedora-44-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=fedora-44 \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 nix develop -c env \
   COMPUTEINSTANCE_SMOKE_NAME=nixos-26-05-test \
   COMPUTEINSTANCE_SMOKE_IMAGE=nixos-26.05 \
-  dev/scripts/smoke/computeinstance-smoke-test.sh
+  scripts/smoke/computeinstance-smoke-test.sh
 ```
 
 Expected:
@@ -581,7 +581,7 @@ mechanism before the old API was removed.
 Use the dedicated smoke test when changing this behavior:
 
 ```bash
-nix develop -c dev/scripts/smoke/computeinstance-existing-root-pvc-smoke-test.sh
+nix develop -c scripts/smoke/computeinstance-existing-root-pvc-smoke-test.sh
 ```
 
 Expected:
@@ -729,7 +729,7 @@ k8sServicePort: 7445
 Check the current Cilium canary readiness:
 
 ```bash
-dev/scripts/smoke/cilium-l2-vm-canary.sh check
+scripts/smoke/cilium-l2-vm-canary.sh check
 ```
 
 Expected after migration:
@@ -746,9 +746,9 @@ address outside the production pool:
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-dev/scripts/smoke/cilium-l2-vm-canary.sh apply
-dev/scripts/smoke/cilium-l2-vm-canary.sh ssh
-dev/scripts/smoke/cilium-l2-vm-canary.sh delete
+scripts/smoke/cilium-l2-vm-canary.sh apply
+scripts/smoke/cilium-l2-vm-canary.sh ssh
+scripts/smoke/cilium-l2-vm-canary.sh delete
 ```
 
 Check restart behavior and root disk persistence:
@@ -784,7 +784,7 @@ kubectl delete namespace vm-workloads --wait=true
 For a disposable end-to-end check, run:
 
 ```bash
-dev/scripts/smoke/standard-vm-smoke-test.sh
+scripts/smoke/standard-vm-smoke-test.sh
 ```
 
 The smoke test generates a temporary SSH key, applies the image catalog, clones
@@ -895,20 +895,20 @@ them without fetching remote YAML during reconciliation.
 
 When updating, record the source version and regenerate these directories:
 
-- `k8s/infrastructure/virtualization/kubevirt/operator`
-- `k8s/infrastructure/virtualization/kubevirt/instance`
-- `k8s/infrastructure/virtualization/cdi/operator`
-- `k8s/infrastructure/virtualization/cdi/instance`
-- `k8s/control-plane/ui/kubevirt-manager`
+- `k8s/platform/kubevirt-operator`
+- `k8s/platform/kubevirt`
+- `k8s/platform/cdi-operator`
+- `k8s/platform/cdi`
+- `k8s/platform/kubevirt-manager`
 
 Validate the rendered manifests:
 
 ```bash
-kubectl kustomize k8s/infrastructure/virtualization/kubevirt/operator >/dev/null
-kubectl kustomize k8s/infrastructure/virtualization/kubevirt/instance >/dev/null
-kubectl kustomize k8s/infrastructure/virtualization/cdi/operator >/dev/null
-kubectl kustomize k8s/infrastructure/virtualization/cdi/instance >/dev/null
-kubectl kustomize k8s/control-plane/ui/kubevirt-manager >/dev/null
+kubectl kustomize k8s/platform/kubevirt-operator >/dev/null
+kubectl kustomize k8s/platform/kubevirt >/dev/null
+kubectl kustomize k8s/platform/cdi-operator >/dev/null
+kubectl kustomize k8s/platform/cdi >/dev/null
+kubectl kustomize k8s/platform/kubevirt-manager >/dev/null
 ```
 
 Reconcile and verify:

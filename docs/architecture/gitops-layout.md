@@ -56,6 +56,6 @@ Git
 ```
 
 The live persistent VM request is
-`k8s/resources/vms/production/debian-12-lan/computeinstance.yaml`. The old direct
+`k8s/workloads/debian-12-lan/computeinstance.yaml`. The old direct
 KubeVirt YAML is kept only as an example under
 `docs/examples/standard-vm/debian-12-lan-gitops/`.

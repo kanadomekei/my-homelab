@@ -25,7 +25,7 @@ export KUBECONFIG=/home/kanadome/prod/my-homelab/.local/plain-talos-rebuild/kube
 Validate the repository and local file handling:
 
 ```bash
-dev/scripts/ci/vault-material-status.py
+scripts/ci/vault-material-status.py
 ```
 
 CI runs the same check in `--ci` mode to make sure sensitive local Vault

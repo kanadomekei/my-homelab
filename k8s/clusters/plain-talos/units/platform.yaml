@@ -1,0 +1,144 @@
+# Services that can stop without affecting core.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: metrics-server
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/metrics-server
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monitoring
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/monitoring
+  dependsOn:
+    - name: secret-store
+  wait: true
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: velero
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/velero
+  dependsOn:
+    - name: secret-store
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cloudflare-tunnel
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/cloudflare-tunnel
+  dependsOn:
+    - name: secret-store
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: harbor
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/harbor
+  dependsOn:
+    - name: cert-manager-config
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kite
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/kite
+  dependsOn:
+    - name: secret-store
+  deletionPolicy: Orphan
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-operator
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/flux-operator
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cloudnative-pg
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/cloudnative-pg
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-operator
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/kubevirt-operator
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-instance
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/kubevirt
+  dependsOn:
+    - name: kubevirt-operator
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cdi-operator
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/cdi-operator
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cdi-instance
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/cdi
+  dependsOn:
+    - name: cdi-operator
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: kubevirt-manager
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/kubevirt-manager
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: compute-vm-catalog
+  namespace: flux-system
+spec:
+  path: ./k8s/platform/vm-catalog
+  dependsOn:
+    - name: cdi-instance
+    - name: kubevirt-instance
+  deletionPolicy: Orphan

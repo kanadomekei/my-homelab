@@ -110,8 +110,8 @@ admin material:
 Validate local handling with:
 
 ```bash
-dev/scripts/ci/vault-material-status.py
+scripts/ci/vault-material-status.py
 ```
 
 CI runs the same policy in restricted mode through
-`dev/scripts/ci/gitops-preflight.sh offline`.
+`scripts/ci/gitops-preflight.sh offline`.

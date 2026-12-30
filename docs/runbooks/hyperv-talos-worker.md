@@ -47,8 +47,8 @@ discover, monitoring, and Velero node-agent from running.
 Tracked, non-secret inputs:
 
 ```text
-dev/scripts/ops/hyperv-talos-worker.ps1
-dev/bootstrap/plain-talos/patches/talos-hyperv-a6.yaml
+scripts/ops/hyperv-talos-worker.ps1
+talos/patches/talos-hyperv-a6.yaml
 ```
 
 Local generated inputs containing Talos PKI:
@@ -67,7 +67,7 @@ From the Linux development host:
 
 ```bash
 nix develop -c scp \
-  dev/scripts/ops/hyperv-talos-worker.ps1 \
+  scripts/ops/hyperv-talos-worker.ps1 \
   t052k@A6.local:C:/ProgramData/Talos/hyperv-talos-worker.ps1
 ```
 
@@ -105,8 +105,8 @@ Generate the secret-bearing final config only under `.local`:
 nix develop -c talosctl machineconfig patch \
   .local/plain-talos-rebuild/base/worker.yaml \
   --patch @.local/plain-talos-rebuild/patches/common.yaml \
-  --patch @dev/bootstrap/plain-talos/patches/kubelet-serving-certificates.yaml \
-  --patch @dev/bootstrap/plain-talos/patches/talos-hyperv-a6.yaml \
+  --patch @talos/patches/kubelet-serving-certificates.yaml \
+  --patch @talos/patches/talos-hyperv-a6.yaml \
   --output .local/plain-talos-rebuild/nodes/talos-hyperv-a6-worker.yaml
 ```
 

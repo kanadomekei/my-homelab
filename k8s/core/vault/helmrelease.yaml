@@ -20,6 +20,8 @@ spec:
         namespace: vault
       interval: 1h
   install:
+    # A new Vault is sealed and never becomes Ready by itself.
+    disableWait: true
     remediation:
       retries: 3
   upgrade:
@@ -37,6 +39,25 @@ spec:
           memory: 256Mi
         limits:
           memory: 512Mi
+      # One member per node, and none on a node that may be switched off. The
+      # StatefulSet updates only when a Pod is deleted by hand, because each
+      # restarted member has to be unsealed.
+      affinity: |
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: vault
+                  app.kubernetes.io/instance: vault
+                  component: server
+              topologyKey: kubernetes.io/hostname
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: platform.kanadome.com/node-class
+                    operator: NotIn
+                    values: [stoppable]
       dataStorage:
         enabled: true
         size: 10Gi

@@ -47,6 +47,7 @@ metadata:
 spec:
   interval: 30m
   path: ./k8s/control-plane/services/ai/inference-bridge
+  deletionPolicy: Orphan
   prune: true
   sourceRef:
     kind: GitRepository

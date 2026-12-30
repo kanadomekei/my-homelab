@@ -3,3 +3,13 @@ kind: Kustomization
 resources:
 - gotk-components.yaml
 - gotk-sync.yaml
+patches:
+  # Off while objects move from the root into their own units. Without this,
+  # Flux could delete an object before its new unit has taken it over.
+  - target:
+      kind: Kustomization
+      name: flux-system
+    patch: |
+      - op: replace
+        path: /spec/prune
+        value: false

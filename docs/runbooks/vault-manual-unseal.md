@@ -81,15 +81,11 @@ kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
 kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
   vault auth enable kubernetes
 
-KUBE_HOST="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.server}')"
-KUBE_CA_CERT="$(kubectl config view --raw --minify --flatten -o jsonpath='{.clusters[0].cluster.certificate-authority-data}' | base64 -d)"
-TOKEN_REVIEWER_JWT="$(kubectl -n vault create token vault --duration=8760h)"
-
+# Without a reviewer token and CA, Vault uses its own Pod's token, which Kubernetes
+# renews. The in-cluster address does not depend on a single node.
 kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
   vault write auth/kubernetes/config \
-  token_reviewer_jwt="$TOKEN_REVIEWER_JWT" \
-  kubernetes_host="$KUBE_HOST" \
-  kubernetes_ca_cert="$KUBE_CA_CERT"
+  kubernetes_host=https://kubernetes.default.svc:443
 
 kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
   vault policy write external-secrets - <<'POLICY'

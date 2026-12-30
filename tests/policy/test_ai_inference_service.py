@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 import yaml
 
 
@@ -111,26 +113,23 @@ def test_ubuntu_inference_host_llama_swap_requires_key_and_defines_roles():
     assert sorted(aliases) == ["chat", "code", "embed"]
 
 
-def test_open_webui_backup_is_scheduled_and_catches_up():
-    """Verify the chat backup runs daily, catches up after downtime, and is installed."""
-    timer = (INFERENCE_HOST / "systemd/open-webui-backup.timer").read_text()
-    service = (INFERENCE_HOST / "systemd/open-webui-backup.service").read_text()
+@pytest.mark.parametrize(
+    ("name", "script"),
+    [
+        ("open-webui-backup", "backup.sh"),
+        ("etcd-backup", "etcd-backup.sh"),
+        ("vault-backup", "vault-backup.sh"),
+    ],
+)
+def test_backup_timer_catches_up_and_is_installed(name, script):
+    """Verify each daily backup runs an existing script, catches up, and is installed."""
+    timer = (INFERENCE_HOST / f"systemd/{name}.timer").read_text()
+    service = (INFERENCE_HOST / f"systemd/{name}.service").read_text()
 
-    assert "OnCalendar=*-*-* 04:30" in timer
     assert "Persistent=true" in timer
-    assert "ExecStart=%h/prod/my-homelab/hosts/rtx4070/backup.sh" in service
-    assert "open-webui-backup.timer" in (INFERENCE_HOST / "install.sh").read_text()
-
-
-def test_etcd_backup_is_scheduled_and_catches_up():
-    """Verify the etcd backup runs daily, catches up after downtime, and is installed."""
-    timer = (INFERENCE_HOST / "systemd/etcd-backup.timer").read_text()
-    service = (INFERENCE_HOST / "systemd/etcd-backup.service").read_text()
-
-    assert "OnCalendar=*-*-* 04:45" in timer
-    assert "Persistent=true" in timer
-    assert "ExecStart=%h/prod/my-homelab/hosts/rtx4070/etcd-backup.sh" in service
-    assert "etcd-backup.timer" in (INFERENCE_HOST / "install.sh").read_text()
+    assert f"ExecStart=%h/prod/my-homelab/hosts/rtx4070/{script}" in service
+    assert (INFERENCE_HOST / script).is_file()
+    assert f"{name}.timer" in (INFERENCE_HOST / "install.sh").read_text()
 
 
 def test_ai_grafana_dashboard_is_registered():

@@ -376,7 +376,7 @@ spec:
     spec:
       containers:
         - name: kubevirtmgr
-          image: kubevirtmanager/kubevirt-manager:nightly
+          image: kubevirtmanager/kubevirt-manager:nightly@sha256:5bbcf144f129883940b7b7efbab192575619af32978718e63f0a799e3f3d450d
           imagePullPolicy: IfNotPresent
           ports:
           - name: http

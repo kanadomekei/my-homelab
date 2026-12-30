@@ -1,6 +1,8 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
   name: velero
   namespace: velero
 spec:
@@ -79,6 +81,9 @@ spec:
         template:
           ttl: 168h
           storageLocation: r2
+          # ESO recreates these from Vault; the bucket must not hold them.
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: false
           excludedNamespaces:
@@ -93,18 +98,21 @@ spec:
         template:
           ttl: 168h
           storageLocation: r2
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: true
           includedNamespaces:
             - kite-system
             - vault
-            - kubevirt-manager
       cluster-resources-weekly:
         disabled: false
         schedule: "0 19 * * 0"
         template:
           ttl: 672h
           storageLocation: r2
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: false
           excludedNamespaces:
@@ -119,18 +127,21 @@ spec:
         template:
           ttl: 672h
           storageLocation: r2
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: true
           includedNamespaces:
             - kite-system
             - vault
-            - kubevirt-manager
       cluster-resources-monthly:
         disabled: false
         schedule: "0 20 1 * *"
         template:
           ttl: 2160h
           storageLocation: r2
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: false
           excludedNamespaces:
@@ -145,9 +156,10 @@ spec:
         template:
           ttl: 2160h
           storageLocation: r2
+          excludedResources:
+            - secrets
           snapshotVolumes: false
           defaultVolumesToFsBackup: true
           includedNamespaces:
             - kite-system
             - vault
-            - kubevirt-manager

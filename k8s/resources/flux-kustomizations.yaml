@@ -45,6 +45,7 @@ spec:
     - name: computeinstance-service
   interval: 30m
   path: ./k8s/resources/vms/production
+  deletionPolicy: Orphan
   prune: true
   sourceRef:
     kind: GitRepository

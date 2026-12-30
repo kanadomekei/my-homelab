@@ -139,11 +139,11 @@ The restore moves the current data to `before-restore-<time>/` in the volume. On
 new PC, run `install.sh` and wait for the chat page before restoring. Keep `.env`
 too: a new `WEBUI_SECRET_KEY` signs everyone out.
 
-## Cluster etcd backup
+## Cluster backups
 
-This PC also saves the etcd of the `home-cloud` cluster every day at 04:45
-(`etcd-backup.timer`, `etcd-backup.sh`). It needs `talosctl`, `zstd`, and
-`.local/plain-talos-rebuild/talosconfig`. See `docs/reference/backup.md`, etcd.
+This PC also saves the etcd (04:45) and Vault (04:50) of the `home-cloud` cluster
+every day. The scripts need `talosctl`, `kubectl`, `jq`, `zstd`, and the files in
+`.local`. See `docs/reference/backup.md`.
 
 ## Clients
 

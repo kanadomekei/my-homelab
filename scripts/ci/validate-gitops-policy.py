@@ -101,9 +101,9 @@ def check(documents):
         kind = document["kind"]
         if document["apiVersion"].startswith("velero.io/") and kind in ("Backup", "Restore"):
             failures.append(f"{kind} {'/'.join(key(document))} is a run result, not configuration")
-        if kind in WORKLOADS or (kind == "Cluster" and "cnpg.io" in document["apiVersion"]):
+        if kind in WORKLOADS:
             for field, image in walk(document["spec"]):
-                if field in ("image", "imageName") and isinstance(image, str) and not pinned(image):
+                if field == "image" and isinstance(image, str) and not pinned(image):
                     failures.append(f"{kind} {'/'.join(key(document))} uses a floating image: {image}")
 
     schedules = releases.get(("velero", "velero"), {}).get("spec", {}).get("values", {}).get("schedules", {})

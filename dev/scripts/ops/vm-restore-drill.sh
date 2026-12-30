@@ -34,16 +34,11 @@ spec:
   restorePVs: true
 YAML
 
-for _ in $(seq 120); do
-	phase="$(kubectl -n velero get "restores.velero.io/$restore" -o jsonpath='{.status.phase}')"
-	case "$phase" in
-	Completed) break ;;
-	Failed | PartiallyFailed | FailedValidation | WaitingForPluginOperationsPartiallyFailed) break ;;
-	esac
-	sleep 10
+# The disk is only provisioned once a Pod asks for it, so create the Pod first.
+for _ in $(seq 60); do
+	kubectl -n "$DRILL_NS" get "pvc/$PVC" >/dev/null 2>&1 && break
+	sleep 2
 done
-[[ "$phase" == "Completed" ]] || { echo "[FAIL] restore/$restore phase is $phase" >&2 && exit 1; }
-
 kubectl -n "$DRILL_NS" apply -f - <<YAML
 apiVersion: v1
 kind: Pod
@@ -79,6 +74,16 @@ spec:
     - name: disk
       persistentVolumeClaim: {claimName: $PVC}
 YAML
+for _ in $(seq 120); do
+	phase="$(kubectl -n velero get "restores.velero.io/$restore" -o jsonpath='{.status.phase}')"
+	case "$phase" in
+	Completed) break ;;
+	Failed | PartiallyFailed | FailedValidation | WaitingForPluginOperationsPartiallyFailed) break ;;
+	esac
+	sleep 10
+done
+[[ "$phase" == "Completed" ]] || { echo "[FAIL] restore/$restore phase is $phase" >&2 && exit 1; }
+
 if ! kubectl -n "$DRILL_NS" wait pod/check --for=jsonpath='{.status.phase}'=Succeeded --timeout=5m; then
 	kubectl -n "$DRILL_NS" logs check >&2 || true
 	exit 1

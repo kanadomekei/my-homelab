@@ -122,6 +122,17 @@ def test_open_webui_backup_is_scheduled_and_catches_up():
     assert "open-webui-backup.timer" in (INFERENCE_HOST / "install.sh").read_text()
 
 
+def test_etcd_backup_is_scheduled_and_catches_up():
+    """Verify the etcd backup runs daily, catches up after downtime, and is installed."""
+    timer = (INFERENCE_HOST / "systemd/etcd-backup.timer").read_text()
+    service = (INFERENCE_HOST / "systemd/etcd-backup.service").read_text()
+
+    assert "OnCalendar=*-*-* 04:45" in timer
+    assert "Persistent=true" in timer
+    assert "ExecStart=%h/prod/my-homelab/hosts/rtx4070/etcd-backup.sh" in service
+    assert "etcd-backup.timer" in (INFERENCE_HOST / "install.sh").read_text()
+
+
 def test_ai_grafana_dashboard_is_registered():
     """Verify the RTX 4070 Grafana dashboard ConfigMap is valid JSON and labeled."""
     import json

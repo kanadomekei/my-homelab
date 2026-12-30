@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up the home-cloud etcd
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=%h/prod/my-homelab/hosts/rtx4070/etcd-backup.sh
+# The control plane may be rebooting, or the network may not be up yet.
+Restart=on-failure
+RestartSec=300
+TimeoutStartSec=600
+Nice=10

@@ -31,6 +31,8 @@ This setup was last used for the June 2026 rebuild and does not work as is:
   listed above again.
 - Port 8080 is used by llama-swap. Stop it first, or choose another port in the
   same three places and in `PXE_HTTP_PORT`.
+- `talos-1bf2c` and `talos-e39bb` are now control planes. Generate control-plane
+  configs for them; the `*-worker.yaml` files and menu entries are from before.
 - `talos-70c40` now uses a USB network adapter. Check that its firmware can PXE
   boot from it; otherwise install that node from a USB stick.
 
@@ -39,8 +41,8 @@ This setup was last used for the June 2026 rebuild and does not work as is:
 | Node | Role | IP | NIC MAC | Config URL |
 | --- | --- | --- | --- | --- |
 | `talos-70c40` | control-plane | `192.168.11.10` | `ec:1a:c3:49:99:4c` (USB) | `http://192.168.11.9:8080/talos-70c40-controlplane.yaml` |
-| `talos-1bf2c` | worker | `192.168.11.3` | `84:47:09:66:b8:f8` | `http://192.168.11.9:8080/talos-1bf2c-worker.yaml` |
-| `talos-e39bb` | worker | `192.168.11.11` | `84:47:09:66:b4:eb` | `http://192.168.11.9:8080/talos-e39bb-worker.yaml` |
+| `talos-1bf2c` | control-plane | `192.168.11.3` | `84:47:09:66:b8:f8` | `http://192.168.11.9:8080/talos-1bf2c-worker.yaml` |
+| `talos-e39bb` | control-plane | `192.168.11.11` | `84:47:09:66:b4:eb` | `http://192.168.11.9:8080/talos-e39bb-worker.yaml` |
 
 `boot.ipxe` shows a menu. Choose the entry for the node being installed; after 30
 seconds without a choice it opens an iPXE shell and installs nothing. The onboard

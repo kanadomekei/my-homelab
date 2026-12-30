@@ -7,6 +7,7 @@ set -uo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MODE="${1:-daily}"
 export KUBECONFIG="${KUBECONFIG:-${ROOT_DIR}/.local/plain-talos-rebuild/kube/kubeconfig}"
+export TALOSCONFIG="${TALOSCONFIG:-${ROOT_DIR}/.local/plain-talos-rebuild/talosconfig}"
 export CLOUDFLARE_ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-cbe99eea7a3062601170e6b35dcb630d}"
 
 failed=false
@@ -45,6 +46,24 @@ unhealthy_pods() {
 		| "\(.metadata.namespace)/\(.metadata.name)"'
 }
 
+# Each of the three members must answer, follow the same leader and report no error.
+bad_etcd() {
+	local node row leader leaders=()
+	for node in 192.168.11.10 192.168.11.3 192.168.11.11; do
+		# Columns: node, member, size, unit, used, unit, percent, leader, ...
+		if ! row="$(timeout 15 talosctl -e "$node" -n "$node" etcd status 2>/dev/null | awk 'NR == 2')" || [[ -z "$row" ]]; then
+			echo "$node does not answer"
+			continue
+		fi
+		leader="$(awk '{print $8}' <<<"$row")"
+		[[ "$leader" =~ ^[0-9a-f]+$ && ! "$leader" =~ ^0+$ ]] || echo "$node has no leader"
+		[[ "$(awk '{print $12}' <<<"$row")" == false ]] || echo "$node is not a full member"
+		[[ -z "$(awk '{for (i = 15; i <= NF; i++) printf "%s ", $i}' <<<"$row")" ]] || echo "$node reports an error"
+		leaders+=("$leader")
+	done
+	[[ "$(printf '%s\n' "${leaders[@]}" | sort -u | wc -l)" -le 1 ]] || echo "members disagree about the leader"
+}
+
 not_ready_flux() {
 	kubectl get kustomizations.kustomize.toolkit.fluxcd.io,helmreleases -A -o json | jq -r '.items[]
 		| select(.spec.suspend == true or any(.status.conditions[]?; .type == "Ready" and .status == "False"))
@@ -72,6 +91,7 @@ check_daily() {
 	local stopped
 	stopped="$(not_ready_nodes yes)"
 	[[ -z "$stopped" ]] || warn "optional node is off: $stopped"
+	expect_none "etcd problems" bad_etcd
 	expect_none "unhealthy Pods" unhealthy_pods
 	expect_none "Flux units suspended or not ready" not_ready_flux
 	expect_none "firing alerts" firing_alerts
@@ -136,8 +156,8 @@ check_weekly() {
 }
 
 case "$MODE" in
-daily) commands=(kubectl jq) ;;
-weekly) commands=(kubectl jq curl python cf) ;;
+daily) commands=(kubectl jq talosctl) ;;
+weekly) commands=(kubectl jq talosctl curl python cf) ;;
 *)
 	sed -n '2,4s/^# //p' "$0" >&2
 	exit 2

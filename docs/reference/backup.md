@@ -22,14 +22,14 @@ materializing the R2 credentials from Vault.
 
 ## etcd
 
-The cluster has one control plane, so its etcd holds the only live copy of the
-cluster state. `etcd-backup.timer` on the RTX 4070 PC saves a snapshot every day
-at 04:45, or after the next boot if the PC was off. Files go to
+Each of the three control planes holds a copy of the cluster state, but a mistaken
+delete reaches all of them. `etcd-backup.timer` on the RTX 4070 PC saves a snapshot every day
+at 04:45 from the first node that answers, or after the next boot if the PC was off. Files go to
 `~/backups/etcd` as `etcd-<time>.db.zst`; the newest 14 are kept.
 
 The snapshots contain Kubernetes Secrets. Keep them out of Git, and do not
-upload them unencrypted. They survive a loss of the control plane, but not of
-the PC.
+upload them unencrypted. They survive a loss of all control planes, but not
+of the PC.
 
 | Task | Command |
 | --- | --- |
@@ -37,17 +37,20 @@ the PC.
 | Check the last run | `systemctl --user status etcd-backup` |
 | Unpack a snapshot | `zstd -d <file> -o etcd.db` |
 
-Restore only when etcd is lost: it replaces the whole cluster state. On a
-control plane that was installed again with the same machine config and has an
-empty etcd, run this in place of the normal bootstrap:
+Restore only when two or more members are lost for good: it replaces the whole
+cluster state. With one member lost, repair that node instead. On a control plane that
+was installed again with the same machine config and has an empty etcd, run this in
+place of the normal bootstrap:
 
 ```bash
 talosctl -n 192.168.11.10 bootstrap --recover-from=./etcd.db
 ```
 
 On 2026-12-30 a snapshot was loaded into a throwaway local etcd and all keys were
-readable. The Talos recovery itself has not been drilled. Ceph and Vault data are not
-in etcd and need their own recovery.
+readable. The Talos recovery was rehearsed in three VMs the same day: recover on
+one node, then wipe `EPHEMERAL` on the others one at a time and let them rejoin. Never
+start the old members together first. It has not been drilled with a snapshot of this
+cluster. Ceph and Vault data are not in etcd and need their own recovery.
 
 ## Vault
 

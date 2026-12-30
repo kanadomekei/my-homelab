@@ -50,6 +50,7 @@ spec:
   path: ./k8s/platform/harbor
   dependsOn:
     - name: cert-manager-config
+    - name: monitoring # for the ServiceMonitor CRD
   deletionPolicy: Orphan
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1

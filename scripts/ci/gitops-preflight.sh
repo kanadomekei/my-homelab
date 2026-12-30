@@ -7,7 +7,6 @@ RENDER_DIR="$(mktemp -d)"
 RENDERED="${RENDER_DIR}/flux-system.yaml"
 CRD_SCHEMAS="https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6"
 trap 'rm -rf "$RENDER_DIR"' EXIT
-KUSTOMIZATION="${FLUX_KUSTOMIZATION:-flux-system}"
 NAMESPACE="${FLUX_NAMESPACE:-flux-system}"
 KUBERNETES_VERSION="${KUBERNETES_VERSION:-1.34.0}"
 
@@ -16,7 +15,8 @@ usage() {
 Usage: $0 [offline|live]
 
 offline  Run repository-only validation suitable for CI and PR review.
-live     Run offline validation plus server dry-run, flux diff, and live secret checks.
+live     Also compare every Flux unit with the cluster and check the Secrets from Vault.
+         Of a Helm chart it compares the HelmRelease, not the objects the chart creates.
 EOF
 }
 
@@ -119,26 +119,8 @@ if [[ "$MODE" == "offline" ]]; then
 	exit 0
 fi
 
-section "Server dry-run"
-dry_run_err="$(mktemp)"
-if ! kubectl apply --dry-run=server -f "$RENDERED" >/dev/null 2>"$dry_run_err"; then
-	cat "$dry_run_err" >&2
-	rm -f "$dry_run_err"
-	exit 1
-fi
-grep -v 'last-applied-configuration annotation' "$dry_run_err" >&2 || true
-rm -f "$dry_run_err"
-printf '[PASS] server dry-run completed\n'
-
-section "Live secret dependency checks"
-while IFS= read -r line; do
-	[[ -n "$line" ]] || continue
-	namespace="${line%% *}"
-	name="${line#* }"
-	kubectl -n "$namespace" wait "externalsecret/$name" \
-		--for=condition=Ready \
-		--timeout=2m
-done < <(
+# "name path" of every Flux unit, the root included.
+units="$(
 	python - "$RENDERED" <<'PY'
 import sys
 from pathlib import Path
@@ -146,31 +128,84 @@ from pathlib import Path
 import yaml
 
 for document in yaml.safe_load_all(Path(sys.argv[1]).read_text()):
-    if not document or document.get("kind") != "ExternalSecret":
-        continue
-    metadata = document.get("metadata", {})
-    print(metadata.get("namespace", "default"), metadata.get("name"))
+    if document and document["kind"] == "Kustomization":
+        print(document["metadata"]["name"], document["spec"]["path"])
 PY
-)
-printf '[PASS] ExternalSecrets are Ready\n'
+)"
+[[ -n "$units" ]] || { printf '[FAIL] no Flux units found\n' >&2 && exit 1; }
 
-section "Flux diff"
-diff_output="$(mktemp)"
-set +e
-flux -n "$NAMESPACE" diff kustomization "$KUSTOMIZATION" \
-	--path ./k8s/clusters/plain-talos 2>&1 | tee "$diff_output"
-diff_status="${PIPESTATUS[0]}"
-set -e
+# Flux does a server dry-run of every object and prints what would change. It exits
+# with 1 both for a change and for an error, so the text tells them apart.
+diff_unit() {
+	local name="$1" path="$2" log="${RENDER_DIR}/diff-$1.log"
+	if ! kubectl -n "$NAMESPACE" get "kustomizations.kustomize.toolkit.fluxcd.io/$name" -o name \
+		--ignore-not-found >"$log" 2>&1; then
+		echo error >"$log.result"
+	elif [[ ! -s "$log" ]]; then
+		echo new >"$log.result"
+	elif flux -n "$NAMESPACE" diff kustomization "$name" --path "$path" --progress-bar=false >"$log" 2>&1; then
+		echo same >"$log.result"
+	elif grep -q 'identified at least one change' "$log"; then
+		echo changed >"$log.result"
+	else
+		echo error >"$log.result"
+	fi
+}
+export -f diff_unit
+export NAMESPACE RENDER_DIR
 
-if [[ "$diff_status" -eq 0 ]]; then
-	printf '[PASS] flux diff completed with no live changes\n'
-elif grep -q 'identified at least one change' "$diff_output"; then
-	printf '[PASS] flux diff completed with live changes to review\n'
-else
-	rm -f "$diff_output"
-	printf '[FAIL] flux diff failed\n' >&2
-	exit "$diff_status"
+section "Difference to the cluster"
+xargs -P 4 -L 1 bash -c 'diff_unit "$1" "$2"' _ <<<"$units"
+live_failed=false
+while read -r name _; do
+	log="${RENDER_DIR}/diff-${name}.log"
+	case "$(cat "$log.result")" in
+	same) printf '[PASS] %s: no change\n' "$name" ;;
+	new) printf '[WARN] %s: not in the cluster yet, so it cannot be compared\n' "$name" ;;
+	changed)
+		printf '[PASS] %s: changes to review\n' "$name"
+		cat "$log"
+		;;
+	*)
+		printf '[FAIL] %s\n' "$name" >&2
+		cat "$log" >&2
+		live_failed=true
+		;;
+	esac
+done <<<"$units"
+
+section "Secrets from Vault"
+secrets="$(
+	python - "$RENDER_DIR" <<'PY'
+import sys
+from pathlib import Path
+
+import yaml
+
+for path in sorted(Path(sys.argv[1]).glob("*.yaml")):
+    if path.name.startswith("helm-"):
+        continue
+    for document in yaml.safe_load_all(path.read_text()):
+        if document and document["kind"] == "ExternalSecret":
+            print(document["metadata"]["namespace"], document["metadata"]["name"])
+PY
+)"
+[[ -n "$secrets" ]] || { printf '[FAIL] no ExternalSecrets found\n' >&2 && exit 1; }
+while read -r namespace name; do
+	if ! found="$(kubectl -n "$namespace" get externalsecret "$name" -o name --ignore-not-found)"; then
+		live_failed=true
+	elif [[ -z "$found" ]]; then
+		printf '[WARN] %s/%s: not in the cluster yet\n' "$namespace" "$name"
+	elif kubectl -n "$namespace" wait "externalsecret/$name" --for=condition=Ready --timeout=30s >/dev/null; then
+		printf '[PASS] %s/%s is ready\n' "$namespace" "$name"
+	else
+		live_failed=true
+	fi
+done <<<"$secrets"
+
+if [[ "$live_failed" == true ]]; then
+	printf '\n[FAIL] GitOps live preflight failed\n' >&2
+	exit 1
 fi
-rm -f "$diff_output"
 
 printf '\n[PASS] GitOps live preflight completed\n'

@@ -22,17 +22,15 @@ Talos machine configs include cluster secrets and PKI, so they stay under
 
 ## Before the next use
 
-This setup was last used for the June 2026 rebuild and does not work as is:
+This setup was last used for the June 2026 rebuild. The scripts match the current
+addresses and roles, but have not booted a node since. Still to do by hand:
 
-- The workstation is now `192.168.11.16`; `192.168.11.9` belongs to another
-  device. Change it in `boot.ipxe`, `start-pxe-services.sh`, and the arguments
-  of the `dnsmasq` container, which has to be recreated.
-- `/home/kanadome/plain-talos-pxe` no longer exists. Download the boot files
-  listed above again.
-- Port 8080 is used by llama-swap. Stop it first, or choose another port in the
-  same three places and in `PXE_HTTP_PORT`.
-- `talos-1bf2c` and `talos-e39bb` are now control planes. Generate control-plane
-  configs for them; the `*-worker.yaml` files and menu entries are from before.
+- `/home/kanadome/plain-talos-pxe` no longer exists. Download the boot files listed
+  above again.
+- The `dnsmasq` container still points at the old address of the workstation. Recreate
+  it so that it chains to `http://192.168.11.16:8090/boot.ipxe`.
+- Look at `machine.install.wipe` in each config. `true` erases the system disk of the
+  node during the installation.
 - `talos-70c40` now uses a USB network adapter. Check that its firmware can PXE
   boot from it; otherwise install that node from a USB stick.
 
@@ -40,9 +38,9 @@ This setup was last used for the June 2026 rebuild and does not work as is:
 
 | Node | Role | IP | NIC MAC | Config URL |
 | --- | --- | --- | --- | --- |
-| `talos-70c40` | control-plane | `192.168.11.10` | `ec:1a:c3:49:99:4c` (USB) | `http://192.168.11.9:8080/talos-70c40-controlplane.yaml` |
-| `talos-1bf2c` | control-plane | `192.168.11.3` | `84:47:09:66:b8:f8` | `http://192.168.11.9:8080/talos-1bf2c-worker.yaml` |
-| `talos-e39bb` | control-plane | `192.168.11.11` | `84:47:09:66:b4:eb` | `http://192.168.11.9:8080/talos-e39bb-worker.yaml` |
+| `talos-70c40` | control-plane | `192.168.11.10` | `ec:1a:c3:49:99:4c` (USB) | `http://192.168.11.16:8090/talos-70c40-controlplane.yaml` |
+| `talos-1bf2c` | control-plane | `192.168.11.3` | `84:47:09:66:b8:f8` | `http://192.168.11.16:8090/talos-1bf2c-controlplane.yaml` |
+| `talos-e39bb` | control-plane | `192.168.11.11` | `84:47:09:66:b4:eb` | `http://192.168.11.16:8090/talos-e39bb-controlplane.yaml` |
 
 `boot.ipxe` shows a menu. Choose the entry for the node being installed; after 30
 seconds without a choice it opens an iPXE shell and installs nothing. The onboard
@@ -62,9 +60,9 @@ prints checks for required PXE assets.
 
 ## Runtime services
 
-During PXE boot, keep these running on the workstation at `192.168.11.9`:
+During PXE boot, keep these running on the workstation at `192.168.11.16`:
 
-- Python HTTP server on `0.0.0.0:8080`
+- Python HTTP server on `0.0.0.0:8090`
 - proxy DHCP/TFTP `dnsmasq`
 
 Recommended command:
@@ -78,7 +76,7 @@ existing `dnsmasq` container. The `dnsmasq` container is configured to serve
 `ipxe.efi` over TFTP and then chain to:
 
 ```text
-http://192.168.11.9:8080/boot.ipxe
+http://192.168.11.16:8090/boot.ipxe
 ```
 
 Stop both services after the destructive rebuild so normal machine reboots do
@@ -98,5 +96,5 @@ docker stop dnsmasq
 5. Talos boots with `talos.config=...` and installs to `/dev/nvme0n1`.
 6. Bootstrap the control plane with the generated talosconfig.
 
-The served Talos configs use `machine.install.wipe: true` for this rebuild.
-Do not reuse them for non-destructive maintenance.
+Do not reuse a config with `machine.install.wipe: true` for non-destructive
+maintenance.

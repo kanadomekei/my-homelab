@@ -39,6 +39,9 @@ spec:
     defaultRules:
       rules:
         kubeProxy: false
+      disabled:
+        # Replaced by ClientCertificateExpiresSoon below.
+        KubeClientCertificateExpiration: true
     windowsMonitoring:
       enabled: false
     grafana:
@@ -186,6 +189,34 @@ spec:
     additionalPrometheusRulesMap:
       home-lab-platform:
         groups:
+          - name: home-lab.kubernetes
+            rules:
+              # Talos logs in with certificates that it makes for 10 minutes. The rule of
+              # the chart fires when they exceed 1% of the requests to one API server,
+              # which happens on a quiet control plane. So leave out everything below 30
+              # minutes. A certificate that really expires passes through the range above.
+              - alert: ClientCertificateExpiresSoon
+                expr: |
+                  sum by (instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le=~"604800(\\.0)?"}[1h]))
+                  - sum by (instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le=~"1800(\\.0)?"}[1h]))
+                  > 0
+                for: 5m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: A Kubernetes client certificate expires within 7 days
+                  description: 'Something logs in to {{ $labels.instance }} with a certificate that expires within 7 days. The API server audit log shows who.'
+              - alert: ClientCertificateExpiresSoon
+                expr: |
+                  sum by (instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le=~"86400(\\.0)?"}[1h]))
+                  - sum by (instance) (increase(apiserver_client_certificate_expiration_seconds_bucket{job="apiserver",le=~"1800(\\.0)?"}[1h]))
+                  > 0
+                for: 5m
+                labels:
+                  severity: critical
+                annotations:
+                  summary: A Kubernetes client certificate expires within 24 hours
+                  description: 'Something logs in to {{ $labels.instance }} with a certificate that expires within 24 hours. The API server audit log shows who.'
           - name: home-lab.flux
             rules:
               - alert: FluxResourceNotReady

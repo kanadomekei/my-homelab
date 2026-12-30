@@ -54,8 +54,8 @@ metrics endpoints are explicitly configured.
 
 ## Alerts
 
-Own rules are in `additionalPrometheusRulesMap` of the HelmRelease. They cover Flux
-units, backup age, sealed Vault members, and Ceph. Look at them at
+Own rules are in `additionalPrometheusRulesMap` of the HelmRelease. They cover client
+certificates, Flux units, backup age, sealed Vault members, and Ceph. Look at them at
 `https://prometheus.kanadome.com/alerts`, or run `status-check.sh daily`.
 
 `Watchdog` always fires. It proves that alerting works.

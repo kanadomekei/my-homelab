@@ -20,8 +20,6 @@ CRITICAL_KUSTOMIZATIONS = {
     ("flux-system", "kubevirt-instance"),
     ("flux-system", "kubevirt-manager"),
     ("flux-system", "compute-vm-catalog"),
-    ("flux-system", "crossplane-packages"),
-    ("flux-system", "computeinstance-service"),
     ("flux-system", "vm-workloads"),
 }
 

@@ -1,4 +1,3 @@
-import re
 from pathlib import Path
 
 import yaml
@@ -6,16 +5,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 GITOPS = ROOT / "k8s"
-
-WORKLOAD_REQUESTS = {
-    ("platform.kanadome.com/v1alpha1", "ComputeInstance"),
-    ("platform.kanadome.com/v1alpha1", "ComputeInstanceBackup"),
-    ("postgresql.cnpg.io/v1", "Cluster"),
-}
-
-BACKUP_SCHEDULES = {"manual", "daily", "weekly", "monthly"}
-RETENTION_PATTERN = re.compile(r"^[1-9][0-9]*h$")
-
 
 def yaml_files(root: Path):
     yield from root.rglob("*.yaml")
@@ -25,72 +14,6 @@ def yaml_files(root: Path):
 def load_documents(path: Path):
     with path.open() as stream:
         yield from (document for document in yaml.safe_load_all(stream) if document)
-
-
-def test_platform_services_do_not_commit_workload_requests():
-    offenders = []
-    for path in yaml_files(GITOPS / "control-plane/services"):
-        for document in load_documents(path):
-            identity = (document.get("apiVersion", ""), document.get("kind", ""))
-            if identity in WORKLOAD_REQUESTS:
-                offenders.append(f"{path.relative_to(ROOT)}: {identity[1]}")
-
-    assert offenders == []
-
-
-def test_infrastructure_does_not_commit_workload_requests():
-    offenders = []
-    for path in yaml_files(GITOPS / "infrastructure"):
-        if "upstream" in path.parts:
-            continue
-        for document in load_documents(path):
-            identity = (document.get("apiVersion", ""), document.get("kind", ""))
-            if identity in WORKLOAD_REQUESTS:
-                offenders.append(f"{path.relative_to(ROOT)}: {identity[1]}")
-
-    assert offenders == []
-
-
-def test_resource_computeinstances_have_required_fields():
-    offenders = []
-    for path in yaml_files(GITOPS / "resources"):
-        for document in load_documents(path):
-            if document.get("kind") != "ComputeInstance":
-                continue
-
-            spec = document.get("spec", {})
-            ssh = spec.get("access", {}).get("ssh", {})
-            storage = spec.get("storage", {})
-            backup = spec.get("backup", {})
-
-            required = {
-                "spec.image": spec.get("image"),
-                "spec.size": spec.get("size"),
-                "spec.power": spec.get("power"),
-                "spec.access.ssh.username": ssh.get("username"),
-                "spec.access.ssh.publicKeySecretRef.name": ssh.get(
-                    "publicKeySecretRef", {}
-                ).get("name"),
-                "spec.storage.root or spec.storage.existingRootPVC": storage.get("root")
-                or storage.get("existingRootPVC"),
-            }
-            missing = [field for field, value in required.items() if not value]
-            if missing:
-                offenders.append(f"{path.relative_to(ROOT)}: missing {', '.join(missing)}")
-
-            if backup.get("enabled"):
-                schedule = backup.get("schedule")
-                retention = backup.get("retention")
-                if schedule not in BACKUP_SCHEDULES:
-                    offenders.append(
-                        f"{path.relative_to(ROOT)}: invalid backup schedule {schedule!r}"
-                    )
-                if not retention or not RETENTION_PATTERN.match(str(retention)):
-                    offenders.append(
-                        f"{path.relative_to(ROOT)}: invalid backup retention {retention!r}"
-                    )
-
-    assert offenders == []
 
 
 def test_velero_execution_results_are_not_committed_to_gitops():

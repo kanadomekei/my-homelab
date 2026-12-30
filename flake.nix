@@ -73,8 +73,7 @@
             ++ [ pkgsCf.cf ];
 
           gitopsTools =
-            optionalPackage "fluxcd"
-            ++ optionalPackage "crossplane-cli";
+            optionalPackage "fluxcd";
 
           ciTools = [
             pkgs.gh
@@ -151,7 +150,6 @@
               echo "  kubectl -n rook-ceph get cephcluster"
               echo "  talosctl --nodes 192.168.11.10 version"
               echo "  flux check --pre"
-              echo "  crossplane version --client"
               echo "  cf auth whoami"
               echo "  velero backup get"
               echo "  cilium status"

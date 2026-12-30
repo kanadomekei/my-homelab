@@ -319,7 +319,7 @@ check_snapshots() {
 check_virtualization() {
 	section "Virtualization"
 
-	local kubevirt_phase cdi_phase runtimeclass missing_devices datasource computeinstance_phase computeinstance_root_pvc computeinstance_vm_ready computeinstance_ssh_ready computeinstance_restart_required computeinstance_disk_policy computeinstance_backup_enabled computeinstance_backup_schedule computeinstance_backup_retention vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
+	local kubevirt_phase cdi_phase missing_devices datasource computeinstance_phase computeinstance_root_pvc computeinstance_vm_ready computeinstance_ssh_ready computeinstance_restart_required computeinstance_disk_policy computeinstance_backup_enabled computeinstance_backup_schedule computeinstance_backup_retention vm_ready vm_phase vm_pvc vm_root_volume_pvc vm_data_volume_template vm_root_owner_refs vm_lb_ip
 	kubevirt_phase="$(kubectl -n kubevirt get kubevirt kubevirt -o jsonpath='{.status.phase}' 2>/dev/null || true)"
 	if [[ "$kubevirt_phase" == "Deployed" ]]; then
 		pass "KubeVirt is Deployed"
@@ -332,13 +332,6 @@ check_virtualization() {
 		pass "CDI is Deployed"
 	else
 		fail "CDI phase is ${cdi_phase:-missing}"
-	fi
-
-	runtimeclass="$(kubectl get runtimeclass kata -o name 2>/dev/null || true)"
-	if [[ "$runtimeclass" == "runtimeclass.node.k8s.io/kata" ]]; then
-		pass "RuntimeClass/kata exists"
-	else
-		fail "RuntimeClass/kata is missing"
 	fi
 
 	missing_devices="$(
@@ -440,7 +433,7 @@ check_virtualization() {
 check_platform_api() {
 	section "Platform API"
 
-	local crossplane_ready rbac_ready provider_kubernetes_healthy function_go_templating_healthy function_auto_ready_healthy computeinstance_xrd_established cnpg_ready smoke_cluster_ready smoke_pvc crossview_ready crossview_db_ready crossview_pvc loft_ready loft_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready kratix_ready
+	local crossplane_ready rbac_ready provider_kubernetes_healthy function_go_templating_healthy function_auto_ready_healthy computeinstance_xrd_established cnpg_ready smoke_cluster_ready smoke_pvc cert_manager_ready cert_manager_webhook_ready cert_manager_cainjector_ready
 	crossplane_ready="$(kubectl -n crossplane-system get deploy crossplane -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$crossplane_ready"; then
 		pass "Crossplane deployment ready $crossplane_ready"
@@ -516,41 +509,6 @@ check_platform_api() {
 		fail "CloudNativePG smoke cluster PVC phase is ${smoke_pvc:-missing}"
 	fi
 
-	crossview_ready="$(kubectl -n crossview get deploy crossview -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
-	if same_ready_count "$crossview_ready"; then
-		pass "Crossview deployment ready $crossview_ready"
-	else
-		fail "Crossview deployment ready ${crossview_ready:-missing}"
-	fi
-
-	crossview_db_ready="$(kubectl -n crossview get deploy crossview-postgres -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
-	if same_ready_count "$crossview_db_ready"; then
-		pass "Crossview PostgreSQL deployment ready $crossview_db_ready"
-	else
-		fail "Crossview PostgreSQL deployment ready ${crossview_db_ready:-missing}"
-	fi
-
-	crossview_pvc="$(kubectl -n crossview get pvc crossview-postgres-pvc -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-	if [[ "$crossview_pvc" == "Bound" ]]; then
-		pass "Crossview PostgreSQL PVC is Bound"
-	else
-		fail "Crossview PostgreSQL PVC phase is ${crossview_pvc:-missing}"
-	fi
-
-	loft_ready="$(kubectl -n vcluster-platform get deploy loft -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
-	if same_ready_count "$loft_ready"; then
-		pass "vCluster Platform deployment ready $loft_ready"
-	else
-		fail "vCluster Platform deployment ready ${loft_ready:-missing}"
-	fi
-
-	loft_pvc="$(kubectl -n vcluster-platform get pvc loft-audit -o jsonpath='{.status.phase}' 2>/dev/null || true)"
-	if [[ "$loft_pvc" == "Bound" ]]; then
-		pass "vCluster Platform audit PVC is Bound"
-	else
-		fail "vCluster Platform audit PVC phase is ${loft_pvc:-missing}"
-	fi
-
 	cert_manager_ready="$(kubectl -n cert-manager get deploy cert-manager -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
 	if same_ready_count "$cert_manager_ready"; then
 		pass "cert-manager deployment ready $cert_manager_ready"
@@ -570,13 +528,6 @@ check_platform_api() {
 		pass "cert-manager cainjector deployment ready $cert_manager_cainjector_ready"
 	else
 		fail "cert-manager cainjector deployment ready ${cert_manager_cainjector_ready:-missing}"
-	fi
-
-	kratix_ready="$(kubectl -n kratix-platform-system get deploy kratix-platform-controller-manager -o jsonpath='{.status.readyReplicas}/{.status.replicas}' 2>/dev/null || true)"
-	if same_ready_count "$kratix_ready"; then
-		pass "Kratix platform controller deployment ready $kratix_ready"
-	else
-		fail "Kratix platform controller deployment ready ${kratix_ready:-missing}"
 	fi
 
 	if kubectl api-resources --api-group=pkg.crossplane.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
@@ -603,11 +554,6 @@ check_platform_api() {
 		fail "CloudNativePG PostgreSQL API resources are missing"
 	fi
 
-	if kubectl api-resources --api-group=platform.kratix.io 2>/dev/null | awk 'NR > 1 {found=1} END {exit !found}'; then
-		pass "Kratix platform API resources are registered"
-	else
-		fail "Kratix platform API resources are missing"
-	fi
 }
 
 check_public_endpoints() {
@@ -621,8 +567,6 @@ check_public_endpoints() {
 		https://flux.kanadome.com \
 		https://prometheus.kanadome.com \
 		https://grafana.kanadome.com \
-		https://crossview.kanadome.com \
-		https://vcluster.kanadome.com \
 		https://kubevirt-manager.kanadome.com; do
 		code="$(
 			curl -k -sS \

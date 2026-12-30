@@ -21,12 +21,9 @@ EXPECTED_INGRESS = {
     "hubble.kanadome.com": "http://hubble-ui.kube-system.svc.cluster.local:80",
     "ceph.kanadome.com": "http://rook-ceph-mgr-dashboard.rook-ceph.svc.cluster.local:7000",
     "kubevirt-manager.kanadome.com": "http://kubevirt-manager.kubevirt-manager.svc.cluster.local:8080",
-    "*.knative.kanadome.com": "http://kourier.kourier-system.svc.cluster.local:80",
     "flux.kanadome.com": "http://flux-operator.flux-system.svc.cluster.local:9080",
     "prometheus.kanadome.com": "http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090",
     "grafana.kanadome.com": "http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local:80",
-    "crossview.kanadome.com": "http://crossview-service.crossview.svc.cluster.local:80",
-    "vcluster.kanadome.com": "http://loft.vcluster-platform.svc.cluster.local:80",
 }
 
 FORBIDDEN_SERVICE_PATTERNS = (

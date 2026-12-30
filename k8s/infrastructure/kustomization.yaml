@@ -12,6 +12,5 @@ resources:
   - security/external-secrets
   - security/kubelet-serving-cert-approver
   - security/vault
-  - serverless
   - storage
   - virtualization

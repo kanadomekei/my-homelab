@@ -3,7 +3,8 @@
 1. Create a branch and make the change.
 2. Run `nix develop -c scripts/ci/gitops-preflight.sh`.
 3. For Cilium, Rook/Ceph, Vault, KubeVirt or Velero, also run it with `live`. It
-   does a server dry-run and shows the difference to the cluster.
+   shows the difference of every unit to the cluster. Of a Helm chart it shows only the
+   changed values, not the objects that the chart creates.
 4. Open a PR and merge it when CI passes.
 5. Check the result with `flux get kustomizations` and `status-check.sh daily`.
 

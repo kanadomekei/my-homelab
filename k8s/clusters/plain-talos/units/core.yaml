@@ -93,6 +93,9 @@ spec:
   path: ./k8s/core/secret-store
   dependsOn:
     - name: external-secrets
+  # Ready only while Vault is unsealed. On an empty cluster this holds back every unit
+  # that needs a Secret; their HelmReleases would otherwise use up their retries.
+  wait: true
   deletionPolicy: Orphan
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1

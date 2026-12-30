@@ -16,7 +16,6 @@ HOME_LAB_TUNNEL_ID = "f6e5f285-9614-4bcc-afc6-36d8b65b1145"
 ZONE_NAME = "kanadome.com"
 
 EXPECTED_INGRESS = {
-    "kite.home-lab.kanadome.com": "http://kite.kite-system.svc.cluster.local:8080",
     "kite.kanadome.com": "http://kite.kite-system.svc.cluster.local:8080",
     "hubble.kanadome.com": "http://hubble-ui.kube-system.svc.cluster.local:80",
     "ceph.kanadome.com": "http://rook-ceph-mgr-dashboard.rook-ceph.svc.cluster.local:7000",
@@ -105,6 +104,8 @@ def main():
     for hostname, expected_service in EXPECTED_INGRESS.items():
         if observed.get(hostname) != expected_service:
             failures.append(f"Home-lab ingress mismatch for {hostname}: {observed.get(hostname)} != {expected_service}")
+    for hostname in sorted(set(observed) - set(EXPECTED_INGRESS)):
+        failures.append(f"unexpected Home-lab ingress: {hostname} -> {observed[hostname]}")
 
     fallback_rules = [rule for rule in ingress if "hostname" not in rule]
     if fallback_rules != [{"service": "http_status:404"}]:
@@ -118,10 +119,17 @@ def main():
     print("== Access apps ==")
     apps, error = cf_json("zero-trust", "access", "applications", "list", "--per-page", "100")
     if error:
-        print(f"[WARN] unable to list Access apps: {error}")
+        failures.append(f"unable to list Access apps: {error}")
     else:
+        protected = set()
         for app in apps:
             print(json.dumps({key: app.get(key) for key in ("name", "domain", "type", "updated_at")}, ensure_ascii=False))
+            if any(policy.get("decision") == "bypass" for policy in app.get("policies") or []):
+                failures.append(f"Access app {app.get('name')} lets everyone in")
+            else:
+                protected.update([app.get("domain"), *(app.get("self_hosted_domains") or [])])
+        for hostname in sorted(set(observed) - protected):
+            failures.append(f"{hostname} has no Access application")
 
     print("== DNS records ==")
     records, error = cf_json("dns", "records", "list", "--zone", ZONE_NAME, "--per-page", "200")
@@ -139,7 +147,7 @@ def main():
             print(f"[FAIL] {failure}", file=sys.stderr)
         return 1
 
-    print("[PASS] Home-lab tunnel inventory matches expected ingress and fallback")
+    print("[PASS] Home-lab tunnel inventory matches the expected routes, and each one needs a login")
     return 0
 
 

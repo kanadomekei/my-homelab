@@ -19,27 +19,27 @@ expected Talos node; never approve unrelated pending CSRs in bulk.
 Use `cilium-no-kube-proxy.yaml` before enabling Cilium kube-proxy replacement,
 LB IPAM, and L2 announcements.
 
-Use `cilium-with-kube-proxy.yaml` when rolling back to the current baseline
-where Cilium runs with kube-proxy retained.
+The cluster runs without kube-proxy. `cilium-with-kube-proxy.yaml` brings it back; use
+it only together with turning off `kubeProxyReplacement` in Cilium.
 
 ## Default CNI Removal
 
 Talos installs flannel unless the control plane config says otherwise, and
 recreates it if only the Kubernetes objects are deleted. Once Cilium is healthy,
-apply `cilium-no-default-cni.yaml` to the control-plane node, then delete the
+apply `cilium-no-default-cni.yaml` to every control-plane node, then delete the
 flannel objects:
 
 ```bash
-talosctl -n 192.168.11.10 patch mc --mode=no-reboot \
+talosctl -n 192.168.11.10,192.168.11.3,192.168.11.11 patch mc --mode=no-reboot \
   -p @talos/patches/cilium-no-default-cni.yaml
 kubectl -n kube-system delete ds/kube-flannel cm/kube-flannel-cfg sa/flannel
 kubectl delete clusterrolebinding/flannel clusterrole/flannel
 ```
 
-The generated configs under `.local/plain-talos-rebuild/` do not contain this
-patch: a rebuild uses flannel until Cilium takes over, because Flux needs Pod
-networking to install Cilium. Applying one of those configs to the running
-control plane therefore brings flannel back.
+The running control planes and their saved configs already have this patch. A rebuild of
+the whole cluster needs flannel until Cilium takes over, because Flux needs Pod
+networking to install Cilium: leave the patch out of the configs for that case.
+Applying a config without the patch to a running control plane brings flannel back.
 
 ## Hyper-V Stoppable Worker
 

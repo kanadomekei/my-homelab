@@ -24,9 +24,6 @@ CRITICAL_KUSTOMIZATIONS = {
     ("flux-system", "computeinstance-service"),
     ("flux-system", "computeinstance-backup"),
     ("flux-system", "vm-workloads"),
-    ("flux-system", "knative-serving-crds"),
-    ("flux-system", "knative-serving-core"),
-    ("flux-system", "knative-kourier"),
 }
 
 EXPECTED_VELERO_SCHEDULES = {

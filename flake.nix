@@ -77,14 +77,11 @@
             ++ optionalPackage "crossplane-cli";
 
           ciTools = [
-            pkgs.atlas
             pkgs.gh
             pkgs.gitleaks
             pkgs.kubeconform
             pkgs.go
             pkgs.ko
-            pkgs.nodejs_24
-            pkgs.pnpm
             pkgs.crane
             pkgs.shellcheck
             pkgs.shfmt
@@ -103,7 +100,6 @@
             ++ optionalPackage "ceph"
             ++ optionalPackage "sops"
             ++ optionalPackage "age"
-            ++ optionalPackage "vcluster"
             ++ optionalPackage "kubevirt"
             ++ optionalPackage "nixos-generators"
             ++ optionalPackage "qemu";
@@ -163,7 +159,6 @@
               echo "  velero backup get"
               echo "  cilium status"
               echo "  ceph status"
-              echo "  vcluster list"
             '';
           };
         });

@@ -404,7 +404,8 @@ The disk restore itself is drilled. This whole sequence is not.
    `kubectl -n vm-workloads get pvc debian-12-lan-root`, and set
    `persistentVolumeReclaimPolicy: Retain` on that PersistentVolume.
 4. Delete `pvc/debian-12-lan-root`.
-5. Create a Velero `Restore` as the script does, without `namespaceMapping`.
+5. Create a Velero `Restore` as the script does, without `namespaceMapping`. Keep
+   `writeSparseFiles: true`; the cluster refuses the restore otherwise.
    The disk is filled only when a Pod asks for it, so resume the unit and set
    `runStrategy: Always` again.
 6. Delete the old PersistentVolume once the VM works.

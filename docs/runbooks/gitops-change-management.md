@@ -26,14 +26,14 @@ changes should use PRs.
 Run the offline preflight before opening a PR:
 
 ```bash
-nix develop -c dev/scripts/ci/gitops-preflight.sh offline
+nix develop -c scripts/ci/gitops-preflight.sh offline
 ```
 
 Run the live preflight before merging or applying risky changes when the
 cluster is reachable:
 
 ```bash
-nix develop -c dev/scripts/ci/gitops-preflight.sh live
+nix develop -c scripts/ci/gitops-preflight.sh live
 ```
 
 The live preflight includes server dry-run, ExternalSecret readiness checks,
@@ -43,11 +43,11 @@ The individual commands are:
 
 ```bash
 git diff --check
-nix develop -c dev/scripts/ci/render-gitops.py /tmp/rendered --helm
-nix develop -c python dev/scripts/ci/validate-gitops-policy.py /tmp/rendered/flux-system.yaml
-nix develop -c bash -lc "find dev/scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
-nix develop -c python dev/scripts/ci/restore-drill-status.py --offline
-nix develop -c python dev/scripts/ci/vault-material-status.py --ci
+nix develop -c scripts/ci/render-gitops.py /tmp/rendered --helm
+nix develop -c python scripts/ci/validate-gitops-policy.py /tmp/rendered/flux-system.yaml
+nix develop -c bash -lc "find scripts -type f -name '*.py' -print0 | xargs -0 python -m py_compile"
+nix develop -c python scripts/ci/restore-drill-status.py --offline
+nix develop -c python scripts/ci/vault-material-status.py --ci
 kubectl apply --dry-run=server -f /tmp/rendered/flux-system.yaml
 ```
 
@@ -62,7 +62,7 @@ kubectl kustomize k8s/resources >/tmp/workloads-rendered.yaml
 For a single component:
 
 ```bash
-kubectl kustomize k8s/infrastructure/backup/velero >/tmp/velero-rendered.yaml
+kubectl kustomize k8s/platform/velero >/tmp/velero-rendered.yaml
 kubectl apply --dry-run=server -f /tmp/velero-rendered.yaml
 ```
 
@@ -75,7 +75,7 @@ validate the root kustomization after Flux has created it.
 Before applying a risky change:
 
 ```bash
-nix develop -c dev/scripts/ci/gitops-preflight.sh live
+nix develop -c scripts/ci/gitops-preflight.sh live
 ```
 
 After merge:
@@ -207,7 +207,7 @@ than committing a long-lived suspended state.
 CI also compiles repository Python scripts and validates
 `restore-drill-evidence.json` offline so broken restore evidence updates fail
 before merge. Live Velero Backup/Restore checks still require running
-`dev/scripts/ci/restore-drill-status.py` against the cluster.
+`scripts/ci/restore-drill-status.py` against the cluster.
 
 CI also validates Vault recovery material handling in repository-safe mode:
 `.local/vault-init.json` and `.local/vault-snapshots/` must be ignored by Git

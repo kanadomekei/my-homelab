@@ -58,7 +58,7 @@ my-homelab/
 | `k8s/infrastructure` | Cluster substrate: networking, storage, security, backup, observability, virtualization, and serverless foundations. |
 | `k8s/control-plane` | Platform control plane: Crossplane, platform APIs, catalogs, database operators, registry, platform UIs, and virtual-cluster services. |
 | `k8s/resources` | Concrete VM, DB, app, virtual-cluster, smoke, and production resource requests. |
-| `dev/scripts` | CI, operational, build, smoke, and developer helper scripts. |
+| `scripts` | CI, operational, build, smoke, and developer helper scripts. |
 | `dev/bootstrap` | Cluster bootstrap, reinstall, PXE, and disaster-recovery inputs. |
 | `dev/nix` | Nix helper notes and future Nix modules or package definitions. |
 | `docs/design` | Active platform design notes and staged implementation plans. |
@@ -73,7 +73,7 @@ platform/gitops
   -> k8s
 
 scripts
-  -> dev/scripts
+  -> scripts
 
 bootstrap
   -> dev/bootstrap
@@ -115,7 +115,7 @@ Run validation through the Nix development environment:
 
 ```sh
 nix develop -c pytest -q tests/policy
-nix develop -c dev/scripts/ci/gitops-preflight.sh offline
+nix develop -c scripts/ci/gitops-preflight.sh offline
 git diff --check
 ```
 

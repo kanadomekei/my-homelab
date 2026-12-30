@@ -30,7 +30,7 @@ Expected:
 ```bash
 nix develop -c cf auth whoami
 nix develop -c cf tunnels list --tun-types cfd_tunnel --is-deleted=false
-nix develop -c python dev/scripts/ops/cloudflare-inventory.py
+nix develop -c python scripts/ops/cloudflare-inventory.py
 ```
 
 Expected Home-lab tunnel:

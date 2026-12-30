@@ -120,7 +120,7 @@ provided storage`. Snapshots in the broken repositories were unrecoverable. The
 repositories were deleted and re-initialized on 2026-12-16.
 
 The intended rule set is tracked in
-`../../dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json`.
+`../../cloudflare/r2-home-lab-backup-lifecycle.json`.
 `update` replaces every rule on the bucket, so review the current rules and
 the dry-run request before applying:
 
@@ -128,12 +128,12 @@ the dry-run request before applying:
 export CLOUDFLARE_ACCOUNT_ID=cbe99eea7a3062601170e6b35dcb630d
 nix develop -c cf r2 buckets lifecycle get home-lab-backup
 nix develop -c cf r2 buckets lifecycle update home-lab-backup \
-  --rules @dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json --dry-run
+  --rules @cloudflare/r2-home-lab-backup-lifecycle.json --dry-run
 nix develop -c cf r2 buckets lifecycle update home-lab-backup \
-  --rules @dev/bootstrap/cloudflare/r2-home-lab-backup-lifecycle.json
+  --rules @cloudflare/r2-home-lab-backup-lifecycle.json
 ```
 
-`dev/scripts/ops/status-check.sh weekly` verifies the live rules, including
+`scripts/ops/status-check.sh weekly` verifies the live rules, including
 that no expiration rule reaches `velero/plain-talos/kopia/`.
 
 ## Restore Policy
@@ -173,7 +173,7 @@ ComputeInstance backup helper creates a temporary read-only helper Pod for the
 stopped root PVC, then verifies that the Velero Backup reports completed CSI
 snapshots.
 
-Use `dev/scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
+Use `scripts/ops/kubevirt-vm-restore-drill.sh` for the recurring
 disposable stopped-VM restore drill before touching production VM disks.
 
 For VM-specific guidance, see `virtualization.md` and

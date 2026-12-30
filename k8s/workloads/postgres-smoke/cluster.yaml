@@ -1,0 +1,17 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: smoke-pg
+  namespace: postgres-smoke
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17@sha256:8fa2cd169b6bb748eea4e8a3fb0a15c40ad748f7f880cc2c7eb486a3334535dd
+  storage:
+    storageClass: ceph-block
+    size: 1Gi
+  monitoring:
+    enablePodMonitor: false
+  bootstrap:
+    initdb:
+      database: app
+      owner: app

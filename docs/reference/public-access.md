@@ -58,7 +58,7 @@ disables kube-proxy through Talos machine configuration and points Cilium at
 the local KubePrism endpoint, `localhost:7445`.
 
 The production VM LAN range is `192.168.11.240-192.168.11.249` and is managed
-by `k8s/infrastructure/network/cilium-l2`. The router DHCP scope must
+by `k8s/core/cilium-config`. The router DHCP scope must
 exclude this range; Git can reserve it for Cilium but cannot enforce the router
 DHCP setting. The first GitOps-managed VM request is
 `ComputeInstance/vm-workloads/debian-12-lan`; its SSH IP is auto-assigned from the
@@ -76,8 +76,8 @@ use Cloudflare DNS-01 for Let's Encrypt certificates. It points at a private
 LAN address and should not be proxied through Cloudflare.
 
 ```bash
-dev/scripts/smoke/cilium-l2-vm-canary.sh check
-dev/scripts/ops/talos-kube-proxy-mode.sh
+scripts/smoke/cilium-l2-vm-canary.sh check
+scripts/ops/talos-kube-proxy-mode.sh
 
 VM_IP="$(kubectl -n vm-workloads get computeinstance debian-12-lan -o jsonpath='{.status.lanIP}')"
 ssh -i ~/.ssh/id_ed25519 "kanadome@${VM_IP}"
@@ -103,7 +103,7 @@ Use `cf` from the Nix dev shell for Cloudflare API checks (see
 ```bash
 nix develop -c cf auth whoami
 nix develop -c cf tunnels list --tun-types cfd_tunnel --is-deleted=false
-nix develop -c python dev/scripts/ops/cloudflare-inventory.py
+nix develop -c python scripts/ops/cloudflare-inventory.py
 ```
 
 Confirm the remote configuration before changing fallback rules, especially

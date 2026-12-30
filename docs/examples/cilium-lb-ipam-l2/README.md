@@ -6,7 +6,7 @@ the GitOps cluster kustomization.
 The permanent VM LAN pool is managed in:
 
 ```text
-k8s/infrastructure/network/cilium-l2
+k8s/core/cilium-config
 ```
 
 That production pool owns `192.168.11.240-192.168.11.249`. Do not create
@@ -27,8 +27,8 @@ The cluster is expected to already have:
 Check that with:
 
 ```bash
-dev/scripts/smoke/cilium-l2-vm-canary.sh check
-dev/scripts/ops/talos-kube-proxy-mode.sh
+scripts/smoke/cilium-l2-vm-canary.sh check
+scripts/ops/talos-kube-proxy-mode.sh
 ```
 
 ## Preferred Disposable Test
@@ -38,7 +38,7 @@ verifies SSH over L2, checks restart persistence, and cleans up.
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-dev/scripts/smoke/cilium-l2-vm-smoke-test.sh
+scripts/smoke/cilium-l2-vm-smoke-test.sh
 ```
 
 ## Manual Debug Path
@@ -47,9 +47,9 @@ For manual debugging against `vm-workloads/debian-12-demo`:
 
 ```bash
 export CILIUM_L2_CANARY_IP=192.168.11.239
-dev/scripts/smoke/cilium-l2-vm-canary.sh apply
-dev/scripts/smoke/cilium-l2-vm-canary.sh ssh
-dev/scripts/smoke/cilium-l2-vm-canary.sh delete
+scripts/smoke/cilium-l2-vm-canary.sh apply
+scripts/smoke/cilium-l2-vm-canary.sh ssh
+scripts/smoke/cilium-l2-vm-canary.sh delete
 ```
 
 Override `CILIUM_L2_CANARY_NAMESPACE`, `CILIUM_L2_CANARY_VM_NAME`,
@@ -71,7 +71,7 @@ ssh validator@<assigned-lan-ip>
 Rollback:
 
 ```bash
-dev/scripts/smoke/cilium-l2-vm-canary.sh delete
+scripts/smoke/cilium-l2-vm-canary.sh delete
 
 kubectl delete -f docs/examples/cilium-lb-ipam-l2/debian-12-ssh-loadbalancer.yaml --ignore-not-found
 kubectl delete -f docs/examples/cilium-lb-ipam-l2/cilium-l2-policy.yaml --ignore-not-found

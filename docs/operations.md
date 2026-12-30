@@ -216,5 +216,5 @@ Expected: `200` for every URL.
 Cilium is configured with `k8sServiceHost: localhost` and
 `k8sServicePort: 7445`, which uses Talos KubePrism on each node. If KubePrism
 is disabled or moved, update
-`k8s/infrastructure/network/cilium/helmrelease.yaml` before reconciling
+`k8s/core/cilium/helmrelease.yaml` before reconciling
 Cilium.

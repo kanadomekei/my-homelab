@@ -113,4 +113,4 @@ a dense model, so beside the embedding model it drops to about 3 tokens/s.
 
 Cluster apps can reach the API at `llm-rtx4070.ai-system.svc.cluster.local:8080`,
 and Prometheus still collects GPU metrics, both through
-`k8s/control-plane/services/ai/inference-bridge`.
+`k8s/workloads/inference-bridge`.

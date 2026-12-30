@@ -105,6 +105,21 @@ kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
   policies=external-secrets \
   ttl=24h
 
+# For vault-backup.timer on the PC: it may only read a snapshot.
+kubectl -n vault exec -i vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault policy write backup - <<'POLICY'
+path "sys/storage/raft/snapshot" {
+  capabilities = ["read"]
+}
+POLICY
+
+kubectl -n vault exec vault-0 -- env VAULT_TOKEN="$VAULT_TOKEN" \
+  vault write auth/kubernetes/role/backup \
+  bound_service_account_names=vault-backup \
+  bound_service_account_namespaces=vault \
+  policies=backup \
+  ttl=10m
+
 unset VAULT_TOKEN
 ```
 

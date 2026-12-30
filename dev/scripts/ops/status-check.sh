@@ -166,17 +166,18 @@ check_vault() {
 	done
 }
 
-check_etcd_backup() {
-	section "etcd backup"
+check_local_backups() {
+	section "etcd and Vault backups on this PC"
 
-	local dir="${ETCD_BACKUP_DIR:-$HOME/backups/etcd}"
-	local recent
-	recent="$(find "$dir" -maxdepth 1 -type f -name 'etcd-*.db.zst' -mmin -2880 2>/dev/null | sort | tail -1)"
-	if [[ -n "$recent" ]]; then
-		pass "etcd snapshot from the last 48 hours: $recent"
-	else
-		fail "no etcd snapshot from the last 48 hours in $dir"
-	fi
+	local name recent
+	for name in etcd vault; do
+		recent="$(find "$HOME/backups/$name" -maxdepth 1 -type f -name "${name}-*" ! -name '*.part' -mmin -2880 2>/dev/null | sort | tail -1)"
+		if [[ -n "$recent" ]]; then
+			pass "$name backup from the last 48 hours: $recent"
+		else
+			fail "no $name backup from the last 48 hours in $HOME/backups/$name"
+		fi
+	done
 }
 
 check_velero() {
@@ -761,7 +762,7 @@ if [[ "$failed" == false ]]; then
 	check_flux
 	check_ceph
 	check_vault
-	check_etcd_backup
+	check_local_backups
 	check_velero
 	check_snapshots
 	check_virtualization

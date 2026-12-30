@@ -186,11 +186,12 @@ elif kubectl -n "$NAMESPACE" get "vmi/${NAME}" >/dev/null 2>&1; then
 	if [[ "$REQUIRE_STOPPED" == "true" ]]; then
 		fail "VirtualMachineInstance/${NAME} is running; COMPUTEINSTANCE_BACKUP_REQUIRE_STOPPED=true refuses to stop it"
 	fi
+	# Set before the patch, so a failed stop still restores the power state.
+	stopped_by_script="true"
 	kubectl -n "$NAMESPACE" patch "computeinstance/${NAME}" \
 		--type=merge \
 		-p '{"spec":{"power":"Stopped"}}'
 	kubectl -n "$NAMESPACE" wait "vmi/${NAME}" --for=delete --timeout=10m
-	stopped_by_script="true"
 	pass "VirtualMachineInstance/${NAME} stopped"
 else
 	pass "VirtualMachineInstance/${NAME} is already absent"

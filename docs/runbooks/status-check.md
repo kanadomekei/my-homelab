@@ -64,15 +64,15 @@ Expected:
 - all Vault Pods are `1/1 Running`;
 - `sealed` is `false` for every Pod.
 
-## etcd Backup
+## etcd and Vault Backups
 
 ```bash
-systemctl --user list-timers etcd-backup.timer
-ls -lh ~/backups/etcd | tail -3
+systemctl --user list-timers '*-backup.timer'
+ls -lh ~/backups/etcd ~/backups/vault
 ```
 
-Expected: the newest snapshot is less than 48 hours old. See
-`../reference/backup.md`, etcd.
+Expected: the newest file in each is less than 48 hours old. See
+`../reference/backup.md`.
 
 ## Velero
 

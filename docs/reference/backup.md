@@ -53,6 +53,20 @@ On 2026-12-30 a snapshot was loaded into a throwaway local etcd and all keys wer
 readable. The Talos recovery itself has not been drilled. Ceph and Vault data are not
 in etcd and need their own recovery.
 
+## Vault
+
+`vault-backup.timer` on the RTX 4070 PC saves a Raft snapshot every day at 04:50
+to `~/backups/vault` and keeps 14. The content is encrypted by Vault and needs
+the unseal keys. Restore: `../runbooks/vault-manual-unseal.md`.
+
+## Not Backed Up
+
+| Data | Why |
+| --- | --- |
+| Harbor images | Can be built and pushed again |
+| Grafana, Prometheus, Alertmanager | Dashboards and rules are in Git; metrics are kept 7 days |
+| Kubernetes Secrets in Velero | ESO recreates them from Vault, and the bucket must not hold them |
+
 ## Snapshot Support
 
 - The CSI snapshot controller is installed.
@@ -83,7 +97,6 @@ App-data schedules include:
 
 - `kite-system`
 - `vault`
-- `kubevirt-manager`
 
 ## Retention
 

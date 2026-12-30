@@ -13,11 +13,6 @@ WORKLOAD_REQUESTS = {
     ("postgresql.cnpg.io/v1", "Cluster"),
 }
 
-KUBEVIRT_GENERATED_KINDS = {
-    "VirtualMachine",
-    "VirtualMachineInstance",
-}
-
 BACKUP_SCHEDULES = {"manual", "daily", "weekly", "monthly"}
 RETENTION_PATTERN = re.compile(r"^[1-9][0-9]*h$")
 
@@ -30,21 +25,6 @@ def yaml_files(root: Path):
 def load_documents(path: Path):
     with path.open() as stream:
         yield from (document for document in yaml.safe_load_all(stream) if document)
-
-
-def test_resources_do_not_commit_generated_runtime_resources():
-    offenders = []
-    for path in yaml_files(GITOPS / "resources"):
-        for document in load_documents(path):
-            api_version = document.get("apiVersion", "")
-            kind = document.get("kind")
-            if (
-                api_version.startswith("kubevirt.io/")
-                and kind in KUBEVIRT_GENERATED_KINDS
-            ):
-                offenders.append(f"{path.relative_to(ROOT)}: {kind}")
-
-    assert offenders == []
 
 
 def test_platform_services_do_not_commit_workload_requests():

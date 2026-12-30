@@ -1,0 +1,30 @@
+# Holds only a public key, so it can live in Git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: debian-12-lan-cloudinit
+  namespace: vm-workloads
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    app.kubernetes.io/name: debian-12-lan
+    app.kubernetes.io/part-of: vm-workloads
+type: Opaque
+stringData:
+  userdata: |
+    #cloud-config
+    bootcmd:
+      - [sh, -c, "printf '[Match]\nName=enp1s0\n\n[Network]\nDHCP=yes\n' > /etc/systemd/network/10-enp1s0.network"]
+    users:
+      - name: kanadome
+        groups:
+          - sudo
+          - wheel
+        shell: /bin/bash
+        sudo: ALL=(ALL) NOPASSWD:ALL
+        lock_passwd: true
+        ssh_authorized_keys:
+          - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICrdaVOAoBcH4PC71gxtfmB4PmPUhnzEcEhTluoyZDOm keita@kanadome.com"
+    ssh_pwauth: false
+    disable_root: true
+    package_update: false

@@ -59,11 +59,13 @@ spec:
       args:
         - |
           disk=/disk/disk.img
+          hex() { od -An -v -tx1 -j "\$1" -N "\$2" "\$disk" | tr -d ' \n'; }
           ls -l "\$disk"
-          [ "\$(dd if="\$disk" bs=1 skip=510 count=2 2>/dev/null | od -An -tx1 | tr -d ' ')" = 55aa ]
-          [ "\$(dd if="\$disk" bs=1 skip=512 count=8 2>/dev/null)" = "EFI PART" ]
-          start="\$(fdisk -l "\$disk" 2>/dev/null | awk '\$1 == 1 {print \$2}')"
-          [ "\$(dd if="\$disk" bs=1 skip="\$((start * 512 + 1080))" count=2 2>/dev/null | od -An -tx1 | tr -d ' ')" = 53ef ]
+          [ "\$(hex 510 2)" = 55aa ] || { echo "no boot signature"; exit 1; }
+          [ "\$(hex 512 8)" = 4546492050415254 ] || { echo "no GPT header"; exit 1; }
+          # The first GPT entry is the root partition. Its start sector is at byte 32.
+          start="\$(od -An -tu8 -j 1056 -N 8 "\$disk" | tr -d ' ')"
+          [ "\$(hex "\$((start * 512 + 1080))" 2)" = 53ef ] || { echo "no ext4 at sector \$start"; exit 1; }
           echo "root filesystem found at sector \$start"
       securityContext:
         allowPrivilegeEscalation: false
@@ -85,9 +87,11 @@ for _ in $(seq 540); do
 done
 [[ "$phase" == "Completed" ]] || { echo "[FAIL] restore/$restore phase is $phase" >&2 && exit 1; }
 
-if ! kubectl -n "$DRILL_NS" wait pod/check --for=jsonpath='{.status.phase}'=Succeeded --timeout=5m; then
-	kubectl -n "$DRILL_NS" logs check >&2 || true
-	exit 1
-fi
+for _ in $(seq 60); do
+	phase="$(kubectl -n "$DRILL_NS" get pod/check -o jsonpath='{.status.phase}')"
+	[[ "$phase" == Succeeded || "$phase" == Failed ]] && break
+	sleep 5
+done
 kubectl -n "$DRILL_NS" logs check
+[[ "$phase" == Succeeded ]] || { echo "[FAIL] the restored disk did not pass the check" >&2 && exit 1; }
 echo "[PASS] $backup restores: record it in docs/runbooks/restore-drill-evidence.json"

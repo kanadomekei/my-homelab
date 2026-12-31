@@ -3,3 +3,17 @@ kind: Kustomization
 
 resources:
   - cdi-operator.yaml
+
+# The operator deletes the unused v1alpha1 from its own CRD. Leaving it in here
+# makes Flux and the operator overwrite each other on every reconciliation.
+# The test stops the build if a new release changes the order of the versions.
+patches:
+  - target:
+      kind: CustomResourceDefinition
+      name: cdis.cdi.kubevirt.io
+    patch: |-
+      - op: test
+        path: /spec/versions/0/name
+        value: v1alpha1
+      - op: remove
+        path: /spec/versions/0

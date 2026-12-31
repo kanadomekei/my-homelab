@@ -6,19 +6,19 @@
       "id": "namespace-restore-smoke",
       "name": "Namespace restore smoke test",
       "cadence_days": 35,
-      "last_success_at": "2026-12-16T11:22:43Z",
-      "backup": "manual-smoke-20261216202231",
-      "restore": "manual-smoke-20261216202231-restore",
-      "result": "Velero backed up 3/3 and restored 4/4 items from R2 with zero errors (2 acceptable warnings); ConfigMap value restored as velero-r2-ok.",
-      "cleanup": "Temporary namespace deleted."
+      "last_success_at": "2026-12-31T00:48:24Z",
+      "backup": "manual-smoke-20261231094800",
+      "restore": "manual-smoke-20261231094800-restore",
+      "result": "scripts/ops/restore-drill.sh backed a ConfigMap up to R2, deleted its namespace, restored it and read the same value back.",
+      "cleanup": "Scratch namespace deleted by the script."
     },
     {
       "id": "csi-pvc-snapshot-smoke",
       "name": "CSI PVC snapshot smoke test",
       "cadence_days": 35,
-      "last_success_at": "2026-12-16T11:23:31Z",
-      "result": "Ceph RBD VolumeSnapshot source-snapshot became readyToUse, restored into restored PVC (Bound), and the reader Pod verified snapshot-ok.",
-      "cleanup": "Temporary namespace deleted."
+      "last_success_at": "2026-12-31T00:47:24Z",
+      "result": "scripts/ops/restore-drill.sh wrote a value to a Ceph volume, took a snapshot, created a new volume from it and read the same value back.",
+      "cleanup": "Scratch namespace deleted by the script."
     },
     {
       "id": "kite-pvc-restore",

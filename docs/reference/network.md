@@ -7,18 +7,17 @@ API through Talos KubePrism at `localhost:7445` on each node.
 
 | Range | Use |
 | --- | --- |
-| `192.168.11.230-239` | Services for the LAN. Harbor: `192.168.11.230`, `harbor.lan.kanadome.com` |
 | `192.168.11.240-249` | VMs. `debian-12-lan`: `192.168.11.240` |
 
-The router's DHCP range must exclude both. Git cannot enforce that. A Service of
+The router's DHCP range must exclude it. Git cannot enforce that. A Service of
 type `LoadBalancer` gets an address only with these labels:
 
 ```yaml
 exposure.kanadome.com/l2: "true"
-exposure.kanadome.com/lb-pool: vm-lan # or platform-lan
+exposure.kanadome.com/lb-pool: vm-lan
 ```
 
-The pools and the L2 announcements are in `k8s/core/cilium-config`. To find the
+The pool and the L2 announcement are in `k8s/core/cilium-config`. To find the
 node that answers for an address:
 
 ```bash
@@ -47,9 +46,6 @@ new route is public at once: **create the Access application before the route.**
 `scripts/ops/cloudflare-inventory.py` compares the live routes with the expected
 ones and is part of the weekly status check. Update `EXPECTED_INGRESS` there when
 a route changes.
-
-`harbor.lan.kanadome.com` has a public DNS record for its certificate, but it
-points at a LAN address. Do not proxy it.
 
 ## Pod Access
 

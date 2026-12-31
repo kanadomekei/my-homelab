@@ -97,25 +97,3 @@ spec:
   # that needs a Secret; their HelmReleases would otherwise use up their retries.
   wait: true
   deletionPolicy: Orphan
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: cert-manager
-  namespace: flux-system
-spec:
-  path: ./k8s/core/cert-manager
-  wait: true
-  deletionPolicy: Orphan
----
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: cert-manager-config
-  namespace: flux-system
-spec:
-  path: ./k8s/core/cert-manager-config
-  dependsOn:
-    - name: cert-manager
-    - name: secret-store
-  deletionPolicy: Orphan

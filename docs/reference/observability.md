@@ -2,7 +2,7 @@
 
 ## Monitoring Stack
 
-Prometheus, Alertmanager, Grafana, kube-state-metrics, and node-exporter are
+Prometheus, Grafana, kube-state-metrics, and node-exporter are
 installed with the `kube-prometheus-stack` Helm chart in the `monitoring`
 namespace.
 
@@ -13,7 +13,7 @@ k8s/platform/monitoring
 ```
 
 Prometheus retains seven days of metrics and stores data on a `20Gi`
-`ceph-block` PVC. Alertmanager uses a `2Gi` `ceph-block` PVC. Grafana uses a
+`ceph-block` PVC. Grafana uses a
 `5Gi` `ceph-block` PVC.
 
 Prometheus and Grafana are exposed through the Home-lab Cloudflare Tunnel:
@@ -31,8 +31,7 @@ through `grafana.admin.existingSecret`.
 
 Grafana datasources are provisioned by kube-prometheus-stack:
 
-- `Prometheus`, default datasource, uid `prometheus`;
-- `Alertmanager`, uid `alertmanager`.
+- `Prometheus`, default datasource, uid `prometheus`.
 
 Dashboards are loaded by the Grafana sidecar from ConfigMaps labeled
 `grafana_dashboard=1`. The custom `Home Lab Platform` dashboard summarizes
@@ -60,8 +59,8 @@ certificates, Flux units, backup age, sealed Vault members, and Ceph. Look at th
 
 `Watchdog` always fires. It proves that alerting works.
 
-**No alert is sent anywhere, on purpose** (decided 2026-12-30). Alertmanager has only a
-`null` receiver, so look at the alerts regularly.
+**No alert is sent anywhere, on purpose** (decided 2026-12-30). Alertmanager is not
+installed, so look at the alerts regularly.
 
 ## Vault Metrics
 

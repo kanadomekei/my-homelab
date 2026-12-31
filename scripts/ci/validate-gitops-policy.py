@@ -13,14 +13,13 @@ from pathlib import Path
 import yaml
 
 # Losing one of these by accident loses data or the whole cluster.
-PROTECTED_NAMESPACES = {"harbor", "kite-system", "monitoring", "rook-ceph", "vault", "velero", "vm-workloads"}
+PROTECTED_NAMESPACES = {"kite-system", "monitoring", "rook-ceph", "vault", "velero", "vm-workloads"}
 PROTECTED_RELEASES = {
     ("kube-system", "cilium"),
     ("rook-ceph", "rook-ceph"),
     ("rook-ceph", "rook-ceph-cluster"),
     ("vault", "vault"),
     ("velero", "velero"),
-    ("harbor", "harbor"),
     ("kite-system", "kite"),
 }
 # Holds only an SSH public key.

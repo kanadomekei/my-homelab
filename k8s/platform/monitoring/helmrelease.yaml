@@ -38,10 +38,13 @@ spec:
       enabled: false
     defaultRules:
       rules:
+        alertmanager: false
         kubeProxy: false
       disabled:
         # Replaced by ClientCertificateExpiresSoon below.
         KubeClientCertificateExpiration: true
+        # There is no Alertmanager.
+        PrometheusNotConnectedToAlertmanagers: true
     windowsMonitoring:
       enabled: false
     grafana:
@@ -55,35 +58,13 @@ spec:
         storageClassName: ceph-block
         size: 5Gi
       defaultDashboardsTimezone: Asia/Tokyo
+      sidecar:
+        datasources:
+          alertmanager:
+            enabled: false
+    # Alerts are not sent anywhere. Prometheus and status-check.sh show them.
     alertmanager:
-      enabled: true
-      alertmanagerSpec:
-        storage:
-          volumeClaimTemplate:
-            spec:
-              storageClassName: ceph-block
-              accessModes:
-                - ReadWriteOnce
-              resources:
-                requests:
-                  storage: 2Gi
-      config:
-        global:
-          resolve_timeout: 5m
-        route:
-          group_by:
-            - alertname
-            - namespace
-          group_wait: 30s
-          group_interval: 5m
-          repeat_interval: 12h
-          receiver: "null"
-          routes:
-            - receiver: "null"
-              matchers:
-                - alertname = "Watchdog"
-        receivers:
-          - name: "null"
+      enabled: false
     prometheus:
       prometheusSpec:
         retention: 7d

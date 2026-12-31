@@ -74,9 +74,6 @@ Current Vault-backed Secrets:
 | `kite-system/kite-config` | `secret/data/kite/config` |
 | `kite-system/kite-runtime` | `secret/data/kite/runtime` |
 | `monitoring/grafana-admin-credentials` | `secret/data/grafana/admin` |
-| `harbor/harbor-secrets` | `secret/data/harbor/config` |
-| `harbor/harbor-robot-platform-publisher` | `secret/data/harbor/robot/platform-publisher` |
-| `cert-manager/cloudflare-dns-api-token` | `secret/data/cert-manager/cloudflare-dns` |
 
 Secrets intentionally not backed by Vault:
 

@@ -14,8 +14,10 @@ Never do both at once, never skip a minor version, and never touch two nodes at 
    nix develop -c scripts/ops/status-check.sh daily
    ```
 
-3. Have the unseal keys ready. A node restart seals the Vault member on that node.
-4. The VM stops while its node restarts.
+3. `talosctl version --client` must be at least the minor version of the target Talos. An older
+   one refuses to upgrade Kubernetes. Refresh it with `nix flake update nixpkgs`.
+4. Have the unseal keys ready. A node restart seals the Vault member on that node.
+5. The VM stops while its node restarts.
 
 ## Talos
 
@@ -28,6 +30,9 @@ source talos/versions.env
 kubectl -n rook-ceph exec deploy/rook-ceph-tools -- ceph osd set noout
 nix develop -c talosctl -e $ip -n $ip upgrade --image $TALOS_INSTALLER:$version
 ```
+
+For the optional worker add `--drain=false`: `talosctl` cannot get the access it needs to
+drain from a node that is not a control plane, and stops before the restart.
 
 Continue with the next node only when all of this is true:
 
@@ -53,5 +58,10 @@ There is no way back to an older minor version except an etcd restore.
 
 ## After
 
-Change `talos/versions.env` to the new versions, render, and compare every node with
-`apply-config --dry-run`. Then run `status-check.sh weekly`.
+Change `talos/versions.env` to the new versions, render, and apply the configs as in
+[talos/README.md](../../talos/README.md) until the dry run shows no difference. Then run
+`status-check.sh weekly`.
+
+Last done on 2026-12-31: Talos 1.12.6 to 1.13.14 to 1.14.9, then Kubernetes 1.34.3 to
+1.35.12. Each control plane took about four minutes. Kubernetes 1.36 needs a newer Cilium
+first: 1.19 supports up to 1.35. Check KubeVirt too.

@@ -15,7 +15,7 @@ Volume=open-webui-data.volume:/app/backend/data
 # the next restart. Chats, users, and documents are still persisted.
 Environment=ENABLE_PERSISTENT_CONFIG=false
 Environment=ENABLE_OLLAMA_API=false
-# Answers come from homelab-llm-engine on the PC itself. Only its models are
+# Answers come from Skiff on the PC itself. Only its models are
 # listed: a chat model of llama-swap would compete with it for VRAM.
 Environment=OPENAI_API_BASE_URL=http://host.containers.internal:8090/v1
 Environment=DEFAULT_MODELS=gemma-4-26B-A4B-it-qat-UD-Q4_K_XL

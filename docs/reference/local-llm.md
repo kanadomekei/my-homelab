@@ -39,7 +39,7 @@ home-cloud cluster: apps, Prometheus
 | Topic | Decision | Reason |
 | --- | --- | --- |
 | API gateway | llama-swap only; no LiteLLM, PostgreSQL, or Caddy | Its `apiKeys` cover the API and web UI, which is enough for one user. |
-| Chat answers | homelab-llm-engine, since 2026-12-31 | The owner's own engine, for models larger than VRAM. llama-swap stays for the embedding model, which it cannot run. |
+| Chat answers | [Skiff](https://github.com/kanadomekei/skiff), since 2026-12-31 | The owner's own engine, for models larger than VRAM. llama-swap stays for the embedding model, which it cannot run. |
 | Remote access | Tailscale Serve | Already on the PC, and API clients need no extra Cloudflare Access headers. |
 | Model names | Role aliases `chat`, `code`, `embed` | A role can move to another model without changing clients. |
 | Open WebUI settings | `ENABLE_PERSISTENT_CONFIG=false` | The Quadlet file stays the source of truth. |

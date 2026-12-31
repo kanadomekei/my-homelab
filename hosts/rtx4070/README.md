@@ -10,14 +10,15 @@ Design: `docs/reference/local-llm.md`.
 | Service | Address | Role |
 | --- | --- | --- |
 | `open-webui` | `127.0.0.1:3000` | Chat, RAG, web search |
-| `llm-engine` | `:8090`, only from this PC | [homelab-llm-engine](https://github.com/kanadomekei/homelab-llm-engine): answers for Open WebUI and OpenCode (`ENGINE_API_KEY`) |
+| `llm-engine` | `:8090`, only from this PC | [Skiff](https://github.com/kanadomekei/skiff): answers for Open WebUI and OpenCode (`ENGINE_API_KEY`) |
 | `llama-swap` | `:8080` | Embeddings, and an API with more chat models (`INFERENCE_API_KEY`) |
 | `searxng` | internal only | Web search backend |
 | `nvidia-gpu-exporter` | `:9835` | GPU metrics for Prometheus |
 
 ## Engine
 
-`llm-engine` runs from its own copy in `~/.local/share/homelab-llm-engine`, so
+`llm-engine` runs Skiff, which was called homelab-llm-engine; the folders keep that
+name. It has its own copy in `~/.local/share/homelab-llm-engine`, so
 work in `~/prod/homelab-llm-engine` does not reach the chat. It loads a model when
 a question comes and unloads it after 10 idle minutes. Its chat models and those of
 llama-swap do not know of each other and compete for VRAM: use one at a time.

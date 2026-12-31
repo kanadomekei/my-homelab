@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the server of homelab-llm-engine for llm-engine.service. It uses its own
+# Run the server of Skiff for llm-engine.service. It uses its own
 # copy of the repository, so that work in ~/prod does not reach the chat.
 set -euo pipefail
 cd "$HOME/.local/share/homelab-llm-engine"

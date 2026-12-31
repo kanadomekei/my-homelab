@@ -48,15 +48,15 @@ Tracked, non-secret inputs:
 
 ```text
 scripts/ops/hyperv-talos-worker.ps1
-talos/patches/talos-hyperv-a6.yaml
+talos/cluster.yaml
+talos/nodes/talos-hyperv-a6.yaml
 ```
 
 Local generated inputs containing Talos PKI:
 
 ```text
-.local/plain-talos-rebuild/base/worker.yaml
-.local/plain-talos-rebuild/patches/common.yaml
-.local/plain-talos-rebuild/nodes/talos-hyperv-a6-worker.yaml
+.local/plain-talos-rebuild/secrets.yaml
+.local/plain-talos-rebuild/rendered/talos-hyperv-a6.yaml
 ```
 
 Never commit the rendered worker machine config, kubeconfig, or talosconfig.
@@ -102,12 +102,7 @@ reapplying configuration. It also refuses to overwrite an orphaned VHDX.
 Generate the secret-bearing final config only under `.local`:
 
 ```bash
-nix develop -c talosctl machineconfig patch \
-  .local/plain-talos-rebuild/base/worker.yaml \
-  --patch @.local/plain-talos-rebuild/patches/common.yaml \
-  --patch @talos/patches/kubelet-serving-certificates.yaml \
-  --patch @talos/patches/talos-hyperv-a6.yaml \
-  --output .local/plain-talos-rebuild/nodes/talos-hyperv-a6-worker.yaml
+nix develop -c talos/render.sh
 ```
 
 Before applying it, confirm the maintenance-mode hardware names:
@@ -130,7 +125,7 @@ nix develop -c talosctl \
   --nodes 192.168.11.12 \
   apply-config \
   --insecure \
-  --file .local/plain-talos-rebuild/nodes/talos-hyperv-a6-worker.yaml
+  --file .local/plain-talos-rebuild/rendered/talos-hyperv-a6.yaml
 ```
 
 Wait for registration:

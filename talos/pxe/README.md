@@ -29,8 +29,8 @@ addresses and roles, but have not booted a node since. Still to do by hand:
   above again.
 - The `dnsmasq` container still points at the old address of the workstation. Recreate
   it so that it chains to `http://192.168.11.16:8090/boot.ipxe`.
-- Look at `machine.install.wipe` in each config. `true` erases the system disk of the
-  node during the installation.
+- Run `talos/render.sh`. The configs have `machine.install.wipe: false`; set it to `true` only
+  to erase the system disk of a node during the installation.
 - `talos-70c40` now uses a USB network adapter. Check that its firmware can PXE
   boot from it; otherwise install that node from a USB stick.
 

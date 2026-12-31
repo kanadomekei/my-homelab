@@ -1,0 +1,42 @@
+# For the three control planes, which also run the workloads and the Ceph disks.
+machine:
+  install:
+    disk: /dev/nvme0n1
+  nodeLabels:
+    $patch: delete
+cluster:
+  allowSchedulingOnControlPlanes: true
+  apiServer:
+    # 192.168.11.220 is the shared address that kubectl uses.
+    certSANs: [127.0.0.1, 192.168.11.10, 192.168.11.220]
+  etcd:
+    extraArgs:
+      # Ceph shares the disks with etcd, so tolerate slow writes.
+      heartbeat-interval: "500"
+      election-timeout: "5000"
+  network:
+    cni:
+      # Cilium is installed by Flux. See README.md for an empty cluster.
+      name: none
+  proxy:
+    disabled: true
+---
+# Leave the rest of the system disk to Ceph.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+provisioning:
+  diskSelector:
+    match: system_disk
+  maxSize: 120GiB
+  grow: false
+---
+apiVersion: v1alpha1
+kind: RawVolumeConfig
+name: osd-data
+provisioning:
+  diskSelector:
+    match: system_disk
+  minSize: 300GiB
+  maxSize: 340GiB
+  grow: false

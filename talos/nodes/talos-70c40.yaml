@@ -1,0 +1,24 @@
+# The onboard network port is broken. This node uses a USB adapter.
+machine:
+  network:
+    interfaces:
+      - deviceSelector:
+          driver: r8152
+          physical: true
+        mtu: 1500
+        addresses: [192.168.11.10/24]
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.11.1
+        vip:
+          ip: 192.168.11.220
+  nodeLabels:
+    node.kubernetes.io/exclude-from-external-load-balancers: ""
+cluster:
+  etcd:
+    advertisedSubnets: [192.168.11.10/32]
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: talos-70c40

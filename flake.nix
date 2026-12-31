@@ -112,6 +112,7 @@
               pkgs.kubernetes-helm
               pkgs.shellcheck
               pkgs.shfmt
+              pkgs.talosctl
               python
             ];
           };

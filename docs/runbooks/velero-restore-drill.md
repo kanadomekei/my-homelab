@@ -38,7 +38,7 @@ Expected:
 | VM disk restore drill | Quarterly | The VM keeps running |
 | Destructive rebuild tabletop | Twice a year | Walk through GitOps + Velero recovery order |
 
-After each drill, update `restore-drill-evidence.json` and validate it:
+After any other drill, update `restore-drill-evidence.json` by hand. Then validate it:
 
 ```bash
 scripts/ci/restore-drill-status.py
@@ -49,65 +49,18 @@ and local Vault Raft snapshot artifacts without printing secret contents.
 CI runs the same script in `--offline` mode, which validates cadence and ledger
 structure but skips local `.local/` artifact existence checks.
 
-## Namespace Restore Smoke Test
-
-This is safe to run any time.
+## Namespace And Snapshot Drills
 
 ```bash
-NS=velero-smoke-test
-BACKUP_NAME="manual-smoke-$(date +%Y%m%d%H%M%S)"
-RESTORE_NAME="${BACKUP_NAME}-restore"
-
-kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n "$NS" create configmap restore-check \
-  --from-literal=message="velero-r2-ok" \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-cat <<EOF | kubectl apply -f -
-apiVersion: velero.io/v1
-kind: Backup
-metadata:
-  name: ${BACKUP_NAME}
-  namespace: velero
-spec:
-  storageLocation: r2
-  ttl: 24h
-  includedNamespaces:
-    - ${NS}
-  snapshotVolumes: false
-  defaultVolumesToFsBackup: false
-EOF
-
-kubectl -n velero wait backup/${BACKUP_NAME} \
-  --for=jsonpath='{.status.phase}'=Completed \
-  --timeout=300s
-
-kubectl delete namespace "$NS" --wait=true
-
-cat <<EOF | kubectl apply -f -
-apiVersion: velero.io/v1
-kind: Restore
-metadata:
-  name: ${RESTORE_NAME}
-  namespace: velero
-spec:
-  backupName: ${BACKUP_NAME}
-  includedNamespaces:
-    - ${NS}
-EOF
-
-kubectl -n velero wait restore/${RESTORE_NAME} \
-  --for=jsonpath='{.status.phase}'=Completed \
-  --timeout=300s
-
-kubectl -n "$NS" get configmap restore-check -o jsonpath='{.data.message}{"\n"}'
-kubectl delete namespace "$NS" --wait=true
+nix develop -c scripts/ops/restore-drill.sh namespace snapshot
 ```
 
-Expected output: `velero-r2-ok`.
+- `namespace` backs a ConfigMap up to R2, deletes its namespace and restores it.
+- `snapshot` takes a Ceph volume snapshot and reads it back from a new volume.
 
-Warnings about `kube-root-ca.crt` already existing are acceptable for this
-smoke test.
+Both use scratch namespaces, so they are safe to run any time. They take less than
+a minute, and a drill that passes is written to `restore-drill-evidence.json`.
+Commit that change.
 
 ## Kite PVC Restore Drill
 
@@ -255,133 +208,6 @@ Confirm and record:
 For a real restore, use a maintenance window and prefer restoring into an
 isolated cluster or lab namespace first. Restoring Vault PVCs in place is a
 destructive point-in-time rollback.
-
-## CSI PVC Snapshot Smoke Test
-
-This validates Ceph RBD snapshots without touching production workloads.
-
-```bash
-NS=snapshot-smoke
-
-kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
-
-cat <<EOF | kubectl -n "$NS" apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: source
-spec:
-  storageClassName: ceph-block
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: writer
-spec:
-  restartPolicy: Never
-  securityContext:
-    runAsUser: 65532
-    runAsGroup: 65532
-    fsGroup: 65532
-    seccompProfile:
-      type: RuntimeDefault
-  containers:
-    - name: writer
-      image: busybox:1.36.1
-      command: ["sh", "-c", "echo snapshot-ok > /data/check.txt"]
-      securityContext:
-        allowPrivilegeEscalation: false
-        runAsNonRoot: true
-        capabilities:
-          drop: ["ALL"]
-      volumeMounts:
-        - name: data
-          mountPath: /data
-  volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: source
-EOF
-
-kubectl -n "$NS" wait pod/writer \
-  --for=jsonpath='{.status.phase}'=Succeeded \
-  --timeout=3m
-
-cat <<EOF | kubectl -n "$NS" apply -f -
-apiVersion: snapshot.storage.k8s.io/v1
-kind: VolumeSnapshot
-metadata:
-  name: source-snapshot
-spec:
-  volumeSnapshotClassName: ceph-block
-  source:
-    persistentVolumeClaimName: source
-EOF
-
-kubectl -n "$NS" wait volumesnapshot/source-snapshot \
-  --for=jsonpath='{.status.readyToUse}'=true \
-  --timeout=5m
-
-cat <<EOF | kubectl -n "$NS" apply -f -
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: restored
-spec:
-  storageClassName: ceph-block
-  dataSource:
-    name: source-snapshot
-    kind: VolumeSnapshot
-    apiGroup: snapshot.storage.k8s.io
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: reader
-spec:
-  restartPolicy: Never
-  securityContext:
-    runAsUser: 65532
-    runAsGroup: 65532
-    fsGroup: 65532
-    seccompProfile:
-      type: RuntimeDefault
-  containers:
-    - name: reader
-      image: busybox:1.36.1
-      command: ["sh", "-c", "cat /data/check.txt | grep snapshot-ok"]
-      securityContext:
-        allowPrivilegeEscalation: false
-        runAsNonRoot: true
-        capabilities:
-          drop: ["ALL"]
-      volumeMounts:
-        - name: data
-          mountPath: /data
-  volumes:
-    - name: data
-      persistentVolumeClaim:
-        claimName: restored
-EOF
-
-kubectl -n "$NS" wait pod/reader \
-  --for=jsonpath='{.status.phase}'=Succeeded \
-  --timeout=3m
-
-kubectl delete namespace "$NS" --wait=true
-```
-
-Expected: `reader` succeeds after reading `snapshot-ok` from the restored PVC.
 
 ## VM Disk Restore Drill
 

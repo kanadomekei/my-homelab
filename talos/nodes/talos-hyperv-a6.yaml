@@ -5,8 +5,6 @@ machine:
   install:
     disk: /dev/sda
   network:
-    nameservers:
-      - 192.168.11.1
     interfaces:
       - interface: enx00155d0b0500
         addresses:

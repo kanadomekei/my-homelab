@@ -43,7 +43,8 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
 
 ## Procedure
 
-1. Generate or update plain Talos machine configs.
+1. Generate the machine configs with `talos/render.sh`. For an empty cluster, follow
+   "An empty cluster" in `talos/README.md` first.
 2. PXE boot the target node.
 3. Select the matching plain Talos install entry.
 4. Apply the matching machine config if needed.
@@ -51,8 +52,7 @@ copies of the Talos material, Vault unseal material, and R2 credentials.
    each to become a full member.
 6. Install Cilium from GitOps with kube-proxy replacement and L2 announcements.
    Talos machine config should keep `cluster.proxy.disabled: true`. Then remove
-   the default flannel CNI as described in
-   `talos/patches/README.md`.
+   the default flannel CNI as described in `talos/README.md`.
 7. Install Rook/Ceph and confirm `ceph-block`.
 
 ## GitOps And Velero Recovery Order

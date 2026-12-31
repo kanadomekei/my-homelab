@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 pxe_root="${PXE_ROOT:-/home/kanadome/plain-talos-pxe}"
-generated_root="${GENERATED_TALOS_ROOT:-${repo_root}/.local/plain-talos-rebuild/nodes-3cp-20261230}"
+generated_root="${GENERATED_TALOS_ROOT:-${repo_root}/.local/plain-talos-rebuild/rendered}"
 
 declare -a configs=(
 	"talos-70c40-controlplane.yaml"
@@ -16,10 +16,10 @@ mkdir -p "${pxe_root}"
 install -m 0644 "${repo_root}/talos/pxe/boot.ipxe" "${pxe_root}/boot.ipxe"
 
 for config in "${configs[@]}"; do
-	src="${generated_root}/${config}"
+	src="${generated_root}/${config/-controlplane/}"
 	dst="${pxe_root}/${config}"
 	test -f "${src}" || {
-		echo "missing generated Talos config: ${src}" >&2
+		echo "missing generated Talos config: ${src}; run talos/render.sh" >&2
 		exit 1
 	}
 	install -m 0600 "${src}" "${dst}"

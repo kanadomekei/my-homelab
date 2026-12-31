@@ -8,7 +8,8 @@ RENDERED="${RENDER_DIR}/flux-system.yaml"
 CRD_SCHEMAS="https://raw.githubusercontent.com/datreeio/CRDs-catalog/b2fda0af6c83ddb67f0f3190d0170c5daac622e6"
 trap 'rm -rf "$RENDER_DIR"' EXIT
 NAMESPACE="${FLUX_NAMESPACE:-flux-system}"
-KUBERNETES_VERSION="${KUBERNETES_VERSION:-1.34.0}"
+# shellcheck source=../../talos/versions.env
+source "$ROOT_DIR/talos/versions.env"
 
 usage() {
 	cat <<EOF
@@ -54,6 +55,7 @@ require_command pytest
 require_command python
 require_command shfmt
 require_command shellcheck
+require_command talosctl
 
 if [[ "$MODE" == "live" ]]; then
 	require_command flux
@@ -96,8 +98,15 @@ check_files() {
 	gitleaks dir --no-banner --redact "${RENDER_DIR}/tree"
 }
 
+# Throwaway secrets: this proves that the files in talos/ make valid node configs.
+check_talos() {
+	mkdir "${RENDER_DIR}/talos"
+	talosctl gen secrets -o "${RENDER_DIR}/talos/secrets.yaml"
+	TALOS_SECRETS="${RENDER_DIR}/talos/secrets.yaml" talos/render.sh "${RENDER_DIR}/talos"
+}
+
 # The checks do not depend on each other, so they run at the same time.
-checks=(manifests python files)
+checks=(manifests python files talos)
 pids=()
 for check in "${checks[@]}"; do
 	"check_${check}" >"${RENDER_DIR}/${check}.log" 2>&1 &

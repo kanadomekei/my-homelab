@@ -1,0 +1,15 @@
+# For every node. render.sh merges this into what `talosctl gen config` creates.
+machine:
+  kubelet:
+    extraArgs:
+      # Certificates signed by Kubernetes, so Metrics Server can verify the kubelets.
+      rotate-server-certificates: "true"
+    extraConfig:
+      maxPods: 512
+    nodeIP:
+      validSubnets: [192.168.11.0/24]
+  network:
+    nameservers: [192.168.11.1]
+cluster:
+  network:
+    serviceSubnets: [10.96.0.0/16]

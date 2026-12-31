@@ -1,0 +1,21 @@
+machine:
+  network:
+    interfaces:
+      - interface: enp1s0
+        mtu: 1500
+      - interface: enp2s0
+        mtu: 1500
+        addresses: [192.168.11.3/24]
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.11.1
+        vip:
+          ip: 192.168.11.220
+cluster:
+  etcd:
+    advertisedSubnets: [192.168.11.3/32]
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: off
+hostname: talos-1bf2c

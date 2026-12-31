@@ -79,8 +79,7 @@ the password.
 
 | Data | Why |
 | --- | --- |
-| Harbor images | Can be built and pushed again |
-| Grafana, Prometheus, Alertmanager | Dashboards and rules are in Git; metrics are kept 7 days |
+| Grafana, Prometheus | Dashboards and rules are in Git; metrics are kept 7 days |
 | Kubernetes Secrets in Velero | ESO recreates them from Vault, and the bucket must not hold them |
 
 ## Schedules

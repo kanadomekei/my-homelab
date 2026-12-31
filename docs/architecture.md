@@ -36,7 +36,7 @@ The Ubuntu PC (`192.168.11.16`) is not part of the cluster. It runs the
 ```text
 Talos -> Kubernetes -> Cilium
                     -> Rook/Ceph -> Vault -> External Secrets -> everything with a password
-                    -> cert-manager, KubeVirt, CDI
+                    -> KubeVirt, CDI
 ```
 
 Vault needs Ceph for its disks and a person to unseal it. Until then, existing

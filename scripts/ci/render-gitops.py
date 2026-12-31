@@ -92,7 +92,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--helm", action="store_true")
-    parser.add_argument("--kube-version", default="1.34.0")
+    parser.add_argument("--kube-version", default="1.35.0")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 

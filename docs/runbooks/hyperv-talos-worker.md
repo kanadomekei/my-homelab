@@ -15,8 +15,7 @@ PowerShell session on `A6`, either locally or through Windows OpenSSH.
 | Windows host | `A6` / `A6.local` | Physical Hyper-V host on the cluster LAN. Its address comes from DHCP and changes (`192.168.11.2` on 2026-12-23), so use the name. |
 | VM | `talos-hyperv-a6` | Matches the Kubernetes Node hostname. |
 | Role | worker, stoppable | Adds optional compute without carrying control-plane or Ceph durability. |
-| Talos | `v1.12.6` | Matches the physical Talos nodes. |
-| Kubernetes | `v1.34.3` | Supplied by the existing cluster machine config. |
+| Talos, Kubernetes | see `talos/versions.env` | Match the physical Talos nodes. |
 | VM generation | 2 | UEFI-based Hyper-V VM. |
 | Secure Boot | disabled | Hyper-V cannot enroll the custom keys used by Talos Secure Boot images. |
 | vCPU | 12 | Uses most logical processors for Kubernetes while retaining four for light Windows work. |

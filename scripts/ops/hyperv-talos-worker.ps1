@@ -12,9 +12,9 @@ param(
     [UInt64]$VhdSizeBytes = 100GB,
     [int]$AutomaticStartDelaySeconds = 60,
     [string]$VhdPath = "C:\ProgramData\Microsoft\Windows\Virtual Hard Disks\talos-hyperv-a6.vhdx",
-    [string]$IsoPath = "C:\ProgramData\Talos\metal-amd64-v1.12.6.iso",
-    [string]$IsoUrl = "https://github.com/siderolabs/talos/releases/download/v1.12.6/metal-amd64.iso",
-    [string]$IsoSha256 = "6b5c0e4d02c916789422b1b75d54f151302f30f892f0c183d375859189101351",
+    [string]$IsoPath = "C:\ProgramData\Talos\metal-amd64-v1.14.9.iso",
+    [string]$IsoUrl = "https://github.com/siderolabs/talos/releases/download/v1.14.9/metal-amd64.iso",
+    [string]$IsoSha256 = "925a5a76633d9012f80a35d031c1a3dc0ac5fd106e8b21adc9c5ea9b36edb6aa",
     [switch]$StartAfterEnsure,
     [switch]$AttachInstallerIso,
     [switch]$ExposeVirtualizationExtensions

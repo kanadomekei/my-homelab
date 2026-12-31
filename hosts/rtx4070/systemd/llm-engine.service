@@ -1,0 +1,13 @@
+[Unit]
+Description=homelab-llm-engine: LLM API for the chat and OpenCode
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/prod/my-homelab/hosts/rtx4070/llm-engine.sh
+Restart=always
+RestartSec=5
+# It ends its engine and saves the conversations.
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

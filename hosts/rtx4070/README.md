@@ -2,23 +2,43 @@
 
 Local LLM service on the Ubuntu workstation (`192.168.11.16`, GeForce RTX 4070
 12 GiB). It runs in rootless Podman 6 as systemd user services, described by the
-Quadlet files in `quadlet/`. It does not need the cluster.
+Quadlet files in `quadlet/`. The engine that writes the chat's answers runs on
+the PC itself (`systemd/llm-engine.service`). None of it needs the cluster.
 
 Design: `docs/reference/local-llm.md`.
 
 | Service | Address | Role |
 | --- | --- | --- |
 | `open-webui` | `127.0.0.1:3000` | Chat, RAG, web search |
-| `llama-swap` | `:8080` | OpenAI-compatible API and model UI (API key) |
+| `llm-engine` | `:8090`, only from this PC | [homelab-llm-engine](https://github.com/kanadomekei/homelab-llm-engine): answers for Open WebUI and OpenCode (`ENGINE_API_KEY`) |
+| `llama-swap` | `:8080` | Embeddings, and an API with more chat models (`INFERENCE_API_KEY`) |
 | `searxng` | internal only | Web search backend |
 | `nvidia-gpu-exporter` | `:9835` | GPU metrics for Prometheus |
 
+## Engine
+
+`llm-engine` runs from its own copy in `~/.local/share/homelab-llm-engine`, so
+work in `~/prod/homelab-llm-engine` does not reach the chat. It loads a model when
+a question comes and unloads it after 10 idle minutes. Its chat models and those of
+llama-swap do not know of each other and compete for VRAM: use one at a time.
+
+| Task | Command |
+| --- | --- |
+| Logs | `journalctl --user -u llm-engine -f` |
+| Free the GPU at once | `systemctl --user restart llm-engine` |
+| Update | `git -C ~/.local/share/homelab-llm-engine pull`, then restart |
+
+A new PC needs that copy first: clone it, then run `pixi install`, `pixi run models
+/var/lib/llama-models`, and `pixi run prepare <model>` there.
+
+To go back to llama-swap, restore `OPENAI_API_BASE_URL`, `DEFAULT_MODELS`, and the
+secret of `OPENAI_API_KEY` in `quadlet/open-webui.container`, then reload and restart.
+
 ## Models
 
-Use the alias in clients. `llama-swap/config.yaml` maps it to a model. Aliases are not in
-the `/v1/models` list, and the embedding model is hidden there. When moving
-`chat`, also change `DEFAULT_MODELS` in
-`quadlet/open-webui.container`.
+These are the models of llama-swap. Use the alias in clients.
+`llama-swap/config.yaml` maps it to a model. Aliases are not in the `/v1/models`
+list, and the embedding model is hidden there.
 
 | Model | Alias | Source |
 | --- | --- | --- |

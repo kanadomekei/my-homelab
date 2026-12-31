@@ -22,5 +22,18 @@
         "maxAge": 10368000
       }
     }
+  },
+  {
+    "id": "pc-backups-expire-90d",
+    "enabled": true,
+    "conditions": {
+      "prefix": "pc-backups/"
+    },
+    "deleteObjectsTransition": {
+      "condition": {
+        "type": "Age",
+        "maxAge": 7776000
+      }
+    }
   }
 ]

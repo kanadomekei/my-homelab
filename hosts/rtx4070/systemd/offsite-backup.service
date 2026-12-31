@@ -1,0 +1,15 @@
+[Unit]
+# After a boot all four run at once, so wait for the new files.
+After=open-webui-backup.service etcd-backup.service vault-backup.service
+Description=Copy the backups on this PC to R2
+StartLimitIntervalSec=3600
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=%h/prod/my-homelab/hosts/rtx4070/offsite-backup.sh
+# The network may not be up yet.
+Restart=on-failure
+RestartSec=300
+TimeoutStartSec=600
+Nice=10

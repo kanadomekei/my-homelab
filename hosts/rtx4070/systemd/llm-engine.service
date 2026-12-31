@@ -1,5 +1,5 @@
 [Unit]
-Description=homelab-llm-engine: LLM API for the chat and OpenCode
+Description=Skiff: LLM API for the chat and OpenCode
 StartLimitIntervalSec=0
 
 [Service]

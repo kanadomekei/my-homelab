@@ -137,6 +137,22 @@ check_r2_lifecycle() {
 	if [[ -z "$reaching" ]]; then pass "no R2 expiry reaches kopia/"; else fail "R2 expiry reaches kopia/: $reaching"; fi
 }
 
+check_offsite() {
+	local copies name since
+	if ! copies="$("$ROOT_DIR/hosts/rtx4070/offsite-backup.sh" list 2>&1)"; then
+		fail "cannot list the backup copies in R2: $copies"
+		return
+	fi
+	since="$(date -u -d '48 hours ago' +%Y-%m-%dT%H:%M:%S)"
+	for name in etcd vault open-webui; do
+		if awk -v since="$since" -v path="pc-backups/$name/" '$1 > since && index($2, path) == 1 && $3 > 0 {found = 1} END {exit !found}' <<<"$copies"; then
+			pass "$name copy in R2 is recent"
+		else
+			fail "no $name copy in R2 in 48 hours"
+		fi
+	done
+}
+
 check_weekly() {
 	section "Public endpoints"
 	local name code
@@ -148,6 +164,7 @@ check_weekly() {
 
 	section "Cloudflare"
 	check_r2_lifecycle
+	check_offsite
 	if python "$ROOT_DIR/scripts/ops/cloudflare-inventory.py"; then pass "tunnel routes are as expected"; else fail "tunnel routes differ"; fi
 
 	section "Recovery"

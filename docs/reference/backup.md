@@ -28,8 +28,8 @@ at 04:45 from the first node that answers, or after the next boot if the PC was 
 `~/backups/etcd` as `etcd-<time>.db.zst`; the newest 14 are kept.
 
 The snapshots contain Kubernetes Secrets. Keep them out of Git, and do not
-upload them unencrypted. They survive a loss of all control planes, but not
-of the PC.
+upload them unencrypted. An encrypted copy goes to R2; see
+[Copies Off The PC](#copies-off-the-pc).
 
 | Task | Command |
 | --- | --- |
@@ -58,6 +58,22 @@ cluster. Ceph and Vault data are not in etcd and need their own recovery.
 to `~/backups/vault` and keeps 14. The content is encrypted by Vault and needs
 the unseal keys. The timer logs in as the ServiceAccount `vault/vault-backup`, whose
 Vault role may only read a snapshot. Restore: `../runbooks/vault-manual-unseal.md`.
+
+## Copies Off The PC
+
+`offsite-backup.timer` on the RTX 4070 PC runs every day at 05:10. It encrypts the
+newest etcd, Vault and Open WebUI backups with the same password as Kopia, uploads
+them under `pc-backups/` in the bucket, and reads each one back to compare it. R2
+deletes the copies after 90 days.
+
+| Task | Command |
+| --- | --- |
+| Copy now | `systemctl --user start offsite-backup` |
+| Show the copies | `hosts/rtx4070/offsite-backup.sh list` |
+| Get one back | `hosts/rtx4070/offsite-backup.sh get <key> <new file>` |
+
+Without the script, any S3 client can download a copy, and `gpg --decrypt` opens it with
+the password.
 
 ## Not Backed Up
 
@@ -100,7 +116,8 @@ Velero TTL is the primary retention mechanism. R2 lifecycle is a secondary
 safety net:
 
 - abort incomplete multipart uploads after 7 days;
-- expire objects under `velero/plain-talos/backups/` after 120 days.
+- expire objects under `velero/plain-talos/backups/` after 120 days;
+- expire objects under `pc-backups/` after 90 days.
 
 Never add an age-based expiration rule that covers `velero/plain-talos/kopia/`.
 Kopia keeps long-lived blobs such as `kopia.repository` (repository format and

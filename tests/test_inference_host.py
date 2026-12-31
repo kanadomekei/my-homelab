@@ -103,6 +103,7 @@ def test_ubuntu_inference_host_llama_swap_requires_key_and_defines_roles():
         ("open-webui-backup", "backup.sh"),
         ("etcd-backup", "etcd-backup.sh"),
         ("vault-backup", "vault-backup.sh"),
+        ("offsite-backup", "offsite-backup.sh"),
     ],
 )
 def test_backup_timer_catches_up_and_is_installed(name, script):

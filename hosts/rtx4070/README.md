@@ -126,8 +126,8 @@ build, so without this step the containers do not start.
 boot if the PC was off. It saves chats, users, uploads, and the RAG index to
 `~/backups/open-webui` and keeps 30 files. The model cache is left out.
 
-The files are on the same disk as the data, so they do not survive a disk
-failure. They hold private chats and password hashes: keep them out of Git.
+The files are on the same disk as the data. `offsite-backup.timer` copies the newest one
+to R2, encrypted; see `docs/reference/backup.md`. They hold private chats and password hashes: keep them out of Git.
 
 | Task | Command |
 | --- | --- |

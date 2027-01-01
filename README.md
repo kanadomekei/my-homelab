@@ -11,7 +11,7 @@ backups, and recovery steps that fit on one page.
 | `k8s/clusters/plain-talos` | Entry point for Flux. `units/` lists every component and what it depends on |
 | `k8s/core` | Network, storage, secrets and certificates. Nothing else works without them |
 | `k8s/platform` | Backup, monitoring, registry, virtualization and UIs |
-| `k8s/workloads` | What the cluster is for: the VM and the bridge to the LLM PC |
+| `k8s/workloads` | What the cluster is for: the VM, the bridge to the LLM PC and the build Pod |
 | `talos` | Node configuration without secrets, and PXE boot |
 | `cloudflare` | R2 lifecycle rules |
 | `hosts/rtx4070` | The Ubuntu PC: LLM stack and the backup timers |

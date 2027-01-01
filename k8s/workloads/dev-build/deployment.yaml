@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dev-build
+  namespace: dev-build
+data:
+  passwd: |
+    root:x:0:0::/root:/bin/sh
+    dev:x:1000:1000::/work/home:/bin/sh
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dev-build
+  namespace: dev-build
+  labels:
+    app.kubernetes.io/name: dev-build
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dev-build
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dev-build
+    spec:
+      # No etcd and no Ceph on this node, so heavy disk writes disturb nothing.
+      nodeSelector:
+        kubernetes.io/hostname: talos-hyperv-a6
+      # The node may be off for days. Keep the Pod, and the build cache with it.
+      tolerations:
+        - {key: node.kubernetes.io/not-ready, operator: Exists, effect: NoExecute}
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Lets the pause process reap what stopped builds leave behind.
+      shareProcessNamespace: true
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # A copy that the build user owns, and that survives a container restart.
+        - name: nix-store
+          image: &image nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+          command: [bash, -eo, pipefail, -c]
+          args:
+            - |
+              [ -e /data/ready ] && exit 0
+              # What an interrupted copy left behind is read-only.
+              [ ! -e /data/nix ] || { chmod -R u+w /data/nix; rm -rf /data/nix; }
+              mkdir -p /data/nix /data/work/home
+              # Only root can read these two, and Nix creates them again.
+              tar -C /nix --exclude=./var/nix/db/big-lock --exclude=./var/nix/db/reserved -c . |
+                tar -C /data/nix -xp
+              touch /data/ready
+          env:
+            - {name: PATH, value: /nix/var/nix/profiles/default/bin}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 1Gi}
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      containers:
+        - name: build
+          image: *image
+          command: [sh, -ec]
+          args:
+            - |
+              nix build --out-link /work/tools github:NixOS/nixpkgs/08188e72276848880a783b2a36619fe3766f3173#rsync
+              exec sleep infinity
+          env:
+            - {name: PATH, value: /nix/var/nix/profiles/default/bin}
+            - {name: HOME, value: /work/home}
+            - {name: USER, value: dev}
+            # Line numbers only. Full debug information fills the disk.
+            - {name: CARGO_PROFILE_DEV_DEBUG, value: line-tables-only}
+            # Talos turns user namespaces off, and the Nix sandbox needs them.
+            - name: NIX_CONFIG
+              value: |
+                experimental-features = nix-command flakes
+                sandbox = false
+                warn-dirty = false
+          readinessProbe:
+            exec:
+              command: [test, -x, /work/tools/bin/rsync]
+            periodSeconds: 10
+          resources:
+            requests: {cpu: "1", memory: 4Gi, ephemeral-storage: 10Gi}
+            limits: {cpu: "11", memory: 12Gi, ephemeral-storage: 75Gi}
+          securityContext: *restricted
+          volumeMounts:
+            - {name: data, mountPath: /nix, subPath: nix}
+            - {name: data, mountPath: /work, subPath: work}
+            - {name: shm, mountPath: /dev/shm}
+            - {name: config, mountPath: /etc/passwd, subPath: passwd}
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 70Gi
+        # Tests keep databases here. The default of 64 MiB is too small.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 4Gi
+        - name: config
+          configMap:
+            name: dev-build

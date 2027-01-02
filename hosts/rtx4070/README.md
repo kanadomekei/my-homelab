@@ -9,9 +9,8 @@ Design: `docs/reference/local-llm.md`.
 
 | Service | Address | Role |
 | --- | --- | --- |
-| `open-webui` | `127.0.0.1:3000` | Chat, RAG, web search |
+| `open-webui` | `127.0.0.1:3000` | Chat, documents, web search |
 | `llm-engine` | `:8090`, only from this PC | [Skiff](https://github.com/kanadomekei/skiff): answers for Open WebUI and OpenCode (`ENGINE_API_KEY`) |
-| `llama-swap` | `:8080` | Embeddings, and an API with more chat models (`INFERENCE_API_KEY`) |
 | `searxng` | internal only | Web search backend |
 | `nvidia-gpu-exporter` | `:9835` | GPU metrics for Prometheus |
 
@@ -20,8 +19,7 @@ Design: `docs/reference/local-llm.md`.
 `llm-engine` runs Skiff, which was called homelab-llm-engine; the folders keep that
 name. It has its own copy in `~/.local/share/homelab-llm-engine`, so
 work in `~/prod/homelab-llm-engine` does not reach the chat. It loads a model when
-a question comes and unloads it after 10 idle minutes. Its chat models and those of
-llama-swap do not know of each other and compete for VRAM: use one at a time.
+a question comes and unloads it after 10 idle minutes.
 
 | Task | Command |
 | --- | --- |
@@ -32,36 +30,19 @@ llama-swap do not know of each other and compete for VRAM: use one at a time.
 A new PC needs that copy first: clone it, then run `pixi install`, `pixi run models
 /var/lib/llama-models`, and `pixi run prepare <model>` there.
 
-To go back to llama-swap, restore `OPENAI_API_BASE_URL`, `DEFAULT_MODELS`, and the
-secret of `OPENAI_API_KEY` in `quadlet/open-webui.container`, then reload and restart.
-
 ## Models
 
-These are the models of llama-swap. Use the alias in clients.
-`llama-swap/config.yaml` maps it to a model. Aliases are not in the `/v1/models`
-list, and the embedding model is hidden there.
+GGUF files live in `/var/lib/llama-models`. Skiff offers those that it can run and
+that were prepared with `pixi run prepare <model>`. One is loaded at a time.
 
-| Model | Alias | Source |
-| --- | --- | --- |
-| `nemotron-3.5-bolt-e4b` | | `unsloth/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF` |
-| `qwen3.5-9b` | | `Qwen3.5-9B-UD-Q4_K_XL.gguf` |
-| `gemma-4-e4b` | | `gemma-4-E4B-it-UD-Q6_K_XL.gguf` |
-| `lfm2.5-24b-a2b` | | `LFM2.5-24B-A2B-QAD-Q2_K_L.gguf` |
-| `gemma-4-26b-a4b` | `chat`, `code` | `unsloth/gemma-4-26B-A4B-it-qat-GGUF` (UD-Q4_K_XL) |
-| `gemma-4-12b` | | `unsloth/gemma-4-12B-it-qat-GGUF` (UD-Q4_K_XL) |
-| `ornith-1.0-9b` | | `unsloth/Ornith-1.0-9B-GGUF` (UD-Q6_K_XL) |
-| `muse-glimmer-1.5-30b` | | `unsloth/Muse-Glimmer-1.5-30B-GGUF` (UD-Q2_K_XL) |
-| `inkling-2-mini` | | `ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF` (IQ3_S) |
-| `qwen3-embedding-0.6b` | `embed` | `Qwen/Qwen3-Embedding-0.6B-GGUF` |
-
-GGUF files live in `/var/lib/llama-models`. Only one chat model is loaded at a
-time; it unloads after an hour idle.
+There is no embedding model. Open WebUI puts the whole text of a document into the
+question, so a conversation with its documents must fit in 32,768 tokens.
 
 ## Setup
 
 1. Give `192.168.11.16` a static DHCP reservation, and keep Ollama off so it
    does not compete for VRAM: `sudo systemctl disable --now ollama`.
-2. Put the GGUF files named in `llama-swap/config.yaml` in `/var/lib/llama-models`.
+2. Put the GGUF files in `/var/lib/llama-models`.
 3. Create `.env`, then replace each token with `openssl rand -hex 32` output:
 
    ```bash
@@ -106,7 +87,6 @@ time; it unloads after an hour idle.
 
    ```bash
    sudo tailscale serve --bg --https=443 http://127.0.0.1:3000
-   sudo tailscale serve --bg --https=8443 http://127.0.0.1:8080
    ```
 
 8. Open the chat UI and create the first account at once. It becomes the admin,
@@ -115,10 +95,9 @@ time; it unloads after an hour idle.
 ## Verify
 
 ```bash
-systemctl --user status llama-swap open-webui searxng nvidia-gpu-exporter
-./podman exec llama-swap nvidia-smi -L
-curl -sS -H "Authorization: Bearer $(grep '^INFERENCE_API_KEY=' .env | cut -d= -f2-)" \
-  http://127.0.0.1:8080/v1/models | jq -r '.data[].id'
+systemctl --user status llm-engine open-webui searxng nvidia-gpu-exporter
+curl -sS -H "Authorization: Bearer $(cat ~/.config/homelab-llm-engine.key)" \
+  http://127.0.0.1:8090/v1/models | jq -r '.data[].id'
 ```
 
 ## Operate
@@ -128,8 +107,8 @@ Ubuntu's version and does not show these containers.
 
 | Task | Command |
 | --- | --- |
-| Logs | `journalctl --user -u llama-swap -f` |
-| Restart | `systemctl --user restart llama-swap` |
+| Logs | `journalctl --user -u open-webui -f` |
+| Restart | `systemctl --user restart open-webui` |
 | Apply a changed Quadlet file | `systemctl --user daemon-reload`, then restart |
 | Apply a changed `.env` | `./sync-secrets.sh`, then restart |
 | Stop until the next boot | `systemctl --user stop open-webui` |
@@ -144,7 +123,7 @@ build, so without this step the containers do not start.
 ## Backup
 
 `open-webui-backup.timer` runs `backup.sh` every day at 04:30, or after the next
-boot if the PC was off. It saves chats, users, uploads, and the RAG index to
+boot if the PC was off. It saves chats, users, and uploads to
 `~/backups/open-webui` and keeps 30 files. The model cache is left out.
 
 The files are on the same disk as the data. `offsite-backup.timer` copies the newest one
@@ -168,6 +147,8 @@ every day. The scripts need `talosctl`, `kubectl`, `jq`, `zstd`, and the files i
 
 ## Clients
 
-- Base URL: `https://<machine>.<tailnet>.ts.net:8443/v1`
-- API key: `INFERENCE_API_KEY`
-- Model: `chat`, `code`, or `embed`
+Only programs on this PC can use the API:
+
+- Base URL: `http://127.0.0.1:8090/v1`
+- API key: `ENGINE_API_KEY`
+- Model: a name from `/v1/models`, or a part of it

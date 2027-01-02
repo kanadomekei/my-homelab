@@ -30,8 +30,8 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
         if document["kind"] == "EndpointSlice"
     }
 
-    assert set(services) == {"llm-rtx4070", "gpu-exporter-rtx4070"}
-    assert set(slices) == {"llm-rtx4070", "gpu-exporter-rtx4070"}
+    assert set(services) == {"gpu-exporter-rtx4070"}
+    assert set(slices) == {"gpu-exporter-rtx4070"}
 
     for name, service in services.items():
         assert "selector" not in service["spec"]
@@ -39,7 +39,6 @@ def test_rtx4070_bridge_uses_selectorless_services_and_endpointslices():
         assert endpoint_slice["addressType"] == "IPv4"
         assert endpoint_slice["endpoints"][0]["addresses"] == ["192.168.11.16"]
 
-    assert slices["llm-rtx4070"]["ports"][0]["port"] == 8080
     assert slices["gpu-exporter-rtx4070"]["ports"][0]["port"] == 9835
 
 
@@ -64,7 +63,6 @@ def test_ubuntu_inference_host_quadlet_is_pinned_and_self_contained():
     }
 
     assert set(services) == {
-        "llama-swap",
         "open-webui",
         "searxng",
         "nvidia-gpu-exporter",
@@ -75,26 +73,26 @@ def test_ubuntu_inference_host_quadlet_is_pinned_and_self_contained():
         for variable in service.get("Environment", []):
             assert not variable.split("=")[0].endswith(("_KEY", "_SECRET"))
 
-    assert services["llama-swap"]["PublishPort"] == ["0.0.0.0:8080:8080"]
     assert services["open-webui"]["PublishPort"] == ["127.0.0.1:3000:8080"]
     assert "PublishPort" not in services["searxng"]
     assert services["nvidia-gpu-exporter"]["PublishPort"] == ["0.0.0.0:9835:9835"]
 
-    for name in ("llama-swap", "nvidia-gpu-exporter"):
-        assert services[name]["AddDevice"] == ["nvidia.com/gpu=all"]
+    assert services["nvidia-gpu-exporter"]["AddDevice"] == ["nvidia.com/gpu=all"]
 
 
-def test_ubuntu_inference_host_llama_swap_requires_key_and_defines_roles():
-    """Verify llama-swap needs an API key from the environment and maps each role once."""
-    config = load_documents(INFERENCE_HOST / "llama-swap/config.yaml")[0]
+def test_ubuntu_inference_host_chat_needs_no_embedding_model():
+    """Verify Open WebUI hands over whole texts and asks only the engine on the PC."""
+    settings = dict(
+        variable.split("=", 1)
+        for variable in load_quadlet(INFERENCE_HOST / "quadlet/open-webui.container")[
+            "Environment"
+        ]
+    )
 
-    assert config["apiKeys"] == ["${env.INFERENCE_API_KEY}"]
-    aliases = [
-        alias
-        for model in config["models"].values()
-        for alias in model.get("aliases", [])
-    ]
-    assert sorted(aliases) == ["chat", "code", "embed"]
+    assert settings["BYPASS_EMBEDDING_AND_RETRIEVAL"] == "true"
+    assert settings["BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL"] == "true"
+    assert settings["OPENAI_API_BASE_URL"].endswith(":8090/v1")
+    assert settings["RAG_EMBEDDING_MODEL"] == ""
 
 
 @pytest.mark.parametrize(

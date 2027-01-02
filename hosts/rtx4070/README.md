@@ -18,7 +18,7 @@ Design: `docs/reference/local-llm.md`.
 
 `llm-engine` runs Skiff, which was called homelab-llm-engine; the file with its key
 keeps that name. It has its own copy in `~/.local/share/skiff`, so work in
-`~/prod/skiff` does not reach the chat. It loads a model when a question comes and
+`~/prod/homelab/skiff` does not reach the chat. It loads a model when a question comes and
 unloads it after 10 idle minutes.
 
 | Task | Command |

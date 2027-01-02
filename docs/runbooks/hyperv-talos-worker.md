@@ -4,7 +4,7 @@ This runbook manages the optional Talos worker hosted by Hyper-V on Windows
 host `A6`. It is compute-only capacity: the VM is not a control-plane node and
 must not become a Ceph MON, MGR, or OSD host.
 
-Run Linux-side commands from `/home/kanadome/prod/my-homelab` through
+Run Linux-side commands from `/home/kanadome/prod/homelab/my-homelab` through
 `nix develop` or `nix develop -c`. Run Hyper-V commands from an elevated
 PowerShell session on `A6`, either locally or through Windows OpenSSH.
 

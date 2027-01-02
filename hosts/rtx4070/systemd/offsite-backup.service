@@ -7,7 +7,7 @@ StartLimitBurst=4
 
 [Service]
 Type=oneshot
-ExecStart=%h/prod/my-homelab/hosts/rtx4070/offsite-backup.sh
+ExecStart=%h/prod/homelab/my-homelab/hosts/rtx4070/offsite-backup.sh
 # The network may not be up yet.
 Restart=on-failure
 RestartSec=300

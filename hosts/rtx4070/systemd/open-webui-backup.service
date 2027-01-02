@@ -7,7 +7,7 @@ StartLimitBurst=5
 
 [Service]
 Type=oneshot
-ExecStart=%h/prod/my-homelab/hosts/rtx4070/backup.sh
+ExecStart=%h/prod/homelab/my-homelab/hosts/rtx4070/backup.sh
 # After a boot the container can be up before Open WebUI has opened its data.
 Restart=on-failure
 RestartSec=60

@@ -16,16 +16,16 @@ Design: `docs/reference/local-llm.md`.
 
 ## Engine
 
-`llm-engine` runs Skiff, which was called homelab-llm-engine; the folders keep that
-name. It has its own copy in `~/.local/share/homelab-llm-engine`, so
-work in `~/prod/homelab-llm-engine` does not reach the chat. It loads a model when
-a question comes and unloads it after 10 idle minutes.
+`llm-engine` runs Skiff, which was called homelab-llm-engine; the file with its key
+keeps that name. It has its own copy in `~/.local/share/skiff`, so work in
+`~/prod/skiff` does not reach the chat. It loads a model when a question comes and
+unloads it after 10 idle minutes.
 
 | Task | Command |
 | --- | --- |
 | Logs | `journalctl --user -u llm-engine -f` |
 | Free the GPU at once | `systemctl --user restart llm-engine` |
-| Update | `git -C ~/.local/share/homelab-llm-engine pull`, then restart |
+| Update | `git -C ~/.local/share/skiff pull`, then restart |
 
 A new PC needs that copy first: clone it, then run `pixi install`, `pixi run models
 /var/lib/llama-models`, and `pixi run prepare <model>` there.

@@ -13,5 +13,5 @@ systemctl --user link "$PWD"/systemd/{open-webui,etcd,vault,offsite}-backup.{ser
 systemctl --user link "$PWD/systemd/llm-engine.service"
 systemctl --user daemon-reload
 systemctl --user enable --now llm-engine
-systemctl --user start llama-swap searxng nvidia-gpu-exporter open-webui
+systemctl --user start searxng nvidia-gpu-exporter open-webui
 systemctl --user enable --now open-webui-backup.timer etcd-backup.timer vault-backup.timer offsite-backup.timer

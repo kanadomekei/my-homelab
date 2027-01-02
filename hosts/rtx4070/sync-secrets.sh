@@ -4,7 +4,7 @@
 # then restart the services.
 set -euo pipefail
 cd "$(dirname "$0")"
-for pair in INFERENCE_API_KEY:inference-api-key ENGINE_API_KEY:engine-api-key WEBUI_SECRET_KEY:webui-secret-key SEARXNG_SECRET:searxng-secret; do
+for pair in ENGINE_API_KEY:engine-api-key WEBUI_SECRET_KEY:webui-secret-key SEARXNG_SECRET:searxng-secret; do
 	value="$(grep "^${pair%%:*}=" .env | cut -d= -f2-)"
 	[[ -n "$value" ]] || {
 		echo "${pair%%:*} is missing in .env" >&2

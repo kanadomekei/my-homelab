@@ -1,7 +1,7 @@
 [Unit]
 Description=Open WebUI: chat, RAG, and web search
-Wants=llm-engine.service llama-swap.service searxng.service
-After=llm-engine.service llama-swap.service searxng.service
+Wants=llm-engine.service searxng.service
+After=llm-engine.service searxng.service
 
 [Container]
 GlobalArgs=--root %h/.local/share/podman6/storage --runroot %t/podman6 --tmpdir %t/podman6/libpod
@@ -15,14 +15,16 @@ Volume=open-webui-data.volume:/app/backend/data
 # the next restart. Chats, users, and documents are still persisted.
 Environment=ENABLE_PERSISTENT_CONFIG=false
 Environment=ENABLE_OLLAMA_API=false
-# Answers come from Skiff on the PC itself. Only its models are
-# listed: a chat model of llama-swap would compete with it for VRAM.
+# Answers come from Skiff on the PC itself.
 Environment=OPENAI_API_BASE_URL=http://host.containers.internal:8090/v1
 Environment=DEFAULT_MODELS=gemma-4-26B-A4B-it-qat-UD-Q4_K_XL
-# llama-swap still makes the embeddings.
-Environment=RAG_EMBEDDING_ENGINE=openai
-Environment=RAG_OPENAI_API_BASE_URL=http://llama-swap:8080/v1
-Environment=RAG_EMBEDDING_MODEL=embed
+# No embedding model: the model gets the whole text of a document or a web page.
+# The empty name keeps Open WebUI from loading its own small model at the start.
+Environment=RAG_EMBEDDING_MODEL=
+Environment=BYPASS_EMBEDDING_AND_RETRIEVAL=true
+Environment=BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL=true
+# Characters of one web page, so that several fit in the 32,768 tokens of Skiff.
+Environment=WEB_FETCH_MAX_CONTENT_LENGTH=10000
 Environment=ENABLE_WEB_SEARCH=true
 Environment=WEB_SEARCH_ENGINE=searxng
 Environment=SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>
@@ -30,7 +32,6 @@ Environment=WEBUI_AUTH=true
 # The first account (the admin) can still be created from the sign-up form.
 Environment=ENABLE_SIGNUP=false
 Secret=engine-api-key,type=env,target=OPENAI_API_KEY
-Secret=inference-api-key,type=env,target=RAG_OPENAI_API_KEY
 Secret=webui-secret-key,type=env,target=WEBUI_SECRET_KEY
 
 [Service]

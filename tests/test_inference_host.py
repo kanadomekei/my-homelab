@@ -110,6 +110,6 @@ def test_backup_timer_catches_up_and_is_installed(name, script):
     service = (INFERENCE_HOST / f"systemd/{name}.service").read_text()
 
     assert "Persistent=true" in timer
-    assert f"ExecStart=%h/prod/my-homelab/hosts/rtx4070/{script}" in service
+    assert f"ExecStart=%h/prod/homelab/my-homelab/hosts/rtx4070/{script}" in service
     assert (INFERENCE_HOST / script).is_file()
     assert f"{name}.timer" in (INFERENCE_HOST / "install.sh").read_text()
